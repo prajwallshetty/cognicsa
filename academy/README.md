@@ -171,7 +171,7 @@ Add competitor domains under *Competitors*. The weekly `competitor_scan` respect
 
 ## Enquiries and admissions
 
-Each enquiry creates a `Lead` record with **no personal data**: a reference such as `L-1A2B3C4D`, the form kind, course, page and channel (organic/other/unknown, from the first referrer *hostname* of the session). The reference is added to the delivered email or webhook, so staff can mark the outcome (QUALIFIED / ADMITTED / LOST) on the Growth dashboard. If delivery fails, the record is removed.
+Each enquiry creates a `Lead` record with **no personal data**: a reference such as `L-1A2B3C4D`, the form kind, course, page and channel (organic/other/unknown, from the first referrer *hostname* of the session). The reference is added to the delivered email or webhook, so staff can mark the outcome (NEW → COUNSELLING → REGISTERED → ADMITTED, or LOST) on the Growth dashboard or under Analytics → Enquiries. It also stores the first-touch UTM source/medium/campaign (when the landing URL carried them), a more precise channel (organic / paid / social / referral / direct) and a keyed one-way hash of the phone number and e-mail, used **only** to recognise repeat submissions. The hash cannot be reversed without the server key and is never displayed. If delivery fails, the record is removed.
 
 ## Autonomy and safety (Growth engine → Autonomy & limits, Super Admin only)
 
@@ -189,6 +189,29 @@ All scheduling is server-side via `/academy/api/cron/tick` (no browser timers). 
 - At most one job per type runs at a time. This is enforced by a partial unique index in Postgres.
 - Retries use exponential backoff. After the last attempt the job becomes DEAD and a notification is sent.
 - Execution logs are kept per job.
+
+## Analytics dashboard (`/admin/analytics`)
+
+One page that answers: how many visit, from where, which pages and courses perform, how organic SEO is growing, how many enquire, which channels produce enquiries, and how many become admissions. It reuses the existing integrations and tables (`Ga4Daily`, `Ga4Page`, `GscDaily`, `GscRow`, `Lead`, `AuditLog`, `Job`); the only additions are `Ga4Dim` / `GscDim` (aggregate breakdowns by channel, device, country, city, new/returning, campaign, event) and a few columns. There is no second tracking system, and **no personal data is ever sent to GA4**.
+
+Tabs: Overview (11 KPI cards with previous-period comparison and trend) · Live · Traffic · Pages (+ per-page detail) · SEO · Enquiries & admissions · Courses · Sources & campaigns · Admin activity · Reports. Date filters: Today, Yesterday, Last 7/30/90 days, This month, Last month, custom range (UTC days, max ~16 months). The comparison period is the same length immediately before the range.
+
+Permissions: `analytics.view` (Super Admin, SEO Manager, Content Manager) opens the dashboard; `analytics.manage` (Super Admin, SEO Manager) can sync, change an enquiry's status, see the admin-activity and reports tabs and export; the login history is Super Admin only. Credentials stay on the server; the browser only receives rendered figures and the Live panel's server-action responses.
+
+How to read it honestly:
+
+- **Live vs reports.** Only the Live tab reads GA4 Realtime (last 30 minutes; refreshes every 30 s while visible). Everything else is a *periodically synced report* and shows when it was last synced. If Realtime fails, the error is shown; visitors are never simulated. Realtime has no landing-page dimension, so “top active landing pages” are the pages currently being viewed.
+- **Consent.** GA4 loads only after a visitor accepts analytics cookies, so visitor counts are **lower bounds**. Conversion rate = enquiries ÷ GA4 sessions therefore slightly overstates the true rate; the card says so.
+- **Search Console is separate.** The SEO tab uses Search Console only; GSC clicks are never added to GA4 sessions. Search Console lags about three days, so Today/Yesterday show “no data”, not zero.
+- **Unique visitors** are asked from GA4 for the whole range (daily users cannot be summed). If that request fails the card says unavailable.
+- **Enquiry counting.** Every submission is one *submission*; *unique enquirers* merge submissions that share a phone/e-mail hash; submissions with neither count individually. Registrations and admissions come from the status staff set, grouped by *enquiry date*. WhatsApp clicks are button taps (GA4 event), not conversations.
+- **Funnel.** Visitors → course page visits → enquiries → counselling → registration → admission. Stage rates are shown only between stages staff record; the first stages come from consent-limited GA4 and are different units, so no rate is computed from them.
+- **Courses** are exactly the courses and workshops in the CMS (`courses.ts`, `workshops.ts`). “Courses created” is *not tracked* because courses live in code.
+- Opportunity lists (rising/declining queries, high-impression/low-CTR) are simple rules with the rule printed beside them, not forecasts.
+
+Data refresh: the daily `gsc_sync` / `ga4_sync` automations (and **Sync now**) also fill the breakdown tables. To back-fill history run **Sync now** with “Back-fill 16 months”, or queue `ga4_sync` / `gsc_sync` with payload `{"days": 480}`. Report exports (PDF and CSV) cover daily traffic, weekly website, monthly SEO, course performance, enquiries, admission conversion and marketing campaigns; every download is audit-logged. Queries are cached for a few minutes (`analytics` tag) and refreshed after each sync or status change.
+
+To attribute campaigns, tag links with `utm_source`, `utm_medium`, `utm_campaign` (builder under Sources & campaigns). In GA4, mark `whatsapp_click`, `generate_lead` and `counselling_request` as key events.
 
 ## What was verified, and what was not
 

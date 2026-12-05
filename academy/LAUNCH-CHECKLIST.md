@@ -82,3 +82,12 @@ After launch: review Search Console queries after 4–8 weeks, then refine title
 - [ ] The person approving article refreshes has `content.publish` and checks each diff for factual changes
 - [ ] Review measured results monthly; treat results as association, not proof, and expect INCONCLUSIVE on low-traffic pages
 
+## H. Analytics dashboard
+- [ ] `npm run db:migrate` applied `analytics` (adds `Ga4Dim`, `GscDim`, lead UTM/hash columns)
+- [ ] Google connected; ran **Sync now** once with “Back-fill 16 months” so history and breakdowns exist
+- [ ] GA4 key events marked: `whatsapp_click`, `generate_lead`, `counselling_request`, `workshop_enquiry`
+- [ ] Staff know to update each enquiry’s status (COUNSELLING → REGISTERED → ADMITTED / LOST); admission figures depend on it
+- [ ] Team understands GA4 counts only consenting visitors, and Search Console clicks are a different measure
+- [ ] Only SEO Managers/Super Admins have `analytics.manage` (exports, sync, status changes); login history is Super Admin only
+- [ ] Campaign links use `utm_source`, `utm_medium`, `utm_campaign`
+- [ ] `CREDENTIALS_ENCRYPTION_KEY` is set and stays stable: it also keys the repeat-enquiry hash (changing it makes older submissions look unique)

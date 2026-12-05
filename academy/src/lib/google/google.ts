@@ -145,7 +145,7 @@ export async function syncGa4(days = 28) {
   const dateRanges = [{ startDate: `${days}daysAgo`, endDate: "today" }];
   const pageFilter = { filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: `${basePath}/` || "/" } } };
 
-  const all = await gget("analyticsdata.googleapis.com", path, token, { method: "POST", body: JSON.stringify({ dateRanges, dimensions: [{ name: "date" }], metrics: [{ name: "sessions" }, { name: "totalUsers" }, { name: "keyEvents" }], dimensionFilter: pageFilter, limit: 1000 }) });
+  const all = await gget("analyticsdata.googleapis.com", path, token, { method: "POST", body: JSON.stringify({ dateRanges, dimensions: [{ name: "date" }], metrics: [{ name: "sessions" }, { name: "totalUsers" }, { name: "keyEvents" }, { name: "screenPageViews" }, { name: "newUsers" }, { name: "engagedSessions" }], dimensionFilter: pageFilter, limit: 1000 }) });
   const organic = await gget("analyticsdata.googleapis.com", path, token, {
     method: "POST",
     body: JSON.stringify({
@@ -161,7 +161,8 @@ export async function syncGa4(days = 28) {
   for (const r of (all.rows ?? []) as { dimensionValues: { value: string }[]; metricValues: { value: string }[] }[]) {
     const d = r.dimensionValues[0].value; // YYYYMMDD
     const date = new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`);
-    const data = { sessions: Number(r.metricValues[0].value), users: Number(r.metricValues[1].value), keyEvents: Number(r.metricValues[2].value), organicSessions: org.get(d) ?? 0 };
+    const m = (i: number) => Number(r.metricValues[i]?.value ?? 0) || 0;
+    const data = { sessions: m(0), users: m(1), keyEvents: m(2), views: m(3), newUsers: m(4), engagedSessions: m(5), organicSessions: org.get(d) ?? 0 };
     await db().ga4Daily.upsert({ where: { date }, create: { date, ...data }, update: data });
     n++;
   }
@@ -179,7 +180,7 @@ export async function syncGa4Pages(days = 28) {
   const dateRanges = [{ startDate: `${days}daysAgo`, endDate: "today" }];
   const pageFilter = { filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: `${basePath}/` || "/" } } };
   type R = { dimensionValues: { value: string }[]; metricValues: { value: string }[] }[];
-  const all = (await gget("analyticsdata.googleapis.com", path, token, { method: "POST", body: JSON.stringify({ dateRanges, dimensions: [{ name: "date" }, { name: "pagePath" }], metrics: [{ name: "sessions" }, { name: "keyEvents" }], dimensionFilter: pageFilter, limit: 10000 }) })).rows as R | undefined;
+  const all = (await gget("analyticsdata.googleapis.com", path, token, { method: "POST", body: JSON.stringify({ dateRanges, dimensions: [{ name: "date" }, { name: "pagePath" }], metrics: [{ name: "sessions" }, { name: "keyEvents" }, { name: "screenPageViews" }, { name: "totalUsers" }, { name: "engagedSessions" }, { name: "userEngagementDuration" }], dimensionFilter: pageFilter, limit: 10000 }) })).rows as R | undefined;
   const organic = (await gget("analyticsdata.googleapis.com", path, token, {
     method: "POST",
     body: JSON.stringify({ dateRanges, dimensions: [{ name: "date" }, { name: "pagePath" }], metrics: [{ name: "sessions" }], dimensionFilter: { andGroup: { expressions: [pageFilter, { filter: { fieldName: "sessionDefaultChannelGroup", stringFilter: { matchType: "EXACT", value: "Organic Search" } } }] } }, limit: 10000 }),
@@ -189,11 +190,117 @@ export async function syncGa4Pages(days = 28) {
   for (const r of all ?? []) {
     const d = r.dimensionValues[0].value, page = r.dimensionValues[1].value.slice(0, 500);
     const date = new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`);
-    const data = { sessions: Number(r.metricValues[0].value), keyEvents: Number(r.metricValues[1].value), organicSessions: org.get(`${d}|${r.dimensionValues[1].value}`) ?? 0 };
+    const m = (i: number) => Number(r.metricValues[i]?.value ?? 0) || 0;
+    const data = { sessions: m(0), keyEvents: m(1), views: m(2), users: m(3), engagedSessions: m(4), engagementSec: m(5), organicSessions: org.get(`${d}|${r.dimensionValues[1].value}`) ?? 0 };
     await db().ga4Page.upsert({ where: { date_page: { date, page } }, create: { date, page, ...data }, update: data });
     n++;
   }
   return { rows: n };
+}
+
+const gaDate = (d: string) => new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`);
+type GaRow = { dimensionValues: { value: string }[]; metricValues: { value: string }[] };
+const TRACKED_EVENTS = ["page_view", "whatsapp_click", "generate_lead", "counselling_request", "workshop_enquiry", "phone_click", "email_click"];
+
+/**
+ * GA4 breakdowns by day (channel, device, country, city, new vs returning, campaign, tracked events).
+ * Only aggregate counts are stored. Each kind is replaced for the synced window, so reruns are idempotent.
+ */
+export async function syncGa4Breakdowns(days = 28) {
+  const meta = await googleMeta();
+  if (!meta.ga4Property) throw new Error("No GA4 property selected.");
+  const token = await accessToken();
+  const path = `/v1beta/properties/${meta.ga4Property.replace(/^properties\//, "")}:runReport`;
+  const dateRanges = [{ startDate: `${days}daysAgo`, endDate: "today" }];
+  const pageFilter = { filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: `${basePath}/` || "/" } } };
+  const from = gaDate(new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10).replace(/-/g, ""));
+  const run = async (dims: string[], metrics: string[], filter: object = pageFilter, limit = 10000) =>
+    ((await gget("analyticsdata.googleapis.com", path, token, { method: "POST", body: JSON.stringify({ dateRanges, dimensions: [{ name: "date" }, ...dims.map((name) => ({ name }))], metrics: metrics.map((name) => ({ name })), dimensionFilter: filter, limit }) })).rows ?? []) as GaRow[];
+  const store = async (kind: string, rows: { date: Date; key: string; v: Partial<Record<"sessions" | "users" | "views" | "engagedSessions" | "keyEvents" | "events", number>> }[]) => {
+    const merged = new Map<string, (typeof rows)[number]>();
+    for (const r of rows) { const k = `${+r.date}|${r.key}`; const m = merged.get(k); if (m) for (const f of Object.keys(r.v) as (keyof typeof r.v)[]) m.v[f] = (m.v[f] ?? 0) + (r.v[f] ?? 0); else merged.set(k, { ...r, v: { ...r.v } }); }
+    await db().$transaction([
+      db().ga4Dim.deleteMany({ where: { kind, date: { gte: from } } }),
+      db().ga4Dim.createMany({ data: [...merged.values()].map((r) => ({ date: r.date, kind, key: r.key.slice(0, 200), ...r.v })), skipDuplicates: true }),
+    ]);
+    return merged.size;
+  };
+  const n = (r: GaRow, i: number) => Number(r.metricValues[i]?.value ?? 0) || 0;
+  const std = ["sessions", "totalUsers", "screenPageViews", "engagedSessions", "keyEvents"];
+  const stdV = (r: GaRow) => ({ sessions: n(r, 0), users: n(r, 1), views: n(r, 2), engagedSessions: n(r, 3), keyEvents: n(r, 4) });
+  const out: Record<string, number> = {};
+  const errors: string[] = [];
+  const jobs: [string, string[], () => Promise<number>][] = [
+    ["channel", ["sessionDefaultChannelGroup"], async () => store("channel", (await run(["sessionDefaultChannelGroup"], std)).map((r) => ({ date: gaDate(r.dimensionValues[0].value), key: r.dimensionValues[1].value || "(not set)", v: stdV(r) })))],
+    ["device", ["deviceCategory"], async () => store("device", (await run(["deviceCategory"], std)).map((r) => ({ date: gaDate(r.dimensionValues[0].value), key: r.dimensionValues[1].value || "(not set)", v: stdV(r) })))],
+    ["country", ["country"], async () => store("country", (await run(["country"], std)).map((r) => ({ date: gaDate(r.dimensionValues[0].value), key: r.dimensionValues[1].value || "(not set)", v: stdV(r) })))],
+    ["city", ["city"], async () => store("city", (await run(["city"], std)).map((r) => ({ date: gaDate(r.dimensionValues[0].value), key: r.dimensionValues[1].value || "(not set)", v: stdV(r) })))],
+    ["visitor", ["newVsReturning"], async () => store("visitor", (await run(["newVsReturning"], std)).map((r) => ({ date: gaDate(r.dimensionValues[0].value), key: r.dimensionValues[1].value || "(not set)", v: stdV(r) })))],
+    ["campaign", ["sessionCampaignName", "sessionSource", "sessionMedium"], async () => store("campaign", (await run(["sessionCampaignName", "sessionSource", "sessionMedium"], std)).map((r) => ({ date: gaDate(r.dimensionValues[0].value), key: `${r.dimensionValues[1].value}|${r.dimensionValues[2].value}|${r.dimensionValues[3].value}`, v: stdV(r) })))],
+    ["event", ["eventName"], async () => store("event", (await run(["eventName"], ["eventCount"], { andGroup: { expressions: [pageFilter, { filter: { fieldName: "eventName", inListFilter: { values: TRACKED_EVENTS } } }] } })).map((r) => ({ date: gaDate(r.dimensionValues[0].value), key: r.dimensionValues[1].value, v: { events: n(r, 0) } })))],
+  ];
+  for (const [kind, , fn] of jobs) { try { out[kind] = await fn(); } catch (e) { errors.push(`${kind}: ${e instanceof Error ? e.message : e}`); } }
+  await db().integration.upsert({ where: { key: "ga4" }, create: { key: "ga4", lastSyncAt: new Date(), meta: { breakdowns: out } }, update: { lastSyncAt: new Date(), ...(errors.length ? { lastError: errors.join(" · ").slice(0, 500) } : {}) } });
+  if (errors.length === jobs.length) throw new Error(errors[0]);
+  return { rows: out, errors };
+}
+
+/** Unique users over an arbitrary range cannot be summed from daily rows, so this asks GA4 directly (cached by the caller). */
+export async function ga4RangeTotals(from: string, to: string) {
+  const meta = await googleMeta();
+  if (!meta.ga4Property) throw new Error("GA4 is not connected.");
+  const token = await accessToken();
+  const j = await gget("analyticsdata.googleapis.com", `/v1beta/properties/${meta.ga4Property.replace(/^properties\//, "")}:runReport`, token, {
+    method: "POST",
+    body: JSON.stringify({ dateRanges: [{ startDate: from, endDate: to }], metrics: ["totalUsers", "newUsers", "sessions", "screenPageViews"].map((name) => ({ name })), dimensionFilter: { filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: `${basePath}/` || "/" } } } }),
+  });
+  const v = ((j.rows?.[0]?.metricValues ?? []) as { value: string }[]).map((m) => Number(m.value) || 0);
+  return { users: v[0] ?? 0, newUsers: v[1] ?? 0, sessions: v[2] ?? 0, views: v[3] ?? 0 };
+}
+
+/** Search Console performance split by country and device (per day). */
+export async function syncGscBreakdowns(days = 28) {
+  const meta = await googleMeta();
+  if (!meta.gscSite) throw new Error("No Search Console property selected.");
+  const token = await accessToken();
+  const prefix = `${site.url}${basePath}/`;
+  const path = `/webmasters/v3/sites/${encodeURIComponent(meta.gscSite)}/searchAnalytics/query`;
+  const filter = [{ filters: [{ dimension: "page", operator: "contains", expression: prefix }] }];
+  const range = { startDate: iso(daysAgo(days + 3)), endDate: iso(daysAgo(3)) };
+  const out: Record<string, number> = {};
+  for (const kind of ["country", "device"] as const) {
+    const j = await gget("www.googleapis.com", path, token, { method: "POST", body: JSON.stringify({ ...range, dimensions: ["date", kind], dimensionFilterGroups: filter, rowLimit: 25_000 }) });
+    const rows = ((j.rows ?? []) as { keys: string[]; clicks: number; impressions: number; position: number }[]).map((r) => ({ date: new Date(r.keys[0]), kind, key: r.keys[1].slice(0, 100), clicks: r.clicks, impressions: r.impressions, position: r.position }));
+    await db().$transaction([db().gscDim.deleteMany({ where: { kind, date: { gte: new Date(range.startDate) } } }), db().gscDim.createMany({ data: rows, skipDuplicates: true })]);
+    out[kind] = rows.length;
+  }
+  return out;
+}
+
+/** GA4 Realtime API (last 30 minutes). This is live data; everything else on the analytics page is a periodically synced report. */
+export async function ga4Realtime() {
+  const meta = await googleMeta();
+  if (!meta.ga4Property) throw new Error("GA4 is not connected.");
+  const token = await accessToken();
+  const path = `/v1beta/properties/${meta.ga4Property.replace(/^properties\//, "")}:runRealtimeReport`;
+  const rt = async (dims: string[], metrics: string[], limit = 10, extra: object = {}) =>
+    ((await gget("analyticsdata.googleapis.com", path, token, { method: "POST", body: JSON.stringify({ dimensions: dims.map((name) => ({ name })), metrics: metrics.map((name) => ({ name })), limit, ...extra }) })).rows ?? []) as GaRow[];
+  const num = (r: GaRow, i: number) => Number(r.metricValues[i]?.value ?? 0) || 0;
+  const [total, pages, devices, countries, events] = await Promise.all([
+    rt([], ["activeUsers"], 1), rt(["unifiedScreenName"], ["activeUsers", "screenPageViews"], 10), rt(["deviceCategory"], ["activeUsers"], 5), rt(["country"], ["activeUsers"], 8),
+    rt(["eventName", "minutesAgo"], ["eventCount"], 15, { orderBys: [{ dimension: { dimensionName: "minutesAgo" } }] }),
+  ]);
+  let sources: { name: string; users: number }[] | null = null, sourcesError: string | null = null;
+  try { sources = (await rt(["firstUserSource"], ["activeUsers"], 8)).map((r) => ({ name: r.dimensionValues[0].value || "(not set)", users: num(r, 0) })); } catch (e) { sourcesError = e instanceof Error ? e.message : String(e); }
+  return {
+    fetchedAt: new Date().toISOString(),
+    activeUsers: total.length ? num(total[0], 0) : 0,
+    pages: pages.map((r) => ({ name: r.dimensionValues[0].value || "(not set)", users: num(r, 0), views: num(r, 1) })),
+    devices: devices.map((r) => ({ name: r.dimensionValues[0].value, users: num(r, 0) })),
+    countries: countries.map((r) => ({ name: r.dimensionValues[0].value, users: num(r, 0) })),
+    events: events.map((r) => ({ name: r.dimensionValues[0].value, minutesAgo: Number(r.dimensionValues[1].value), count: num(r, 0) })),
+    sources, sourcesError,
+  };
 }
 
 export async function recordIntegrationError(key: string, error: string) {

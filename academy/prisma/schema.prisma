@@ -264,6 +264,9 @@ model Ga4Daily {
   users          Int
   organicSessions Int
   keyEvents      Int
+  views          Int      @default(0)
+  newUsers       Int      @default(0)
+  engagedSessions Int     @default(0)
 }
 
 model Integration {
@@ -448,8 +451,14 @@ model Lead {
   kind      String
   course    String?
   page      String?
-  channel   String   @default("unknown") // organic | other | unknown
-  status    String   @default("NEW") // NEW | QUALIFIED | ADMITTED | LOST
+  channel   String   @default("unknown") // organic | paid | social | referral | direct | other | unknown
+  status    String   @default("NEW") // NEW | COUNSELLING | QUALIFIED (legacy = counselling) | REGISTERED | ADMITTED | LOST
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  /// Keyed one-way hash of the phone/e-mail, used only to recognise repeat submissions. Not reversible without the server key.
+  contactHash String?
+  @@index([contactHash])
   createdAt DateTime @default(now())
   @@index([createdAt])
 }
@@ -460,5 +469,36 @@ model Ga4Page {
   sessions    Int
   organicSessions Int
   keyEvents   Int
+  views       Int      @default(0)
+  users       Int      @default(0)
+  engagedSessions Int  @default(0)
+  engagementSec Float  @default(0)
   @@id([date, page])
+}
+
+/// GA4 breakdowns by day: kind = channel | device | country | city | visitor | campaign | event. Aggregates only, no personal data.
+model Ga4Dim {
+  date      DateTime @db.Date
+  kind      String
+  key       String
+  sessions  Int      @default(0)
+  users     Int      @default(0)
+  views     Int      @default(0)
+  engagedSessions Int @default(0)
+  keyEvents Int      @default(0)
+  events    Int      @default(0)
+  @@id([date, kind, key])
+  @@index([kind, date])
+}
+
+/// Search Console breakdowns by day: kind = country | device.
+model GscDim {
+  date        DateTime @db.Date
+  kind        String
+  key         String
+  clicks      Int
+  impressions Int
+  position    Float
+  @@id([date, kind, key])
+  @@index([kind, date])
 }

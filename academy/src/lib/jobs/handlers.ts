@@ -4,7 +4,10 @@ import { credentialStatus, getSecret, recordTest, type CredentialProvider } from
 import { llmJson } from "@/lib/ai/run";
 import { isProvider } from "@/lib/ai/run";
 import { testProvider } from "@/lib/ai/providers";
-import { googleMeta, recordIntegrationError, syncGa4, syncGa4Pages, syncSearchConsole } from "@/lib/google/google";
+import { googleMeta, recordIntegrationError, syncGa4, syncGa4Breakdowns, syncGa4Pages, syncGscBreakdowns, syncSearchConsole } from "@/lib/google/google";
+import { bust } from "@/lib/growth/cache";
+
+const daysOf = (p: Record<string, unknown>) => Math.min(480, Math.max(1, Math.round(Number(p.days)) || 28));
 import { clusterKeywords, discoverKeywords, recommendTopics } from "@/lib/seo/keywords";
 import { generateArticle } from "@/lib/seo/content";
 import { runAudit } from "@/lib/seo/audit";
@@ -45,11 +48,14 @@ async function declining(log: (m: string) => void) {
 }
 
 export const handlers: Record<string, Handler> = {
-  async gsc_sync(_p, log) {
+  async gsc_sync(p, log) {
     const meta = await googleMeta();
     if (!meta.gscSite) throw new Error("Search Console is not connected or no property is selected.");
     try {
-      const r = await syncSearchConsole();
+      const r = await syncSearchConsole(daysOf(p));
+      const b = await syncGscBreakdowns(daysOf(p)).catch((e) => { log(`Country/device breakdown failed: ${e instanceof Error ? e.message : e}`); return null; });
+      if (b) log(`Breakdowns: ${JSON.stringify(b)}`);
+      bust("analytics");
       log(`Synced ${r.days} days, ${r.rows} query/page rows`);
       return r;
     } catch (e) {
@@ -57,12 +63,15 @@ export const handlers: Record<string, Handler> = {
       throw e;
     }
   },
-  async ga4_sync(_p, log) {
+  async ga4_sync(p, log) {
     const meta = await googleMeta();
     if (!meta.ga4Property) throw new Error("GA4 is not connected or no property is selected.");
     try {
-      const r = await syncGa4();
-      const pg = await syncGa4Pages().catch((e) => { log(`GA4 page report failed: ${e instanceof Error ? e.message : e}`); return { rows: 0 }; });
+      const r = await syncGa4(daysOf(p));
+      const pg = await syncGa4Pages(daysOf(p)).catch((e) => { log(`GA4 page report failed: ${e instanceof Error ? e.message : e}`); return { rows: 0 }; });
+      const bd = await syncGa4Breakdowns(daysOf(p)).catch((e) => { log(`GA4 breakdowns failed: ${e instanceof Error ? e.message : e}`); return null; });
+      if (bd) log(`Breakdowns: ${JSON.stringify(bd.rows)}${bd.errors.length ? ` · partial: ${bd.errors.join("; ")}` : ""}`);
+      bust("analytics");
       log(`Synced ${r.days} days, ${pg.rows} page-days`);
       return r;
     } catch (e) {

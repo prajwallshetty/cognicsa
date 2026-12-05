@@ -24,7 +24,7 @@ export async function submitEnquiry(kind: EnquiryKind, _prev: FormState, formDat
 
   const raw: Record<string, string> = {};
   for (const [k, v] of formData.entries()) if (typeof v === "string" && !k.startsWith("$ACTION")) raw[k] = v;
-  const { website, _t, _page, _ref, ...fields } = raw;
+  const { website, _t, _page, _ref, _utm, ...fields } = raw;
   const now = Date.now();
 
   // Spam protection: honeypot field, minimum fill time and rate limiting.
@@ -44,7 +44,9 @@ export async function submitEnquiry(kind: EnquiryKind, _prev: FormState, formDat
   }
 
   // Attribution only: no name, email or phone is stored. The reference is added to the delivered enquiry so the team can mark its outcome.
-  const ref = await recordLead({ kind, course: parsed.data.course, page: _page, referrer: _ref && _ref !== "direct" ? `https://${_ref}/` : undefined });
+  let utm: [string, string, string] | null = null;
+  try { const u = JSON.parse(_utm || "null"); if (Array.isArray(u) && u.length === 3) utm = u.map((x) => String(x ?? "")) as [string, string, string]; } catch {}
+  const ref = await recordLead({ kind, course: parsed.data.course, page: _page, referrer: _ref ? (_ref === "direct" ? "direct" : `https://${_ref}/`) : undefined, utm: utm ? { source: utm[0], medium: utm[1], campaign: utm[2] } : undefined, contact: { phone: parsed.data.phone, email: parsed.data.email } });
   const result = await deliverEnquiry(kind, enquiryLabels[kind], ref ? { ...parsed.data, reference: ref } : parsed.data);
   if (!result.ok) await discardLead(ref);
   if (result.ok) {

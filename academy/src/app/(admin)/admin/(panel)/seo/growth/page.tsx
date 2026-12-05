@@ -95,7 +95,7 @@ export default async function GrowthDashboard() {
         {canManage && (
           <ActionForm action={setLeadStatus} className="mt-4 flex flex-wrap items-end gap-3" resetOnSuccess>
             <div><label className={labelCls} htmlFor="ref">Enquiry reference</label><input id="ref" name="ref" placeholder="L-1A2B3C4D" className={fieldCls} required /></div>
-            <div><label className={labelCls} htmlFor="status">Outcome</label><select id="status" name="status" className={fieldCls}><option>NEW</option><option>QUALIFIED</option><option>ADMITTED</option><option>LOST</option></select></div>
+            <div><label className={labelCls} htmlFor="status">Outcome</label><select id="status" name="status" className={fieldCls}><option>NEW</option><option>COUNSELLING</option><option>QUALIFIED</option><option>REGISTERED</option><option>ADMITTED</option><option>LOST</option></select></div>
             <Submit variant="secondary">Update</Submit>
           </ActionForm>
         )}

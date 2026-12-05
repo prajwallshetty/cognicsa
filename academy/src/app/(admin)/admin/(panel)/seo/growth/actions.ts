@@ -176,7 +176,7 @@ export async function removeCompetitor(_p: Res, fd: FormData): Promise<Res> {
 export async function setLeadStatus(_p: Res, fd: FormData): Promise<Res> {
   return guard("growth.manage", async (u) => {
     const status = str(fd, "status");
-    if (!["NEW", "QUALIFIED", "ADMITTED", "LOST"].includes(status)) throw new Error("Unknown status.");
+    if (!["NEW", "COUNSELLING", "QUALIFIED", "REGISTERED", "ADMITTED", "LOST"].includes(status)) throw new Error("Unknown status.");
     const ref = str(fd, "ref").toUpperCase();
     const n = await db().lead.updateMany({ where: { ref }, data: { status } });
     if (!n.count) throw new Error(`No enquiry with reference ${ref}.`);

@@ -76,6 +76,7 @@ export function EnquiryForm({ kind, defaults, source }: { kind: EnquiryKind; def
   const formRef = useRef<HTMLFormElement>(null);
   const pageRef = useRef<HTMLInputElement>(null);
   const refRef = useRef<HTMLInputElement>(null);
+  const utmRef = useRef<HTMLInputElement>(null);
 
   // Time-trap value is set after mount (also keeps prerendering deterministic).
   const startRef = useRef(0);
@@ -84,14 +85,14 @@ export function EnquiryForm({ kind, defaults, source }: { kind: EnquiryKind; def
     if (timeRef.current) timeRef.current.value = String(startRef.current);
     // Attribution: the page the form is on and the first external referrer host of this session (hostname only).
     if (pageRef.current) pageRef.current.value = location.pathname.replace(/^\/academy/, "") || "/";
-    try { if (refRef.current) refRef.current.value = sessionStorage.getItem("cg_ref") ?? ""; } catch {}
+    try { if (refRef.current) refRef.current.value = sessionStorage.getItem("cg_ref") ?? ""; if (utmRef.current) utmRef.current.value = sessionStorage.getItem("cg_utm") ?? ""; } catch {}
   }, []);
 
   useEffect(() => {
     // React resets the form after an action; restore the time-trap value.
     if (timeRef.current) timeRef.current.value = String(startRef.current);
     if (pageRef.current) pageRef.current.value = location.pathname.replace(/^\/academy/, "") || "/";
-    try { if (refRef.current) refRef.current.value = sessionStorage.getItem("cg_ref") ?? ""; } catch {}
+    try { if (refRef.current) refRef.current.value = sessionStorage.getItem("cg_ref") ?? ""; if (utmRef.current) utmRef.current.value = sessionStorage.getItem("cg_utm") ?? ""; } catch {}
     if (state.status !== "idle") statusRef.current?.focus();
     if (state.status === "success") {
       formRef.current?.reset();
@@ -149,6 +150,7 @@ export function EnquiryForm({ kind, defaults, source }: { kind: EnquiryKind; def
       <input ref={timeRef} type="hidden" name="_t" />
       <input ref={pageRef} type="hidden" name="_page" />
       <input ref={refRef} type="hidden" name="_ref" />
+      <input ref={utmRef} type="hidden" name="_utm" />
       <input type="hidden" name="source" value={source ?? "website"} />
 
       {fields[kind].map((f) => {
