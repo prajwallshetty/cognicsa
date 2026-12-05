@@ -2,9 +2,10 @@ import "server-only";
 import { db } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/crypto";
 
-export type CredentialProvider = "openai" | "anthropic" | "gemini" | "google" | "dataforseo" | "tavily";
+export type CredentialProvider = "groq" | "openai" | "anthropic" | "gemini" | "google" | "dataforseo" | "tavily";
 
 export const credentialLabels: Record<CredentialProvider, string> = {
+  groq: "Groq",
   openai: "OpenAI",
   anthropic: "Claude (Anthropic)",
   gemini: "Gemini (Google AI)",

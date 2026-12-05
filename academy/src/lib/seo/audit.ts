@@ -9,7 +9,7 @@ type Sev = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
 type Issue = { code: string; severity: Sev; url: string; message: string; recommendation: string; details?: object };
 
 /** Where to crawl. Defaults to the live canonical site; set AUDIT_BASE_URL to audit a staging/preview deployment. */
-export const auditBase = () => (process.env.AUDIT_BASE_URL ?? `${site.url}${basePath}`).replace(/\/$/, "");
+export const auditBase = () => (process.env.AUDIT_BASE_URL || `${site.url}${basePath}`).replace(/\/$/, "");
 const origin = (u: string) => new URL(u).origin;
 
 type Page = {

@@ -68,7 +68,7 @@ Log in at **`/academy/admin`** → *SEO Engine*. Everything below is real: figur
 | Area | What it does | Needs |
 |---|---|---|
 | **Overview** | Clicks, impressions, CTR, position, organic sessions, key events, top queries/pages, declining pages, audit health, pending approvals, AI spend, integration status | Search Console / GA4 for traffic figures |
-| **AI control centre** | OpenAI / Claude / Gemini keys (encrypted), default provider, model per task (research · writing · audit), max tokens, monthly spend/token limits, usage and cost, connection tests | A provider key. Cost is calculated only for models whose price you enter |
+| **AI control centre** | Groq (recommended) / OpenAI / Claude / Gemini keys (encrypted), default provider, model per task (research · writing · audit), max tokens, monthly spend/token limits, usage and cost, connection tests | A provider key. Cost is calculated only for models whose price you enter |
 | **Keywords** | Seeds → AI-expanded related terms, intent, clusters, coverage vs. existing pages, cannibalisation, target-page mapping, planned blog topics, Search Console performance per keyword | LLM key. **Volume/difficulty only if DataForSEO is connected** — otherwise “not available” |
 | **Content** | AI pipeline: research → outline → write → titles/meta → FAQs → structured data → internal links → image prompt/alt → quality checks → *review queue*. Edit with revisions, assign editors, approve, publish, unpublish. **Never auto-publishes.** Weekly draft count is configurable (0 pauses) | LLM key. Tavily for sources (without it drafts are flagged *unsourced*) |
 | **Site audit** | Crawler: metadata, duplicate titles/descriptions, H1, broken links, redirect chains, canonicals, indexability, alt text, sitemap, robots, structured data, slow pages, orphan pages. Each issue has URL, severity, explanation, fix; title/description fixes are proposed for approval | Nothing (crawls your site) |
@@ -98,6 +98,10 @@ Log in at **`/academy/admin`** → *SEO Engine*. Everything below is real: figur
    ```
    Then enable workflows under *Automation* (all start **off**; times are UTC).
 6. **Daily use** — Keywords → *Discover* → *Plan topics*; Content → *Draft*; review/edit → *Approve & publish*; Site audit → *Run crawl*; Page optimizer → analyse, edit, approve; Overview → monitor.
+
+## Using Groq
+
+Groq is the primary LLM provider. Create a key at console.groq.com → API Keys, then paste it under **AI control centre → Groq → Save & test**. The test lists your available models; speech and safety models are hidden. If no provider was configured yet, Groq becomes the default and every task (research, writing, audit) uses the first available of `llama-3.3-70b-versatile`, `openai/gpt-oss-120b`, `moonshotai/kimi-k2-instruct`, `openai/gpt-oss-20b`, `llama-3.1-8b-instant`. You can choose a different model per task afterwards. Groq uses the OpenAI-compatible endpoint `https://api.groq.com/openai/v1` (override with `GROQ_BASE_URL`), with JSON mode for structured outputs. To track cost, enter Groq's per-model prices under *Model prices*. Long-article writing benefits from a larger model and a higher *max output tokens* (e.g. 6000+); check your Groq plan's rate limits, because the daily SEO Brain run makes up to *AI calls per daily run* requests.
 
 ## How changes reach the public site
 
@@ -200,4 +204,4 @@ Growth Engine: a second Playwright + SQL suite (89 checks, all passing) runs aga
 
 The original 51-check suite still passes.
 
-**Not verified against the real services** (no credentials were available): OpenAI, Claude, Gemini, Google Search Console/GA4 (including the new per-page GA4 report), DataForSEO, Tavily. Measurement verdicts were tested on synthetic data only; with real traffic, expect many INCONCLUSIVE results on low-traffic pages, which is the intended honest outcome. The DNS check that refuses domains resolving to private addresses could not be exercised here (no external DNS); IP literals and localhost are refused by the format check. Request shapes follow each provider's public API, but run *Test connection* and one sync/draft after adding real keys, and expect to adjust model names or minor fields if a provider has changed.
+**Not verified against the real services** (no credentials were available): Groq, OpenAI, Claude, Gemini, Google Search Console/GA4 (including the new per-page GA4 report), DataForSEO, Tavily. Measurement verdicts were tested on synthetic data only; with real traffic, expect many INCONCLUSIVE results on low-traffic pages, which is the intended honest outcome. The DNS check that refuses domains resolving to private addresses could not be exercised here (no external DNS); IP literals and localhost are refused by the format check. Request shapes follow each provider's public API, but run *Test connection* and one sync/draft after adding real keys, and expect to adjust model names or minor fields if a provider has changed.

@@ -61,7 +61,7 @@ After launch: review Search Console queries after 4–8 weeks, then refine title
 ## F. SEO Engine (admin)
 - [ ] PostgreSQL provisioned; `DATABASE_URL`, `CREDENTIALS_ENCRYPTION_KEY` (backed up securely), `ADMIN_SETUP_TOKEN`, `CRON_SECRET` set; `npm run db:migrate` run
 - [ ] First Super Admin created at `/academy/admin/setup`; `ADMIN_SETUP_TOKEN` then removed; strong unique passwords for every user
-- [ ] LLM key added and *Test connection* passes; models chosen for research/writing/audit; monthly limit and model prices entered
+- [ ] Groq API key added (AI control centre → Groq) and *Test connection* passes; models chosen for research/writing/audit; monthly limit and model prices entered
 - [ ] Optional: DataForSEO (keyword volume/difficulty) and Tavily (sources for articles) connected
 - [ ] Google OAuth client created; redirect URI `https://cognicsa.com/academy/api/google/callback`; account connected; Search Console and GA4 properties selected; first syncs succeed
 - [ ] Cron calling `/academy/api/cron/tick` every 5–15 minutes returns 200

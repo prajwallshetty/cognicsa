@@ -4,7 +4,10 @@ import { getAiSettings, usageThisMonth } from "@/lib/ai/run";
 import { db } from "@/lib/db";
 import { ActionForm, Submit } from "@/components/admin/forms";
 import { Badge, PageTitle, Panel, Stat, Table, fieldCls, labelCls, td, th } from "@/components/admin/ui";
+import { llmProviderLabels, llmProviders } from "@/lib/ai/providers";
 import { removeKey, saveKey, saveSettings, testKey } from "./actions";
+
+const providerOptions = llmProviders.map((p) => <option key={p} value={p}>{llmProviderLabels[p]}</option>);
 
 const roles = [["research", "Research & keyword analysis"], ["writing", "Article writing & page optimisation"], ["audit", "Quality audit"]] as const;
 
@@ -51,10 +54,10 @@ export default async function AiPage() {
       <Panel title="Models, limits and pricing" description="Choose which model handles each task. Model names come from your provider's list once a key is tested." className="mt-4">
         <ActionForm action={saveSettings} className="space-y-5">
           <div><label className={labelCls} htmlFor="dp">Default provider</label>
-            <select id="dp" name="defaultProvider" defaultValue={s.defaultProvider ?? ""} className={`${fieldCls} max-w-xs`}><option value="">None</option><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option></select></div>
+            <select id="dp" name="defaultProvider" defaultValue={s.defaultProvider ?? ""} className={`${fieldCls} max-w-xs`}><option value="">None</option>{providerOptions}</select></div>
           {roles.map(([r, label]) => (
             <fieldset key={r} className="grid gap-3 sm:grid-cols-4"><legend className="mb-1 text-sm font-medium">{label}</legend>
-              <select aria-label={`${label} provider`} name={`${r}Provider`} defaultValue={s.roles[r]?.provider ?? ""} className={fieldCls}><option value="">Use default</option><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option></select>
+              <select aria-label={`${label} provider`} name={`${r}Provider`} defaultValue={s.roles[r]?.provider ?? ""} className={fieldCls}><option value="">Use default</option>{providerOptions}</select>
               <input aria-label={`${label} model`} name={`${r}Model`} list={`models-${r}`} defaultValue={s.roles[r]?.model ?? ""} placeholder="Model name" className={`${fieldCls} sm:col-span-2`} />
               <datalist id={`models-${r}`}>{Object.values(models).flat().map((m) => <option key={m} value={m} />)}</datalist>
               <input aria-label={`${label} max output tokens`} name={`${r}Tokens`} type="number" min={256} max={32000} defaultValue={s.maxTokens[r]} className={fieldCls} title="Max output tokens" />

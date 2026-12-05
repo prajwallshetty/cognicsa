@@ -5,7 +5,7 @@ import { audit } from "@/lib/auth/session";
 import { guard, str, type Res } from "@/lib/admin-action";
 import { credentialLabels, getSecret, recordTest, removeSecret, setSecret, type CredentialProvider } from "@/lib/credentials";
 import { getAiSettings, isProvider, saveAiSettings, type AiRole } from "@/lib/ai/run";
-import { testProvider, llmProviders } from "@/lib/ai/providers";
+import { testProvider, llmProviders, groqPreferred } from "@/lib/ai/providers";
 import { testProviderKey } from "@/lib/seo/providers";
 
 const PROVIDERS = Object.keys(credentialLabels) as CredentialProvider[];
@@ -25,6 +25,18 @@ export async function saveKey(_p: Res, fd: FormData): Promise<Res> {
       const t = await testProvider(provider, key);
       await recordTest(provider, t.ok, t.ok ? undefined : t.error, t.ok ? { models: t.models } : undefined);
       result += t.ok ? ` Connection test passed — ${t.models.length} models available.` : ` Connection test FAILED: ${t.error}`;
+      // First Groq key with nothing configured yet: use Groq for every AI task so the engine works immediately.
+      if (t.ok && provider === "groq") {
+        const s = await getAiSettings();
+        if (!s.defaultProvider && !Object.values(s.roles).some(Boolean)) {
+          const model = groqPreferred.find((m) => t.models.includes(m)) ?? t.models[0];
+          if (model) {
+            await saveAiSettings({ ...s, defaultProvider: "groq", roles: { research: { provider: "groq", model }, writing: { provider: "groq", model }, audit: { provider: "groq", model } } });
+            await audit(u, "ai.settings", undefined, undefined, { autoConfigured: "groq", model });
+            result += ` Groq is now the default provider; all tasks use ${model} (change below).`;
+          }
+        }
+      }
     } else {
       const t = await testProviderKey(provider as "dataforseo" | "tavily");
       await recordTest(provider, t.ok, t.ok ? undefined : t.error);

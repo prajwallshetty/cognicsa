@@ -1,16 +1,23 @@
 import "server-only";
 
-export type LlmProvider = "openai" | "anthropic" | "gemini";
-export const llmProviders: LlmProvider[] = ["openai", "anthropic", "gemini"];
+export type LlmProvider = "groq" | "openai" | "anthropic" | "gemini";
+export const llmProviders: LlmProvider[] = ["groq", "openai", "anthropic", "gemini"];
+export const llmProviderLabels: Record<LlmProvider, string> = { groq: "Groq", openai: "OpenAI", anthropic: "Claude", gemini: "Gemini" };
+
+/** Groq models preferred for SEO work when a Groq key is first connected (first one available wins). */
+export const groqPreferred = ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", "moonshotai/kimi-k2-instruct", "openai/gpt-oss-20b", "llama-3.1-8b-instant"];
+/** Groq's model list also contains speech and safety models that cannot write text. */
+export const isGroqChatModel = (id: string) => !/whisper|tts|playai|orpheus|guard|prompt-guard|distil/i.test(id);
 
 export type LlmRequest = { model: string; system?: string; prompt: string; maxTokens: number; json?: boolean };
 export type LlmResult = { text: string; inputTokens: number; outputTokens: number };
 
 // Base URLs can be overridden (proxies, Azure OpenAI gateways, test doubles).
 const base = {
-  openai: () => (process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, ""),
-  anthropic: () => (process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com").replace(/\/$/, ""),
-  gemini: () => (process.env.GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com").replace(/\/$/, ""),
+  groq: () => (process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/$/, ""),
+  openai: () => (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, ""),
+  anthropic: () => (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/$/, ""),
+  gemini: () => (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/$/, ""),
 };
 
 async function http(url: string, init: RequestInit & { timeoutMs?: number }) {
@@ -28,8 +35,9 @@ async function http(url: string, init: RequestInit & { timeoutMs?: number }) {
 }
 
 export async function callProvider(provider: LlmProvider, apiKey: string, r: LlmRequest): Promise<LlmResult> {
-  if (provider === "openai") {
-    const j = await http(`${base.openai()}/chat/completions`, {
+  if (provider === "openai" || provider === "groq") {
+    // Groq exposes an OpenAI-compatible Chat Completions API.
+    const j = await http(`${base[provider]()}/chat/completions`, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -66,9 +74,10 @@ export async function callProvider(provider: LlmProvider, apiKey: string, r: Llm
 /** Validates a key by listing models (no tokens spent). Returns model ids for the model pickers. */
 export async function testProvider(provider: LlmProvider, apiKey: string): Promise<{ ok: true; models: string[] } | { ok: false; error: string }> {
   try {
-    if (provider === "openai") {
-      const j = await http(`${base.openai()}/models`, { headers: { Authorization: `Bearer ${apiKey}` }, timeoutMs: 20_000 });
-      return { ok: true, models: (j.data as { id: string }[]).map((m) => m.id).sort() };
+    if (provider === "openai" || provider === "groq") {
+      const j = await http(`${base[provider]()}/models`, { headers: { Authorization: `Bearer ${apiKey}` }, timeoutMs: 20_000 });
+      const ids = (j.data as { id: string }[]).map((m) => m.id).sort();
+      return { ok: true, models: provider === "groq" ? ids.filter(isGroqChatModel) : ids };
     }
     if (provider === "anthropic") {
       const j = await http(`${base.anthropic()}/v1/models?limit=100`, { headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01" }, timeoutMs: 20_000 });

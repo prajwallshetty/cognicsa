@@ -5,8 +5,8 @@ import { getSecret } from "@/lib/credentials";
  * Optional data providers. Search volume and difficulty are ONLY ever shown
  * when one of these returns them; nothing is estimated or invented.
  */
-const DFS = () => (process.env.DATAFORSEO_BASE_URL ?? "https://api.dataforseo.com").replace(/\/$/, "");
-const TAVILY = () => (process.env.TAVILY_BASE_URL ?? "https://api.tavily.com").replace(/\/$/, "");
+const DFS = () => (process.env.DATAFORSEO_BASE_URL || "https://api.dataforseo.com").replace(/\/$/, "");
+const TAVILY = () => (process.env.TAVILY_BASE_URL || "https://api.tavily.com").replace(/\/$/, "");
 
 /** DataForSEO credential is stored as "login:password". */
 async function dfsAuth() {
