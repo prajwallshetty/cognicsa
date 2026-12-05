@@ -1,14 +1,15 @@
 import type { MetadataRoute } from "next";
 import { courses } from "@/lib/content/courses";
 import { workshops } from "@/lib/content/workshops";
-import { authors, categories, posts } from "@/lib/content/blog";
+import { allPosts, authors, categories } from "@/lib/content/blog";
 import { faculty } from "@/lib/content/people";
 import { absoluteUrl } from "@/lib/site";
 
 const BUILD_DATE = new Date("2026-12-05");
 
 /** Only indexable pages. Thin pages (e.g. faculty with no profiles) are left out until they have content. */
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const posts = await allPosts();
   const e = (path: string, priority: number, lastModified: Date = BUILD_DATE): MetadataRoute.Sitemap[number] => ({ url: absoluteUrl(path), lastModified, priority, changeFrequency: "monthly" });
   return [
     e("/", 1),

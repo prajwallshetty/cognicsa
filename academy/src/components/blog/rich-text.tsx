@@ -1,9 +1,12 @@
 import { Fragment } from "react";
+import Link from "next/link";
 import type { Block } from "@/lib/content/blog-types";
 
 /** Minimal inline formatting for authored copy: **bold**, *italic*, `code`. */
 function inline(text: string) {
-  return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).map((p, i) => {
+  return text.split(/(\[[^\]]+\]\([^)\s]+\)|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).map((p, i) => {
+    const m = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(p);
+    if (m) return m[2].startsWith("/") ? <Link key={i} href={m[2]} className="font-medium text-royal underline underline-offset-2 hover:text-cobalt">{m[1]}</Link> : <a key={i} href={m[2]} rel="noopener" className="font-medium text-royal underline underline-offset-2 hover:text-cobalt">{m[1]}</a>;
     if (p.startsWith("**")) return <strong key={i} className="font-semibold text-navy-900">{p.slice(2, -2)}</strong>;
     if (p.startsWith("*")) return <em key={i}>{p.slice(1, -1)}</em>;
     if (p.startsWith("`")) return <code key={i} className="rounded bg-cloud px-1.5 py-0.5 font-mono text-[0.9em] text-navy-900">{p.slice(1, -1)}</code>;

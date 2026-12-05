@@ -19,13 +19,14 @@
 - [ ] Publish 2–4 new reviewed articles per month rather than bulk-generating
 
 ## C. Deploy
-- [ ] Deploy `academy/` (root directory) to the host; DNS `academy.cognicsa.com`; HTTPS
-- [ ] `NEXT_PUBLIC_SITE_URL=https://academy.cognicsa.com` (production only; previews get `Disallow: /` automatically)
-- [ ] If `cognicsa.com/academy` should reach this site: 301 → `https://academy.cognicsa.com/`
+- [ ] Deploy `academy/` (root directory) to the host; HTTPS
+- [ ] `NEXT_PUBLIC_SITE_URL=https://cognicsa.com` and `NEXT_PUBLIC_BASE_PATH=/academy` (production only; previews get `Disallow: /` automatically)
+- [ ] Route `cognicsa.com/academy/*` to this app (root app `ACADEMY_ORIGIN` rewrite, or reverse proxy) — see README → *Hosting at cognicsa.com/academy*
+- [ ] Remove or redirect the root app's own `/academy/*` pages once the proxy is live (avoid duplicate content)
 - [ ] Link from the corporate site (`cognicsa.com`) to the Academy with descriptive anchor text
 
 ## D. Verify on the live host
-- [ ] `curl -I https://academy.cognicsa.com/` → 200, no `noindex`, `robots.txt` shows `Allow: /` and the sitemap
+- [ ] `curl -I https://cognicsa.com/academy` → 200, no `noindex`, `robots.txt` shows `Allow: /` and the sitemap
 - [ ] `/sitemap.xml` lists 38 URLs on the canonical host (no `/faculty` until populated)
 - [ ] View-source: one `<h1>`, canonical, OG/Twitter, JSON-LD on key pages
 - [ ] Google Rich Results Test: `/courses/ai-finishing-school` (Course), `/learn/what-is-generative-ai` (Article), `/` (Organization, FAQ), breadcrumbs
@@ -35,7 +36,7 @@
 - [ ] Submit each form once from a phone; confirm receipt and that the visitor sees the success state
 
 ## E. Analytics and Search Console
-- [ ] Verify property (DNS) in Google Search Console; submit `/sitemap.xml`
+- [ ] Verify property (DNS) in Google Search Console; submit `https://cognicsa.com/academy/sitemap.xml`
 - [ ] Create GTM container + GA4; set `NEXT_PUBLIC_GTM_ID`; in GTM create GA4 events from the dataLayer events `whatsapp_click`, `generate_lead`, `counselling_request`, `workshop_enquiry`; mark `generate_lead` and `counselling_request` as key events
 - [ ] Optional: Meta Pixel inside GTM or `NEXT_PUBLIC_META_PIXEL_ID` (fires `Lead` on admissions/counselling)
 - [ ] Test the consent banner: nothing loads before “Accept”
@@ -56,3 +57,16 @@ No keyword-research data source was available in the build environment, so **sea
 | Informational (top of funnel) | `/learn/*` |
 
 After launch: review Search Console queries after 4–8 weeks, then refine titles, add FAQs from real questions, and expand articles that earn impressions. Do not create city pages for places where the Academy has no real presence.
+
+## F. SEO Engine (admin)
+- [ ] PostgreSQL provisioned; `DATABASE_URL`, `CREDENTIALS_ENCRYPTION_KEY` (backed up securely), `ADMIN_SETUP_TOKEN`, `CRON_SECRET` set; `npm run db:migrate` run
+- [ ] First Super Admin created at `/academy/admin/setup`; `ADMIN_SETUP_TOKEN` then removed; strong unique passwords for every user
+- [ ] LLM key added and *Test connection* passes; models chosen for research/writing/audit; monthly limit and model prices entered
+- [ ] Optional: DataForSEO (keyword volume/difficulty) and Tavily (sources for articles) connected
+- [ ] Google OAuth client created; redirect URI `https://cognicsa.com/academy/api/google/callback`; account connected; Search Console and GA4 properties selected; first syncs succeed
+- [ ] Cron calling `/academy/api/cron/tick` every 5–15 minutes returns 200
+- [ ] Automations enabled deliberately (all start off); weekly draft count chosen; failure notifications (`NOTIFY_*`) verified with a forced failure
+- [ ] First crawl run; critical/high issues triaged; proposed title/description fixes reviewed before approval
+- [ ] A human reviews every AI draft before publishing (check facts, claims, fees, outcomes; no guarantees) and sets the reviewer
+- [ ] Root `robots.txt` references the Academy sitemap and disallows `/academy/admin`
+- [ ] `/academy/admin` returns `noindex` and is not in any sitemap

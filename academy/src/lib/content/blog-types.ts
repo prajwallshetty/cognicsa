@@ -15,6 +15,9 @@ export type Post = {
   courseSlug: string;
   intro: string;
   sections: Section[];
+  faqs?: { q: string; a: string }[];
+  /** True for articles published from the admin CMS. */
+  isDb?: boolean;
   /** Subject-matter reviewer. Leave null until an expert has reviewed the article. */
   reviewedBy: string | null;
 };

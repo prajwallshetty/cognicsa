@@ -1,0 +1,57 @@
+import Link from "next/link";
+import { Activity, BarChart3, Bot, FileText, Gauge, KeyRound, Link2, LogOut, PlugZap, ScanSearch, Search, Timer, Users, Wand2 } from "lucide-react";
+import { requireUser } from "@/lib/auth/session";
+import { can, roleLabels, type Capability, type Role } from "@/lib/auth/permissions";
+import { logout } from "./actions";
+import { MobileMenu } from "./mobile-menu";
+
+const nav: { href: string; label: string; icon: typeof Gauge; cap: Capability }[] = [
+  { href: "/admin/seo", label: "Overview", icon: Gauge, cap: "seo.view" },
+  { href: "/admin/seo/keywords", label: "Keywords", icon: Search, cap: "seo.keywords" },
+  { href: "/admin/seo/content", label: "Content", icon: FileText, cap: "content.edit" },
+  { href: "/admin/seo/audit", label: "Site audit", icon: ScanSearch, cap: "seo.audit" },
+  { href: "/admin/seo/optimizer", label: "Page optimizer", icon: Wand2, cap: "seo.optimizer" },
+  { href: "/admin/seo/links", label: "Internal links", icon: Link2, cap: "seo.links" },
+  { href: "/admin/seo/reports", label: "Reports", icon: BarChart3, cap: "seo.reports" },
+  { href: "/admin/seo/ai", label: "AI control centre", icon: Bot, cap: "settings.credentials" },
+  { href: "/admin/seo/integrations", label: "Integrations", icon: PlugZap, cap: "seo.view" },
+  { href: "/admin/seo/automation", label: "Automation", icon: Timer, cap: "seo.view" },
+  { href: "/admin/seo/activity", label: "Activity", icon: Activity, cap: "seo.view" },
+  { href: "/admin/users", label: "Users", icon: Users, cap: "settings.users" },
+];
+
+export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
+  const user = await requireUser();
+  const items = nav.filter((n) => can(user.role as Role, n.cap));
+  const links = (
+    <ul className="space-y-0.5">
+      {items.map((n) => (
+        <li key={n.href}>
+          <Link href={n.href} className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm text-ink/80 transition-colors hover:bg-royal-soft hover:text-royal">
+            <n.icon className="size-4" aria-hidden />{n.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+  const account = (
+    <div className="border-t border-line p-4">
+      <p className="truncate text-sm font-medium">{user.name}</p>
+      <p className="truncate text-xs text-muted">{roleLabels[user.role as Role]}</p>
+      <form action={logout} className="mt-3"><button className="inline-flex items-center gap-2 text-sm text-muted hover:text-navy-900"><LogOut className="size-4" aria-hidden />Sign out</button></form>
+    </div>
+  );
+  return (
+    <div className="lg:grid lg:grid-cols-[15rem_1fr]">
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-white lg:flex">
+        <div className="flex h-14 items-center gap-2 border-b border-line px-4 font-display font-semibold"><KeyRound className="size-4 text-royal" aria-hidden />SEO Engine</div>
+        <nav aria-label="Admin" className="flex-1 overflow-y-auto p-3">{links}</nav>
+        {account}
+      </aside>
+      <div className="min-w-0">
+        <MobileMenu>{links}{account}</MobileMenu>
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+      </div>
+    </div>
+  );
+}

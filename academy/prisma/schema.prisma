@@ -1,0 +1,319 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPER_ADMIN
+  SEO_MANAGER
+  CONTENT_MANAGER
+  EDITOR
+}
+
+enum ArticleStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+  REJECTED
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  DEAD
+}
+
+enum Decision {
+  PENDING
+  APPROVED
+  REJECTED
+  APPLIED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  lastLoginAt  DateTime?
+  sessions     Session[]
+  assigned     Article[] @relation("assignee")
+}
+
+model Session {
+  id        String   @id // sha256 of the cookie token
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([userId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  userEmail String?
+  action    String
+  entity    String?
+  entityId  String?
+  meta      Json?
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
+
+/// Encrypted third-party credentials (AES-256-GCM). Plaintext never leaves the server.
+model Credential {
+  provider    String    @id // openai | anthropic | gemini | google | dataforseo | tavily
+  ciphertext  String
+  meta        Json?
+  updatedAt   DateTime  @updatedAt
+  lastTestAt  DateTime?
+  lastTestOk  Boolean?
+  lastError   String?
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model AiUsage {
+  id           String   @id @default(cuid())
+  provider     String
+  model        String
+  purpose      String
+  inputTokens  Int
+  outputTokens Int
+  costUsd      Float?
+  createdAt    DateTime @default(now())
+  @@index([createdAt])
+}
+
+model Article {
+  id            String          @id @default(cuid())
+  slug          String          @unique
+  title         String
+  metaTitle     String?
+  description   String
+  category      String
+  authorSlug    String          @default("cognicsa-academy-team")
+  intro         String
+  sections      Json
+  faqs          Json?
+  courseSlug    String
+  status        ArticleStatus   @default(DRAFT)
+  source        String          @default("MANUAL") // MANUAL | AI
+  readMinutes   Int             @default(5)
+  targetKeyword String?
+  imagePrompt   String?
+  imageAlt      String?
+  sources       Json?
+  qualityReport Json?
+  structuredData Json?
+  assigneeId    String?
+  assignee      User?           @relation("assignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  reviewedBy    String?
+  rejectionNote String?
+  publishedAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  revisions     ArticleRevision[]
+  @@index([status])
+}
+
+model ArticleRevision {
+  id        String   @id @default(cuid())
+  articleId String
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  version   Int
+  snapshot  Json
+  note      String?
+  authorEmail String?
+  createdAt DateTime @default(now())
+  @@unique([articleId, version])
+}
+
+model Keyword {
+  id            String   @id @default(cuid())
+  term          String   @unique
+  intent        String?  // informational | commercial | transactional | navigational
+  cluster       String?
+  volume        Int?     // only when supplied by a connected data provider
+  difficulty    Int?     // only when supplied by a connected data provider
+  metricsSource String?
+  status        String   @default("NEW") // NEW | TARGETED | IGNORED
+  targetPath    String?
+  isSeed        Boolean  @default(false)
+  notes         String?
+  createdAt     DateTime @default(now())
+  plans         ContentPlan[]
+}
+
+model ContentPlan {
+  id        String   @id @default(cuid())
+  keywordId String?
+  keyword   Keyword? @relation(fields: [keywordId], references: [id], onDelete: SetNull)
+  topic     String
+  angle     String?
+  category  String?
+  courseSlug String?
+  status    String   @default("PLANNED") // PLANNED | DRAFTED | SKIPPED
+  articleId String?
+  createdAt DateTime @default(now())
+}
+
+/// Applied page-level SEO. Read by the public site when rendering metadata.
+model PageOverride {
+  path        String   @id
+  title       String?
+  description String?
+  jsonLd      Json?
+  updatedBy   String?
+  updatedAt   DateTime @updatedAt
+}
+
+model SeoProposal {
+  id         String   @id @default(cuid())
+  path       String
+  field      String   // title | description | jsonLd
+  current    String?
+  proposed   String
+  rationale  String?
+  origin     String   // AUDIT | OPTIMIZER
+  status     Decision @default(PENDING)
+  decidedBy  String?
+  decidedAt  DateTime?
+  createdAt  DateTime @default(now())
+  @@index([status])
+}
+
+model LinkSuggestion {
+  id        String   @id @default(cuid())
+  fromPath  String
+  toPath    String
+  anchor    String
+  reason    String?
+  status    Decision @default(PENDING)
+  decidedBy String?
+  createdAt DateTime @default(now())
+  @@unique([fromPath, toPath, anchor])
+}
+
+model AuditRun {
+  id           String   @id @default(cuid())
+  startedAt    DateTime @default(now())
+  finishedAt   DateTime?
+  status       String   @default("RUNNING")
+  baseUrl      String
+  pagesCrawled Int      @default(0)
+  summary      Json?
+  issues       AuditIssue[]
+}
+
+model AuditIssue {
+  id             String   @id @default(cuid())
+  runId          String
+  run            AuditRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  code           String
+  severity       String   // CRITICAL | HIGH | MEDIUM | LOW
+  url            String
+  message        String
+  recommendation String
+  details        Json?
+  @@index([runId])
+}
+
+model GscDaily {
+  date        DateTime @id @db.Date
+  clicks      Int
+  impressions Int
+  ctr         Float
+  position    Float
+}
+
+model GscRow {
+  id          String   @id @default(cuid())
+  date        DateTime @db.Date
+  query       String
+  page        String
+  clicks      Int
+  impressions Int
+  position    Float
+  @@unique([date, query, page])
+  @@index([query])
+  @@index([page])
+}
+
+model Ga4Daily {
+  date           DateTime @id @db.Date
+  sessions       Int
+  users          Int
+  organicSessions Int
+  keyEvents      Int
+}
+
+model Integration {
+  key        String    @id // gsc | ga4 | ...
+  lastSyncAt DateTime?
+  lastError  String?
+  meta       Json?
+}
+
+model Automation {
+  key       String    @id
+  enabled   Boolean   @default(false)
+  cadence   String    // DAILY | WEEKLY | MONTHLY
+  hour      Int       @default(3)
+  weekday   Int       @default(1) // 0 = Sunday
+  monthDay  Int       @default(1)
+  config    Json?
+  lastRunAt DateTime?
+  nextRunAt DateTime?
+}
+
+model Job {
+  id          String    @id @default(cuid())
+  type        String
+  payload     Json?
+  status      JobStatus @default(QUEUED)
+  runAt       DateTime  @default(now())
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3)
+  lastError   String?
+  log         String    @default("")
+  automation  String?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  @@index([status, runAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  level     String   @default("info")
+  title     String
+  body      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Report {
+  id        String   @id @default(cuid())
+  kind      String
+  periodFrom DateTime
+  periodTo   DateTime
+  data      Json
+  createdBy String?
+  createdAt DateTime @default(now())
+}

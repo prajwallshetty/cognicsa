@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { absoluteUrl, site } from "./site";
+import { pageOverride } from "./content/live";
 
 type MetaInput = {
   title: string;
@@ -20,12 +21,12 @@ export function pageMetadata({ title, description, path, noindex, type = "websit
   return {
     title: { absolute: fullTitle },
     description,
-    alternates: { canonical: path },
+    alternates: { canonical: absoluteUrl(path) },
     robots: noindex ? { index: false, follow: true } : { index: true, follow: true },
     openGraph: {
       title: fullTitle,
       description,
-      url: path,
+      url: absoluteUrl(path),
       siteName: site.name,
       locale: site.locale,
       type,
@@ -99,4 +100,10 @@ export function websiteLd() {
     publisher: { "@id": absoluteUrl("/#organization") },
     inLanguage: "en-IN",
   };
+}
+
+/** pageMetadata + title/description overrides approved in the admin SEO Engine. */
+export async function seoMetadata(input: MetaInput): Promise<Metadata> {
+  const o = await pageOverride(input.path);
+  return pageMetadata({ ...input, title: o?.title ?? input.title, description: o?.description ?? input.description });
 }

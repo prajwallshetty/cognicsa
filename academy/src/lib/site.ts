@@ -12,8 +12,8 @@ export const site = {
   tagline: "Learn AI. Build Technology. Become Industry Ready.",
   description:
     "Cognicsa Academy offers practical, project-based AI, machine learning, generative AI, Python and software development training for students and professionals in Bengaluru and across India.",
-  /** Canonical host. Override with NEXT_PUBLIC_SITE_URL for previews only. */
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://academy.cognicsa.com",
+  /** Canonical origin. Override with NEXT_PUBLIC_SITE_URL for previews only. */
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://cognicsa.com",
   locale: "en_IN",
   city: "Bengaluru",
   region: "Karnataka",
@@ -42,8 +42,13 @@ export const site = {
   social: [] as { label: string; href: string }[],
 } as const;
 
+/** Where the Academy is mounted on the canonical origin, e.g. "/academy" (cognicsa.com/academy). Set "" for a subdomain. */
+export const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? "/academy").replace(/\/$/, "");
+
+/** Canonical absolute URL for a site-relative path ("/courses" → https://cognicsa.com/academy/courses). */
 export function absoluteUrl(path: string) {
-  return new URL(path, site.url).toString();
+  const rel = path === "/" ? "" : path;
+  return basePath || rel ? `${site.url}${basePath}${rel}` : `${site.url}/`;
 }
 
 export function whatsappLink(message: string) {
