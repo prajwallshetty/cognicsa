@@ -156,6 +156,9 @@ model Keyword {
   targetPath    String?
   isSeed        Boolean  @default(false)
   notes         String?
+  score         Float?
+  scoreDetail   Json?
+  scoredAt      DateTime?
   createdAt     DateTime @default(now())
   plans         ContentPlan[]
 }
@@ -293,6 +296,7 @@ model Job {
   lastError   String?
   log         String    @default("")
   automation  String?
+  dedupeKey   String?   @unique
   startedAt   DateTime?
   finishedAt  DateTime?
   createdAt   DateTime  @default(now())
@@ -316,4 +320,145 @@ model Report {
   data      Json
   createdBy String?
   createdAt DateTime @default(now())
+}
+
+enum ActionStatus {
+  PROPOSED
+  PREPARED
+  APPROVED
+  REJECTED
+  POSTPONED
+  EXECUTED
+  MEASURED
+  FAILED
+}
+
+/// The SEO Brain's action queue. Detection is data-driven; every row records the evidence it was based on.
+model SeoAction {
+  id            String       @id @default(cuid())
+  kind          String
+  title         String
+  path          String?
+  reason        String
+  evidence      Json
+  basis         String       @default("measured") // measured | third-party | ai | rule
+  priority      Int          @default(0)
+  impact        Json?        // { label, estimate?, unit?, basis, note }
+  confidence    String       @default("LOW") // LOW | MEDIUM | HIGH
+  confidenceWhy String?
+  difficulty    String       @default("MEDIUM") // EASY | MEDIUM | HARD
+  risk          String       @default("MEDIUM") // LOW | MEDIUM | HIGH
+  solution      String
+  payload       Json?
+  validation    Json?        // { ok, problems[] }
+  requiresApproval Boolean   @default(true)
+  status        ActionStatus @default(PROPOSED)
+  postponedUntil DateTime?
+  successMetric Json         // { metric, target?, windowDays, scope }
+  baseline      Json?
+  outcome       Json?
+  dedupeKey     String       @unique
+  origin        String       @default("brain") // brain | manual | competitor
+  decidedBy     String?
+  decidedAt     DateTime?
+  executedAt    DateTime?
+  measureAt     DateTime?
+  error         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  @@index([status, priority])
+  @@index([kind])
+}
+
+model SeoPlan {
+  date      DateTime @id @db.Date
+  summary   Json
+  narrative String?
+  createdAt DateTime @default(now())
+}
+
+model Experiment {
+  id           String   @id @default(cuid())
+  name         String
+  type         String   // TITLE | DESCRIPTION | HEADING | STRUCTURE | INTERNAL_LINK | CTA
+  path         String
+  original     String
+  variant      String
+  hypothesis   String?
+  status       String   @default("DRAFT") // DRAFT | RUNNING | COMPLETED | ROLLED_BACK
+  autoApplied  Boolean  @default(false)
+  startedAt    DateTime?
+  evalDays     Int      @default(28)
+  endedAt      DateTime?
+  baseline     Json?
+  results      Json?
+  actionId     String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+}
+
+model OverrideRevision {
+  id        String   @id @default(cuid())
+  path      String
+  title     String?
+  description String?
+  by        String?
+  note      String?
+  createdAt DateTime @default(now())
+  @@index([path])
+}
+
+model Competitor {
+  id         String   @id @default(cuid())
+  domain     String   @unique
+  label      String?
+  active     Boolean  @default(true)
+  lastCrawlAt DateTime?
+  lastError  String?
+  createdAt  DateTime @default(now())
+  pages      CompetitorPage[]
+}
+
+/// Only public metadata (URL, title, description, headings) is stored — never page body text.
+model CompetitorPage {
+  id          String   @id @default(cuid())
+  competitorId String
+  competitor  Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  url         String
+  title       String?
+  description String?
+  headings    Json?
+  section     String?
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+  @@unique([competitorId, url])
+}
+
+model ArticleReview {
+  slug      String   @id
+  checkedAt DateTime @default(now())
+  score     Int
+  findings  Json
+}
+
+/// An enquiry record WITHOUT personal data, used only to measure which pages produce enquiries.
+model Lead {
+  id        String   @id @default(cuid())
+  ref       String   @unique
+  kind      String
+  course    String?
+  page      String?
+  channel   String   @default("unknown") // organic | other | unknown
+  status    String   @default("NEW") // NEW | QUALIFIED | ADMITTED | LOST
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
+
+model Ga4Page {
+  date        DateTime @db.Date
+  page        String
+  sessions    Int
+  organicSessions Int
+  keyEvents   Int
+  @@id([date, page])
 }

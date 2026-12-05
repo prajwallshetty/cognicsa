@@ -41,3 +41,7 @@ export async function setKeywordStatus(_p: Res, fd: FormData): Promise<Res> {
 export async function skipPlan(_p: Res, fd: FormData): Promise<Res> {
   return guard("seo.keywords", async () => { await db().contentPlan.update({ where: { id: str(fd, "id") }, data: { status: "SKIPPED" } }); done(); return "Skipped."; });
 }
+
+export async function scoreAll(): Promise<Res> {
+  return guard("seo.keywords", async (u) => { const r = await runNow("keyword_scoring"); await audit(u, "keywords.score"); done(); return r; });
+}

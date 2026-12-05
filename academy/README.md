@@ -122,8 +122,82 @@ Set `NEXT_PUBLIC_SITE_URL=https://cognicsa.com` and `NEXT_PUBLIC_BASE_PATH=/acad
 
 Known behaviour: the first request for a non-existent slug under a dynamic route can return HTTP 200 with the "Page not found" page (Next.js streaming) and `noindex`; later requests return 404.
 
+# SEO Growth Engine (admin → Growth engine)
+
+A continuously running, data-driven improvement loop on top of the SEO Engine. It optimises for useful content, visibility and real enquiries, not article volume. Code: `src/lib/growth/`, UI: `/academy/admin/seo/growth`.
+
+## The loop
+
+`MONITOR → ANALYSE → IDENTIFY → PRIORITISE → GENERATE → VALIDATE → APPROVE → IMPLEMENT → MEASURE → LEARN`, run by the server-side `daily_monitor` workflow (`runDailyMonitor` in `brain.ts`), idempotent per day. It writes **today's action plan** (`SeoPlan`).
+
+| Stage | What happens |
+|---|---|
+| Monitor | Re-syncs Search Console/GA4 if older than 20h; notes failed jobs and missing data sources |
+| Analyse / Identify | `detect.ts`: deterministic detectors (no LLM) over Search Console rows, GA4 page data, the latest crawl, the content inventory, keyword DB, link suggestions and enquiry records |
+| Prioritise | `actions.ts › ingest`: priority = size × confidence × learned weight ÷ difficulty. Idempotent (`dedupeKey`); a rejected item is not re-proposed for 8 weeks |
+| Generate / Validate | Mode ≥2: the LLM prepares the artifact (new title/description, refreshed article, planned topic, page recommendations). Rule checks then run: length, unsupported claims, query wording, content retention and article quality. Capped per run |
+| Approve | A person approves, edits, rejects or postpones each item |
+| Implement | Execute: starts a title/description experiment, approves links, creates a **draft** (never publishes), or applies an approved article revision. Every implementation can be rolled back |
+| Measure | `measure.ts`: once the success-metric window plus a 3-day Search Console lag has passed, the result is compared with the rest of the site as a control |
+| Learn | `learning.ts`: per-type success rate from conclusive, unconfounded results adjusts future priority (×0.7–1.3) and confidence. It needs at least 3 results per type |
+
+**Opportunities detected:** rising queries; high impressions with low CTR (compared with *your own* CTR at that position; a fixed rule is used and labelled when there is not enough data); declining pages and visibility; pages ranking for queries they don't answer; uncovered topics (from real queries and keyword-DB gaps); cannibalisation; pending internal links; orphan pages; critical/high crawl issues; and pages with organic traffic but few enquiries (GA4 key events by page, otherwise enquiry records). Nothing is estimated without data. Every action carries its evidence and a provenance label: **measured**, **third-party estimate** (DataForSEO only), **AI recommendation** or **rule-based**.
+
+**Each action shows** title, URL, reason, supporting data, priority, estimated impact (and its basis), confidence (and why), difficulty/risk, suggested solution, approval requirement, status and success metric. **Approve / Reject / Postpone / Execute / Roll back** are available, and every decision is audit-logged.
+
+## Measuring results honestly
+
+`metrics.ts › measureEffect` compares the page or query **before vs after** the change, and the **rest of the site over the same periods** as a control (difference-in-differences style). This adjusts for seasonality and site-wide demand. A change is only called IMPROVED or WORSENED if the gap to the control-adjusted expectation exceeds a noise threshold (Poisson/binomial) and a minimum relative size. Other changes on the same page in the window are listed as confounders, and too little data gives INCONCLUSIVE. Results are presented as **association, not proof of causation**. The test suite checks that a site-wide rise is *not* credited to a change.
+
+## Experiments
+
+Titles, descriptions and internal links are applied automatically with rollback. Headings, structure and CTA placement are recorded as manual changes. The original, variant, start date, evaluation period and results are stored. Only one experiment runs per page at a time.
+
+## Content refresh
+
+The weekly `content_refresh_scan` inspects published articles for: age, broken external references, broken internal links, thin/short sections, weak headings, missing examples, missing course links, course facts that disagree with `courses.ts`, and real search queries the article does not answer. *Generate revision* asks the LLM to **preserve** existing content. The revision is validated (word/paragraph retention plus quality checks) and enters the approval queue with a line diff. Approving and executing changes to a live article need the `content.publish` permission. Built-in articles are copied into the CMS on first change, and before/after revisions are stored. Rollback creates a new revision.
+
+## Competitor intelligence
+
+Add competitor domains under *Competitors*. The weekly `competitor_scan` respects `robots.txt` and reads the public sitemap. It stores **only URL, title, meta description and H1/H2 headings** (never body text), with a polite delay. It reports new and removed pages, site structure and course pages. The LLM then suggests topic gaps in its own words, never copying. These are queued as **low-confidence AI recommendations**. Private or internal hosts are refused, and every redirect hop is re-checked.
+
+## Keyword opportunity score
+
+`keyword_scoring` (weekly) scores 0–100 from relevance (rule), demand (Search Console impressions = measured, or DataForSEO volume = third-party), intent (AI), conversion potential (an explicit assumption), current ranking (measured), competition (third-party) and existing coverage (rule). Missing inputs are **omitted, not guessed**, and the weights are renormalised. The UI shows each component's provenance and the share that is measured.
+
+## Enquiries and admissions
+
+Each enquiry creates a `Lead` record with **no personal data**: a reference such as `L-1A2B3C4D`, the form kind, course, page and channel (organic/other/unknown, from the first referrer *hostname* of the session). The reference is added to the delivered email or webhook, so staff can mark the outcome (QUALIFIED / ADMITTED / LOST) on the Growth dashboard. If delivery fails, the record is removed.
+
+## Autonomy and safety (Growth engine → Autonomy & limits, Super Admin only)
+
+- **Mode 1 — Monitor & recommend.** No generation, no changes.
+- **Mode 2 — Prepare automatically, humans approve** (default).
+- **Mode 3 — Restricted execution.** Only explicitly ticked low-risk kinds run without a click (adding internal links whose anchor already exists; title/description experiments, never on the home page and at most one per page per 28 days), within a daily cap.
+- **Always human-only, whatever the mode (hard-coded in `settings.ts › NEVER_AUTO`):** publishing, URL changes, redirects, canonical changes, noindex changes, rewriting a live article, cannibalisation fixes and technical fixes.
+- Revisions (articles and title/description overrides), rollback and the audit log cover every change. AI usage is limited per run (`maxLlmPerRun`) and per month (AI control centre limits). When a limit is hit, generation stops but monitoring and analysis continue.
+
+## Workers
+
+All scheduling is server-side via `/academy/api/cron/tick` (no browser timers). New workflows: `daily_monitor` (05:00 UTC), `measure_results` (06:00), `keyword_scoring` (weekly), `content_refresh_scan` (weekly), `competitor_scan` (weekly). They start disabled, like the existing gsc_sync, crawl and report workflows. Reliability:
+
+- A due automation is claimed atomically and its job carries a unique `dedupeKey`, so concurrent ticks enqueue it once.
+- At most one job per type runs at a time. This is enforced by a partial unique index in Postgres.
+- Retries use exponential backoff. After the last attempt the job becomes DEAD and a notification is sent.
+- Execution logs are kept per job.
+
 ## What was verified, and what was not
 
 Verified locally (PostgreSQL 16, production build) against **local stand-ins for OpenAI, Tavily and Google** (client base URLs are overridable): setup/login/roles, encrypted storage, key tests, OAuth round trip with state check, Search Console and GA4 sync into the dashboard, keyword discovery and planning, AI draft → edit/revision → approve → publish → live page/blog/sitemap → unpublish, link approval, full-site crawl, optimizer approve → live `<title>`/description, scheduler tick, retries → dead job → notification, PDF/CSV reports and role restrictions.
 
-**Not verified against the real services** (no credentials were available): OpenAI, Claude, Gemini, Google Search Console/GA4, DataForSEO, Tavily. Request shapes follow each provider's public API, but run *Test connection* and one sync/draft after adding real keys, and expect to adjust model names or minor fields if a provider has changed.
+Growth Engine: a second Playwright + SQL suite (89 checks, all passing) runs against the same stand-ins plus a stand-in competitor site. It covers:
+
+- Opportunity detection from seeded Search Console data, the plan, idempotency, action fields and approve → execute → live title → rollback.
+- Reject/postpone, experiments with control-based verdicts (a site-wide rise is *not* credited; a relative rise is) and measurement of due actions.
+- Learning weights, article scan → revision → validation → diff → execute → live → rollback, and keyword-score provenance.
+- Competitor crawl (robots.txt respected, metadata only), enquiry reference → organic lead → admission outcome, and Mode 1/2/3 behaviour including NEVER_AUTO and the daily cap.
+- AI limit enforcement, the scheduler dedupe and per-type lock, retries → DEAD → notification, role gating, and refusal of private competitor hosts.
+
+The original 51-check suite still passes.
+
+**Not verified against the real services** (no credentials were available): OpenAI, Claude, Gemini, Google Search Console/GA4 (including the new per-page GA4 report), DataForSEO, Tavily. Measurement verdicts were tested on synthetic data only; with real traffic, expect many INCONCLUSIVE results on low-traffic pages, which is the intended honest outcome. The DNS check that refuses domains resolving to private addresses could not be exercised here (no external DNS); IP literals and localhost are refused by the format check. Request shapes follow each provider's public API, but run *Test connection* and one sync/draft after adding real keys, and expect to adjust model names or minor fields if a provider has changed.

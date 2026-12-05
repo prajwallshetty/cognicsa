@@ -70,3 +70,15 @@ After launch: review Search Console queries after 4–8 weeks, then refine title
 - [ ] A human reviews every AI draft before publishing (check facts, claims, fees, outcomes; no guarantees) and sets the reviewer
 - [ ] Root `robots.txt` references the Academy sitemap and disallows `/academy/admin`
 - [ ] `/academy/admin` returns `noindex` and is not in any sitemap
+
+## G. SEO Growth Engine
+- [ ] `npm run db:migrate` applied the growth migrations (`growth_engine`, `job_dedupe`, `job_type_lock`)
+- [ ] Autonomy mode chosen deliberately (default Mode 2); Mode 3 kinds left unticked until the team trusts the recommendations
+- [ ] Enable `daily_monitor` and `measure_results` (and `gsc_sync`/`ga4_sync` before them); later `keyword_scoring`, `content_refresh_scan`, `competitor_scan`
+- [ ] Per-run AI cap and monthly AI limits set; model prices entered so spend is shown
+- [ ] GA4: key events configured (`generate_lead`, `counselling_request`) so low-conversion detection uses page-level data
+- [ ] Enquiry email/webhook template shows the `reference` field; staff know to mark QUALIFIED / ADMITTED / LOST on the Growth dashboard
+- [ ] Competitor domains added (only sites you are comfortable crawling politely; robots.txt is respected)
+- [ ] The person approving article refreshes has `content.publish` and checks each diff for factual changes
+- [ ] Review measured results monthly; treat results as association, not proof, and expect INCONCLUSIVE on low-traffic pages
+

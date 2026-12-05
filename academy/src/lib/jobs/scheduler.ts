@@ -5,7 +5,7 @@ import { enqueue } from "./queue";
 export type Cadence = "DAILY" | "WEEKLY" | "MONTHLY";
 
 /** Every scheduled workflow. All start DISABLED; an administrator enables them. Times are UTC. */
-export const workflows: { key: string; label: string; description: string; cadence: Cadence; weekday?: number }[] = [
+export const workflows: { key: string; label: string; description: string; cadence: Cadence; weekday?: number; hour?: number }[] = [
   { key: "gsc_sync", label: "Synchronise Search Console data", description: "Pulls the latest clicks, impressions, queries and pages.", cadence: "DAILY" },
   { key: "ga4_sync", label: "Synchronise GA4 data", description: "Pulls sessions, organic sessions and key events.", cadence: "DAILY" },
   { key: "failed_jobs_check", label: "Check failed automation jobs", description: "Raises a notification for jobs that exhausted their retries.", cadence: "DAILY" },
@@ -15,6 +15,11 @@ export const workflows: { key: string; label: string; description: string; caden
   { key: "draft_articles", label: "Draft articles for review", description: "Drafts the configured number of planned articles. Never publishes.", cadence: "WEEKLY", weekday: 2 },
   { key: "site_crawl", label: "Crawl the website", description: "Runs the full technical SEO audit.", cadence: "WEEKLY", weekday: 3 },
   { key: "link_suggestions", label: "Generate internal linking suggestions", description: "Proposes contextual links for approval.", cadence: "WEEKLY", weekday: 3 },
+  { key: "daily_monitor", label: "SEO Brain: daily monitoring & action plan", description: "Runs the full improvement loop: detect opportunities from real data, prepare recommendations, measure earlier actions, update today's plan.", cadence: "DAILY", hour: 5 },
+  { key: "measure_results", label: "Measure completed actions & experiments", description: "Evaluates actions and experiments whose measurement window has closed.", cadence: "DAILY", hour: 6 },
+  { key: "keyword_scoring", label: "Score keyword opportunities", description: "Recomputes the opportunity score with measured / third-party / AI provenance.", cadence: "WEEKLY", weekday: 1, hour: 4 },
+  { key: "content_refresh_scan", label: "Scan published articles for refresh needs", description: "Finds outdated, thin or broken articles and gaps against real queries.", cadence: "WEEKLY", weekday: 4 },
+  { key: "competitor_scan", label: "Monitor competitor sites", description: "Reads public sitemaps/metadata of configured competitors (robots.txt respected).", cadence: "WEEKLY", weekday: 5 },
   { key: "monthly_report", label: "Generate monthly SEO report", description: "Builds the monthly performance report (PDF/CSV).", cadence: "MONTHLY" },
   { key: "declining_pages", label: "Identify declining pages", description: "Finds pages losing clicks versus the previous period.", cadence: "MONTHLY" },
   { key: "content_updates", label: "Recommend content updates", description: "Suggests refreshes for declining pages.", cadence: "MONTHLY" },
@@ -39,9 +44,8 @@ export function nextRun(a: { cadence: string; hour: number; weekday: number; mon
 }
 
 export async function ensureAutomations() {
-  for (const w of workflows) {
-    await db().automation.upsert({ where: { key: w.key }, create: { key: w.key, cadence: w.cadence, weekday: w.weekday ?? 1, enabled: false }, update: {} });
-  }
+  // createMany + skipDuplicates is race-safe when several requests call this at once.
+  await db().automation.createMany({ data: workflows.map((w) => ({ key: w.key, cadence: w.cadence, weekday: w.weekday ?? 1, hour: w.hour ?? 3, enabled: false })), skipDuplicates: true });
 }
 
 /** Enqueues a job for each enabled automation that is due, then schedules its next run. */
@@ -54,8 +58,10 @@ export async function tickScheduler(now = new Date()) {
       continue;
     }
     if (a.nextRunAt <= now) {
-      await enqueue(a.key, (a.config as object) ?? {}, { automation: a.key });
-      await db().automation.update({ where: { key: a.key }, data: { lastRunAt: now, nextRunAt: nextRun(a, now) } });
+      // Atomic claim: only the worker whose update matches the unchanged nextRunAt enqueues; the dedupeKey is a second guard.
+      const claim = await db().automation.updateMany({ where: { key: a.key, nextRunAt: a.nextRunAt }, data: { lastRunAt: now, nextRunAt: nextRun(a, now) } });
+      if (claim.count !== 1) continue;
+      await enqueue(a.key, (a.config as object) ?? {}, { automation: a.key, dedupeKey: `${a.key}:${a.nextRunAt.toISOString()}` });
       queued++;
     }
   }

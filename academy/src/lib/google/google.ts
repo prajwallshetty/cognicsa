@@ -169,6 +169,33 @@ export async function syncGa4(days = 28) {
   return { days: n };
 }
 
+/** Per-page GA4 metrics (sessions, organic sessions, key events) so enquiries can be tied to landing pages. */
+export async function syncGa4Pages(days = 28) {
+  const meta = await googleMeta();
+  if (!meta.ga4Property) throw new Error("No GA4 property selected.");
+  const token = await accessToken();
+  const property = meta.ga4Property.replace(/^properties\//, "");
+  const path = `/v1beta/properties/${property}:runReport`;
+  const dateRanges = [{ startDate: `${days}daysAgo`, endDate: "today" }];
+  const pageFilter = { filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: `${basePath}/` || "/" } } };
+  type R = { dimensionValues: { value: string }[]; metricValues: { value: string }[] }[];
+  const all = (await gget("analyticsdata.googleapis.com", path, token, { method: "POST", body: JSON.stringify({ dateRanges, dimensions: [{ name: "date" }, { name: "pagePath" }], metrics: [{ name: "sessions" }, { name: "keyEvents" }], dimensionFilter: pageFilter, limit: 10000 }) })).rows as R | undefined;
+  const organic = (await gget("analyticsdata.googleapis.com", path, token, {
+    method: "POST",
+    body: JSON.stringify({ dateRanges, dimensions: [{ name: "date" }, { name: "pagePath" }], metrics: [{ name: "sessions" }], dimensionFilter: { andGroup: { expressions: [pageFilter, { filter: { fieldName: "sessionDefaultChannelGroup", stringFilter: { matchType: "EXACT", value: "Organic Search" } } }] } }, limit: 10000 }),
+  })).rows as R | undefined;
+  const org = new Map((organic ?? []).map((r) => [`${r.dimensionValues[0].value}|${r.dimensionValues[1].value}`, Number(r.metricValues[0].value)]));
+  let n = 0;
+  for (const r of all ?? []) {
+    const d = r.dimensionValues[0].value, page = r.dimensionValues[1].value.slice(0, 500);
+    const date = new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`);
+    const data = { sessions: Number(r.metricValues[0].value), keyEvents: Number(r.metricValues[1].value), organicSessions: org.get(`${d}|${r.dimensionValues[1].value}`) ?? 0 };
+    await db().ga4Page.upsert({ where: { date_page: { date, page } }, create: { date, page, ...data }, update: data });
+    n++;
+  }
+  return { rows: n };
+}
+
 export async function recordIntegrationError(key: string, error: string) {
   await db().integration.upsert({ where: { key }, create: { key, lastError: error.slice(0, 500) }, update: { lastError: error.slice(0, 500) } });
 }

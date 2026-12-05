@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, BarChart3, Bot, FileText, Gauge, KeyRound, Link2, LogOut, PlugZap, ScanSearch, Search, Timer, Users, Wand2 } from "lucide-react";
+import { Activity, BarChart3, Bot, FileText, Gauge, KeyRound, Link2, LogOut, PlugZap, ScanSearch, Search, Timer, TrendingUp, Users, Wand2 } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { can, roleLabels, type Capability, type Role } from "@/lib/auth/permissions";
 import { logout } from "./actions";
@@ -7,6 +7,7 @@ import { MobileMenu } from "./mobile-menu";
 
 const nav: { href: string; label: string; icon: typeof Gauge; cap: Capability }[] = [
   { href: "/admin/seo", label: "Overview", icon: Gauge, cap: "seo.view" },
+  { href: "/admin/seo/growth", label: "Growth engine", icon: TrendingUp, cap: "growth.view" },
   { href: "/admin/seo/keywords", label: "Keywords", icon: Search, cap: "seo.keywords" },
   { href: "/admin/seo/content", label: "Content", icon: FileText, cap: "content.edit" },
   { href: "/admin/seo/audit", label: "Site audit", icon: ScanSearch, cap: "seo.audit" },

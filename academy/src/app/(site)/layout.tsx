@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { Logo } from "@/components/layout/logo";
 import { Analytics } from "@/components/layout/analytics";
+import { ReferrerCapture } from "@/components/layout/referrer-capture";
 import { FloatingWhatsApp } from "@/components/layout/whatsapp-button";
 import { MotionProvider } from "@/components/motion/motion-provider";
 
@@ -20,6 +21,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       </MotionProvider>
       <FloatingWhatsApp href={whatsappLink("Hi Cognicsa Academy, I'd like to know more about your AI courses in Bengaluru.")} />
       <Analytics />
+      <ReferrerCapture />
     </>
   );
 }

@@ -74,17 +74,24 @@ export function EnquiryForm({ kind, defaults, source }: { kind: EnquiryKind; def
   const timeRef = useRef<HTMLInputElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const pageRef = useRef<HTMLInputElement>(null);
+  const refRef = useRef<HTMLInputElement>(null);
 
   // Time-trap value is set after mount (also keeps prerendering deterministic).
   const startRef = useRef(0);
   useEffect(() => {
     startRef.current = Date.now();
     if (timeRef.current) timeRef.current.value = String(startRef.current);
+    // Attribution: the page the form is on and the first external referrer host of this session (hostname only).
+    if (pageRef.current) pageRef.current.value = location.pathname.replace(/^\/academy/, "") || "/";
+    try { if (refRef.current) refRef.current.value = sessionStorage.getItem("cg_ref") ?? ""; } catch {}
   }, []);
 
   useEffect(() => {
     // React resets the form after an action; restore the time-trap value.
     if (timeRef.current) timeRef.current.value = String(startRef.current);
+    if (pageRef.current) pageRef.current.value = location.pathname.replace(/^\/academy/, "") || "/";
+    try { if (refRef.current) refRef.current.value = sessionStorage.getItem("cg_ref") ?? ""; } catch {}
     if (state.status !== "idle") statusRef.current?.focus();
     if (state.status === "success") {
       formRef.current?.reset();
@@ -140,6 +147,8 @@ export function EnquiryForm({ kind, defaults, source }: { kind: EnquiryKind; def
         <input id={`${formId}-website`} name="website" type="text" tabIndex={-1} autoComplete="off" />
       </div>
       <input ref={timeRef} type="hidden" name="_t" />
+      <input ref={pageRef} type="hidden" name="_page" />
+      <input ref={refRef} type="hidden" name="_ref" />
       <input type="hidden" name="source" value={source ?? "website"} />
 
       {fields[kind].map((f) => {

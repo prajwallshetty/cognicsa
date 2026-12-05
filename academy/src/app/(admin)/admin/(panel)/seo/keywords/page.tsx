@@ -5,13 +5,25 @@ import { cannibalisation, coverage, keywordPerformance } from "@/lib/seo/keyword
 import { keywordMetricsAvailable, researchAvailable } from "@/lib/seo/providers";
 import { ActionForm, Submit } from "@/components/admin/forms";
 import { Badge, NotConnected, PageTitle, Panel, Table, fieldCls, labelCls, td, th } from "@/components/admin/ui";
-import { addSeedKeywords, discover, mapPages, planTopics, setKeywordStatus, skipPlan } from "./actions";
+import { addSeedKeywords, discover, mapPages, planTopics, scoreAll, setKeywordStatus, skipPlan } from "./actions";
+import type { ScoreDetail } from "@/lib/growth/keyword-score";
+import { basisLabel, basisTone } from "../growth/parts";
+
+function ScoreCell({ k }: { k: { score: number | null; scoreDetail: unknown } }) {
+  const d = k.scoreDetail as ScoreDetail | null;
+  if (k.score == null || !d) return <span className="text-subtle">not scored</span>;
+  return (
+    <details><summary className="cursor-pointer"><strong>{Math.round(k.score)}</strong><span className="ml-1 text-xs text-muted">{Math.round(d.measuredShare * 100)}% measured</span></summary>
+      <ul className="mt-2 w-64 space-y-1 text-xs">{d.components.map((c) => <li key={c.name}><Badge tone={basisTone[c.source]}>{basisLabel(c.source)}</Badge> <strong>{c.name}</strong> {Math.round(c.value * 100)}% — <span className="text-muted">{c.detail}</span></li>)}</ul>
+      <p className="mt-1 text-xs text-muted">Based on {Math.round(d.completeness * 100)}% of the possible inputs; missing inputs are left out, not guessed.</p></details>
+  );
+}
 
 export default async function KeywordsPage() {
   const user = await requirePage("seo.keywords");
   const manage = can(user.role as Role, "seo.keywords");
   const [keywords, plans, cov, cannibal, perf, hasVol, hasResearch] = await Promise.all([
-    db().keyword.findMany({ orderBy: [{ isSeed: "desc" }, { createdAt: "desc" }], take: 300 }),
+    db().keyword.findMany({ orderBy: [{ score: { sort: "desc", nulls: "last" } }, { isSeed: "desc" }, { createdAt: "desc" }], take: 300 }),
     db().contentPlan.findMany({ where: { status: "PLANNED" }, orderBy: { createdAt: "desc" }, take: 50 }),
     coverage(), cannibalisation(), keywordPerformance(), keywordMetricsAvailable(), researchAvailable(),
   ]);
@@ -31,6 +43,7 @@ export default async function KeywordsPage() {
           <div className="mt-4 flex flex-wrap gap-3">
             <ActionForm action={discover}><Submit variant="secondary" pendingText="Researching…">Discover related keywords</Submit></ActionForm>
             <ActionForm action={mapPages}><Submit variant="secondary" pendingText="Mapping…">Suggest target pages</Submit></ActionForm>
+            <ActionForm action={scoreAll}><Submit variant="secondary" pendingText="Scoring…">Score opportunities</Submit></ActionForm>
             <ActionForm action={planTopics}><Submit variant="secondary" pendingText="Planning…">Plan blog topics from gaps</Submit></ActionForm>
           </div>
         </Panel>
@@ -38,12 +51,13 @@ export default async function KeywordsPage() {
 
       <Panel title={`Keywords (${keywords.length})`} className="mt-4">
         {keywords.length ? (
-          <Table className="max-h-[32rem]"><thead><tr><th className={th}>Keyword</th><th className={th}>Intent</th><th className={th}>Cluster</th><th className={th}>Volume</th><th className={th}>Difficulty</th><th className={th}>Search Console</th><th className={th}>Status</th></tr></thead>
+          <Table className="max-h-[32rem]"><thead><tr><th className={th}>Keyword</th><th className={th}>Intent</th><th className={th}>Cluster</th><th className={th}>Volume</th><th className={th}>Difficulty</th><th className={th}>Search Console</th><th className={th}>Opportunity score</th><th className={th}>Status</th></tr></thead>
             <tbody className="divide-y divide-line">{keywords.map((k) => { const p = perf.get(k.term); return (
               <tr key={k.id}><td className={td}>{k.term}{k.isSeed && <span className="ml-2"><Badge tone="info">seed</Badge></span>}{k.targetPath && <span className="block text-xs text-muted">→ {k.targetPath}</span>}</td>
                 <td className={td}>{k.intent ?? "—"}</td><td className={td}>{k.cluster ?? "—"}</td>
                 <td className={td}>{k.volume ?? <span className="text-subtle">not available</span>}</td><td className={td}>{k.difficulty ?? <span className="text-subtle">not available</span>}</td>
                 <td className={td}>{p ? `${p.clicks} clicks · pos ${p.position.toFixed(1)}` : <span className="text-subtle">no data</span>}</td>
+                <td className={td}><ScoreCell k={k} /></td>
                 <td className={td}>{manage ? (
                   <ActionForm action={setKeywordStatus} className="flex gap-1"><input type="hidden" name="id" value={k.id} />
                     <select name="status" defaultValue={k.status} aria-label={`Status of ${k.term}`} className="h-8 rounded-[8px] border border-line-strong text-xs"><option>NEW</option><option>TARGETED</option><option>IGNORED</option></select><Submit variant="secondary" className="h-8 px-3">Set</Submit></ActionForm>

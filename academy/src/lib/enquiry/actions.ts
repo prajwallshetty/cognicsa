@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { site } from "@/lib/site";
 import { deliverEnquiry } from "./deliver";
+import { discardLead, recordLead } from "@/lib/growth/leads";
 import { enquiryLabels, schemas, validateEnquiry, type EnquiryKind, type FormState } from "./schemas";
 
 const MIN_FILL_MS = 2500;
@@ -23,7 +24,7 @@ export async function submitEnquiry(kind: EnquiryKind, _prev: FormState, formDat
 
   const raw: Record<string, string> = {};
   for (const [k, v] of formData.entries()) if (typeof v === "string" && !k.startsWith("$ACTION")) raw[k] = v;
-  const { website, _t, ...fields } = raw;
+  const { website, _t, _page, _ref, ...fields } = raw;
   const now = Date.now();
 
   // Spam protection: honeypot field, minimum fill time and rate limiting.
@@ -42,7 +43,10 @@ export async function submitEnquiry(kind: EnquiryKind, _prev: FormState, formDat
     return { status: "error", message: "Please check the highlighted fields.", errors: parsed.errors, values: fields };
   }
 
-  const result = await deliverEnquiry(kind, enquiryLabels[kind], parsed.data);
+  // Attribution only: no name, email or phone is stored. The reference is added to the delivered enquiry so the team can mark its outcome.
+  const ref = await recordLead({ kind, course: parsed.data.course, page: _page, referrer: _ref && _ref !== "direct" ? `https://${_ref}/` : undefined });
+  const result = await deliverEnquiry(kind, enquiryLabels[kind], ref ? { ...parsed.data, reference: ref } : parsed.data);
+  if (!result.ok) await discardLead(ref);
   if (result.ok) {
     return { status: "success", message: "Thank you — your enquiry has been sent. Our team will be in touch soon." };
   }

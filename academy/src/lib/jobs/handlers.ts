@@ -4,7 +4,7 @@ import { credentialStatus, getSecret, recordTest, type CredentialProvider } from
 import { llmJson } from "@/lib/ai/run";
 import { isProvider } from "@/lib/ai/run";
 import { testProvider } from "@/lib/ai/providers";
-import { googleMeta, recordIntegrationError, syncGa4, syncSearchConsole } from "@/lib/google/google";
+import { googleMeta, recordIntegrationError, syncGa4, syncGa4Pages, syncSearchConsole } from "@/lib/google/google";
 import { clusterKeywords, discoverKeywords, recommendTopics } from "@/lib/seo/keywords";
 import { generateArticle } from "@/lib/seo/content";
 import { runAudit } from "@/lib/seo/audit";
@@ -12,6 +12,11 @@ import { generateLinkSuggestions } from "@/lib/seo/links";
 import { buildReport } from "@/lib/seo/reports";
 import { testProviderKey } from "@/lib/seo/providers";
 import { notify } from "./notify";
+import { runDailyMonitor } from "@/lib/growth/brain";
+import { measureDue } from "@/lib/growth/measure";
+import { scoreKeywords } from "@/lib/growth/keyword-score";
+import { scanArticles } from "@/lib/growth/refresh";
+import { scanCompetitors } from "@/lib/growth/competitors";
 
 export type Handler = (payload: Record<string, unknown>, log: (m: string) => void) => Promise<unknown>;
 
@@ -57,7 +62,8 @@ export const handlers: Record<string, Handler> = {
     if (!meta.ga4Property) throw new Error("GA4 is not connected or no property is selected.");
     try {
       const r = await syncGa4();
-      log(`Synced ${r.days} days`);
+      const pg = await syncGa4Pages().catch((e) => { log(`GA4 page report failed: ${e instanceof Error ? e.message : e}`); return { rows: 0 }; });
+      log(`Synced ${r.days} days, ${pg.rows} page-days`);
       return r;
     } catch (e) {
       await recordIntegrationError("ga4", e instanceof Error ? e.message : String(e));
@@ -151,5 +157,25 @@ export const handlers: Record<string, Handler> = {
     const total = (prev?.summary as Record<string, number> | null) ? Object.values(prev!.summary as Record<string, number>).reduce((a, b) => a + b, 0) : null;
     await notify(r.issues > (total ?? Infinity) ? "warning" : "info", `Technical SEO review: ${r.issues} issues across ${r.pages} pages`, total == null ? undefined : `Previously ${total} issues.`);
     return r;
+  },
+  async daily_monitor(_p, log) {
+    const r = await runDailyMonitor(log);
+    return `${r.created} new, ${r.prepared} prepared, ${r.autoExecuted} auto-executed, ${r.measured} measured`;
+  },
+  async measure_results(_p, log) {
+    const r = await measureDue(log);
+    return `${r.measured} actions, ${r.experiments} experiments evaluated`;
+  },
+  async keyword_scoring(_p, log) {
+    const r = await scoreKeywords(log);
+    return typeof r === "number" ? `${r} keywords scored` : r;
+  },
+  async content_refresh_scan(_p, log) {
+    const r = await scanArticles(log);
+    return typeof r === "number" ? `${r} articles reviewed` : r;
+  },
+  async competitor_scan(_p, log) {
+    const r = await scanCompetitors(log);
+    return `${r.crawled} sites crawled, ${r.topics} topics added`;
   },
 };

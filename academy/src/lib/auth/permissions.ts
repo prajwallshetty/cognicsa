@@ -11,6 +11,8 @@ export const capabilities = {
   "content.generate": ["SUPER_ADMIN", "SEO_MANAGER", "CONTENT_MANAGER"],
   "content.edit": ["SUPER_ADMIN", "SEO_MANAGER", "CONTENT_MANAGER", "EDITOR"],
   "content.publish": ["SUPER_ADMIN", "CONTENT_MANAGER"],
+  "growth.view": ["SUPER_ADMIN", "SEO_MANAGER", "CONTENT_MANAGER"],
+  "growth.manage": ["SUPER_ADMIN", "SEO_MANAGER"],
   "settings.credentials": ["SUPER_ADMIN"],
   "settings.automation": ["SUPER_ADMIN"],
   "settings.users": ["SUPER_ADMIN"],
