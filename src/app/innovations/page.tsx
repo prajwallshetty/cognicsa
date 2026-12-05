@@ -11,11 +11,13 @@ import { Reveal } from "@/components/motion/reveal";
 import { InnovationsArt } from "@/components/visuals/division-art";
 import { innovationAreas, innovationProcess } from "@/lib/content/innovations";
 import { pageMetadata } from "@/lib/seo";
+import { WhatsAppAside } from "@/components/whatsapp/whatsapp-cta";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Innovations — Products, Research & Intelligent Systems",
+  title: "Cognicsa Innovations | AI Products, Research & Technology Development",
+  absolute: true,
   description:
-    "Cognicsa Innovations develops technology products, conducts applied research, builds intelligent connected systems and partners with industry on new technology.",
+    "Discover Cognicsa Innovations, focused on intelligent products, applied AI research, SaaS development, connected systems and emerging technology solutions.",
   path: "/innovations",
 });
 
@@ -47,7 +49,7 @@ export default function InnovationsPage() {
           </>
         }
         visual={
-          <div className="overflow-hidden rounded-[var(--radius-xl)] bg-[linear-gradient(150deg,#315bdb,#0b2fb0_55%,#101b35)] shadow-lift">
+          <div className="overflow-hidden rounded-[var(--radius-xl)] bg-cobalt shadow-lift">
             <InnovationsArt className="w-full" />
           </div>
         }
@@ -119,6 +121,7 @@ export default function InnovationsPage() {
         eyebrow="Partner With Us"
         title="Build the next thing together."
         description="We collaborate with companies, institutions and founders on product engineering, research and technology partnerships. Tell us what you have in mind."
+        aside={<WhatsAppAside context="innovations" label="Discuss a Partnership" />}
       />
     </>
   );

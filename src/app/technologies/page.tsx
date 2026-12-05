@@ -13,9 +13,10 @@ import { capabilities, homeCapabilities } from "@/lib/content/technologies";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Technologies — Software, AI & Engineering",
+  title: "Cognicsa Technologies | AI, Software & Engineering Solutions",
+  absolute: true,
   description:
-    "Cognicsa Technologies engineers AI and machine learning systems, enterprise software, embedded and IoT solutions, industrial automation and digital transformation programmes.",
+    "Explore Cognicsa Technologies for AI development, custom software engineering, enterprise applications, embedded systems, IoT and industrial automation solutions.",
   path: "/technologies",
 });
 
@@ -47,7 +48,7 @@ export default function TechnologiesPage() {
         actions={
           <>
             <Button asChild size="lg">
-              <Link href="/contact?type=general">
+              <Link href="/contact?type=technologies">
                 Discuss Your Project <ArrowRight />
               </Link>
             </Button>
@@ -150,7 +151,8 @@ export default function TechnologiesPage() {
 
       <CtaBand
         title="Have a Challenge Worth Solving?"
-        primary={{ label: "Discuss Your Project", href: "/contact?type=general" }}
+        primary={{ label: "Request a Consultation", href: "/contact?type=technologies" }}
+        whatsapp={{ context: "technologies", label: "Discuss Your Project" }}
       />
     </>
   );

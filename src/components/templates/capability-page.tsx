@@ -9,7 +9,7 @@ import { Faq } from "@/components/sections/faq";
 import { CtaBand } from "@/components/sections/cta-band";
 import { Reveal } from "@/components/motion/reveal";
 import { SpotlightCard } from "@/components/motion/spotlight-card";
-import { JsonLd } from "@/lib/seo";
+import { JsonLd, ORG_ID } from "@/lib/seo";
 import { site } from "@/lib/site";
 
 function CapabilityEmblem({ c }: { c: Capability }) {
@@ -21,7 +21,7 @@ function CapabilityEmblem({ c }: { c: Capability }) {
         <div className="relative">
           <div aria-hidden className="absolute -inset-10 rounded-full border border-dashed border-royal/25" />
           <div aria-hidden className="absolute -inset-20 rounded-full border border-line" />
-          <span className="relative flex size-28 items-center justify-center rounded-[var(--radius-xl)] bg-[linear-gradient(145deg,#315bdb,#0b2fb0)] text-white shadow-glow">
+          <span className="relative flex size-28 items-center justify-center rounded-[var(--radius-xl)] bg-cobalt text-white">
             <c.icon className="size-12" strokeWidth={1.4} aria-hidden />
           </span>
         </div>
@@ -46,8 +46,10 @@ export function CapabilityPage({ c }: { c: Capability }) {
           "@context": "https://schema.org",
           "@type": "Service",
           name: c.title,
+          serviceType: c.title,
           description: c.metaDescription,
-          provider: { "@type": "Organization", name: "Cognicsa Technologies", url: site.url },
+          provider: { "@type": "Organization", name: "Cognicsa Technologies", url: `${site.url}/technologies`, parentOrganization: { "@id": ORG_ID } },
+          areaServed: "IN",
           url: new URL(c.href, site.url).toString(),
         }}
       />
@@ -62,7 +64,7 @@ export function CapabilityPage({ c }: { c: Capability }) {
         actions={
           <>
             <Button asChild size="lg">
-              <Link href="/contact?type=general">
+              <Link href="/contact?type=technologies">
                 Discuss Your Project <ArrowRight />
               </Link>
             </Button>
@@ -171,7 +173,8 @@ export function CapabilityPage({ c }: { c: Capability }) {
       <CtaBand
         title="Discuss your project with our engineers."
         text="Share the challenge, the constraints and the outcome you need. We'll respond with clear next steps."
-        primary={{ label: "Discuss Your Project", href: "/contact?type=general" }}
+        primary={{ label: "Request a Consultation", href: "/contact?type=technologies" }}
+        whatsapp={{ context: "technologies", label: "Discuss Your Project" }}
         secondary={{ label: "Explore Our Capabilities", href: "/technologies" }}
       />
     </>

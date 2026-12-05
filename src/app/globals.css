@@ -43,7 +43,6 @@
 
   --shadow-soft: 0 1px 2px rgb(16 27 53 / 0.04), 0 8px 24px -12px rgb(16 27 53 / 0.12);
   --shadow-lift: 0 2px 4px rgb(16 27 53 / 0.04), 0 24px 48px -20px rgb(16 27 53 / 0.22);
-  --shadow-glow: 0 20px 60px -20px rgb(36 77 216 / 0.45);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -154,14 +153,7 @@
     mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 30%, transparent 75%);
   }
 
-  .text-gradient {
-    background: linear-gradient(100deg, var(--color-cobalt) 0%, var(--color-royal) 45%, var(--color-sky) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  /* Spotlight cards: a cursor-following highlight set by --x / --y */
+  /* Spotlight cards: a flat tint on hover */
   .spotlight {
     position: relative;
     isolation: isolate;
@@ -174,14 +166,14 @@
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.4s ease;
-    background: radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgb(82 125 255 / 0.12), transparent 60%);
+    background: rgb(11 47 176 / 0.03);
     z-index: -1;
   }
   .spotlight:hover::before {
     opacity: 1;
   }
   .spotlight-dark::before {
-    background: radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgb(82 125 255 / 0.22), transparent 60%);
+    background: rgb(255 255 255 / 0.04);
   }
 
   .prose-legal h2 {

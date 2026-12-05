@@ -24,7 +24,7 @@ const cards = [
     cta: "Explore Academy",
     href: "/academy",
     Art: AcademyArt,
-    panel: "bg-[linear-gradient(160deg,#eaf0ff,#e6f4ff_60%,#f5f7fa)]",
+    panel: "bg-mist",
     hover: "",
   },
   {
@@ -35,7 +35,7 @@ const cards = [
     cta: "Explore Innovations",
     href: "/innovations",
     Art: InnovationsArt,
-    panel: "bg-[linear-gradient(150deg,#315bdb,#0b2fb0_55%,#101b35)]",
+    panel: "bg-cobalt",
     hover: "hover:[--explode-0:6px] hover:[--explode-2:-10px] focus-visible:[--explode-0:6px] focus-visible:[--explode-2:-10px]",
   },
 ];

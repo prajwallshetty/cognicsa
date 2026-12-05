@@ -8,12 +8,14 @@ import { CourseCatalogue } from "@/components/sections/course-catalogue";
 import { CtaBand } from "@/components/sections/cta-band";
 import { Reveal } from "@/components/motion/reveal";
 import { finishingSchool, tracks } from "@/lib/content/academy";
+import { programmes } from "@/lib/content/programmes";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Programmes — AI, Software Development & Finishing School",
+  title: "AI & Software Development Courses in Bengaluru | Cognicsa Academy",
+  absolute: true,
   description:
-    "Explore Cognicsa Academy programmes: AI and applied technology, software development, the AI Finishing School, workshops and corporate training.",
+    "Explore Cognicsa Academy programmes in Bengaluru: AI and machine learning courses, Python training, generative AI, software development training, the AI Finishing School and workshops.",
   path: "/academy/programmes",
 });
 
@@ -50,7 +52,6 @@ export default function ProgrammesPage() {
             className="group relative grid items-center gap-8 overflow-hidden rounded-[var(--radius-xl)] bg-navy-900 p-8 text-white sm:p-12 lg:grid-cols-[1.3fr_1fr]"
           >
             <div aria-hidden className="bg-grid-dark mask-radial absolute inset-0" />
-            <div aria-hidden className="absolute -right-20 -bottom-32 h-80 w-80 rounded-full bg-royal/40 blur-[90px]" />
             <div className="relative">
               <span className="rounded-full bg-sky/15 px-3 py-1 font-mono text-[0.6875rem] tracking-[0.12em] text-sky uppercase">Flagship · {finishingSchool.duration}</span>
               <h2 className="mt-6 font-display text-3xl font-semibold text-white sm:text-4xl">AI Finishing School</h2>
@@ -72,6 +73,27 @@ export default function ProgrammesPage() {
             </ul>
           </Link>
         </Reveal>
+      </section>
+
+      <section aria-labelledby="programme-pages" className="container-x pb-20 lg:pb-24">
+        <h2 id="programme-pages" className="font-display text-2xl font-semibold text-navy-900">Programmes and workshops</h2>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {programmes.map((p) => (
+            <li key={p.slug}>
+              <Link
+                href={p.path}
+                className="group flex h-full flex-col rounded-[var(--radius-lg)] border border-line bg-white p-6 transition-[border-color,box-shadow] hover:border-royal/30 hover:shadow-soft"
+              >
+                <span className="font-mono text-[0.6875rem] tracking-[0.12em] text-royal uppercase">{p.facts[0].value}</span>
+                <span className="mt-3 font-display text-lg font-semibold text-navy-900">{p.metaTitle.split(" | ")[0].replace(/ in Bengaluru$/, "")}</span>
+                <span className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">{p.intro}</span>
+                <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-semibold text-royal">
+                  View syllabus <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section id="catalogue" className="scroll-mt-24 container-x pb-24 lg:pb-32">

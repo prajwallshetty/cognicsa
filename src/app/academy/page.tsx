@@ -2,21 +2,23 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PageHero } from "@/components/sections/page-hero";
+import { AcademyStudentCrowdHero } from "@/components/ui/academy-student-crowd-hero";
 import { SectionHeading } from "@/components/sections/section-heading";
 import { ProcessSteps } from "@/components/sections/process-steps";
 import { Faq } from "@/components/sections/faq";
 import { EnquirySection } from "@/components/sections/enquiry-section";
 import { Reveal } from "@/components/motion/reveal";
 import { SpotlightCard } from "@/components/motion/spotlight-card";
-import { AcademyArt } from "@/components/visuals/division-art";
 import { academyFaqs, testimonials, tracks } from "@/lib/content/academy";
-import { pageMetadata } from "@/lib/seo";
+import { JsonLd, ORG_ID, breadcrumbLd, locality, pageMetadata, webPageLd } from "@/lib/seo";
+import { site } from "@/lib/site";
+import { WhatsAppAside } from "@/components/whatsapp/whatsapp-cta";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Academy — Practical Technology Education",
+  title: "Cognicsa Academy | AI Training, Software Courses & Finishing School",
+  absolute: true,
   description:
-    "Cognicsa Academy offers project-based programmes in AI, software development, a professional AI finishing school, workshops and corporate technology training.",
+    "Learn artificial intelligence, Python, machine learning and software development through practical technology training, workshops and industry-oriented finishing school programmes in Bengaluru.",
   path: "/academy",
 });
 
@@ -37,35 +39,25 @@ const projectBriefs = [
 export default function AcademyPage() {
   return (
     <>
-      <PageHero
-        crumbs={[{ name: "Academy", path: "/academy" }]}
-        eyebrow="Cognicsa Academy"
-        title="Developing the next generation of technology professionals."
-        highlight={["technology"]}
-        intro="Practical, project-based programmes in AI and software development — designed and taught by people who build technology for a living."
-        actions={
-          <>
-            <Button asChild size="lg">
-              <Link href="/academy/programmes">
-                Explore Programmes <ArrowRight />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="secondary">
-              <Link href="#counselling">Book a Counselling Session</Link>
-            </Button>
-          </>
-        }
-        visual={
-          <div className="rounded-[var(--radius-xl)] bg-[linear-gradient(160deg,#eaf0ff,#e6f4ff_60%,#ffffff)] p-2 shadow-lift ring-1 ring-line">
-            <AcademyArt className="w-full" />
-          </div>
-        }
+      <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Academy", path: "/academy" }])} />
+      <JsonLd data={webPageLd({ path: "/academy", name: "Cognicsa Academy", description: String(metadata.description) })} />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "EducationalOrganization",
+          name: "Cognicsa Academy",
+          url: `${site.url}/academy`,
+          description: metadata.description,
+          address: locality,
+          parentOrganization: { "@id": ORG_ID },
+        }}
       />
+      <AcademyStudentCrowdHero />
 
       <section className="container-x py-24 lg:py-32">
         <SectionHeading
           eyebrow="Programmes"
-          title="Four ways to build real skills."
+          title="Learning That Goes Beyond the Classroom"
           description="Whether you are starting out, preparing for your first role or upskilling a team, there is a structured path for you."
         />
         <ul className="mt-14 grid gap-5 md:grid-cols-2">
@@ -79,7 +71,7 @@ export default function AcademyPage() {
                     </span>
                     <span className="font-mono text-xs text-subtle">{t.format}</span>
                   </div>
-                  <h3 className="mt-8 font-display text-2xl font-semibold">{t.title}</h3>
+                  <h3 className="mt-8 font-display text-2xl font-semibold">{t.id === "workshops" ? "Workshops & Bootcamps" : t.title}</h3>
                   <p className="mt-3 leading-relaxed text-muted">{t.summary}</p>
                   <ul className="mt-6 flex flex-wrap gap-2">
                     {t.topics.map((x) => (
@@ -137,7 +129,7 @@ export default function AcademyPage() {
                 <li key={p} className="flex items-center gap-4 rounded-[var(--radius-md)] bg-white p-4 shadow-soft">
                   <span className="flex size-10 items-center justify-center rounded-full bg-navy-900 font-mono text-xs text-sky">{String(i + 1).padStart(2, "0")}</span>
                   <span className="font-display font-semibold text-navy-900">{p}</span>
-                  <span aria-hidden className="ml-auto h-1.5 rounded-full bg-gradient-to-r from-cobalt to-sky" style={{ width: `${(i + 1) * 12}%` }} />
+                  <span aria-hidden className="ml-auto h-1.5 rounded-full bg-cobalt" style={{ width: `${(i + 1) * 12}%` }} />
                 </li>
               ))}
             </ol>
@@ -208,6 +200,7 @@ export default function AcademyPage() {
         eyebrow="Counselling"
         title="Book a Counselling Session."
         description="Tell us about your background and goals. A programme advisor will help you choose the right path and share current schedules and fees."
+        aside={<WhatsAppAside context="academy" label="Enquire About Courses" />}
       />
     </>
   );

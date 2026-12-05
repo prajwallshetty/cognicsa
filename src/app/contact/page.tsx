@@ -9,7 +9,8 @@ import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
   title: "Contact",
-  description: "Contact Cognicsa about technology projects, Academy programmes and counselling, or innovation partnerships.",
+  description:
+    "Contact Cognicsa in Bengaluru about AI and software projects, Academy courses and admissions, or product and research partnerships with Cognicsa Innovations.",
   path: "/contact",
 });
 
@@ -17,6 +18,7 @@ export default function ContactPage() {
   return (
     <>
       <PageHero
+        pageType="ContactPage"
         crumbs={[{ name: "Contact", path: "/contact" }]}
         eyebrow="Contact"
         title="Let's talk."
@@ -70,7 +72,7 @@ export default function ContactPage() {
                     <li key={d.href}>{d.name}</li>
                   ))}
                 </ul>
-                <p className="mt-4 text-sm leading-relaxed text-muted">Choose the enquiry type that fits best — we route every message to the right team.</p>
+                <p className="mt-4 text-sm leading-relaxed text-muted">Choose the division that fits best. Your enquiry is labelled with it for the team that handles it.</p>
               </div>
             </Reveal>
           </aside>

@@ -2,9 +2,11 @@
 
 import { headers } from "next/headers";
 import { site } from "@/lib/site";
+import { attributionFields, pickAttribution } from "@/lib/attribution";
 import { deliverEnquiry } from "./deliver";
 import { enquiryLabels, schemas, validateEnquiry, type EnquiryKind, type FormState } from "./schemas";
 
+const divisionKeys = ["general", "technologies", "academy", "innovations"] as const;
 const MIN_FILL_MS = 2500;
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
@@ -23,7 +25,9 @@ export async function submitEnquiry(kind: EnquiryKind, _prev: FormState, formDat
 
   const raw: Record<string, string> = {};
   for (const [k, v] of formData.entries()) if (typeof v === "string" && !k.startsWith("$ACTION")) raw[k] = v;
-  const { website, _t, ...fields } = raw;
+  const { website, _t, division, ...rest } = raw;
+  const attribution = pickAttribution(rest);
+  const fields = Object.fromEntries(Object.entries(rest).filter(([k]) => !(attributionFields as readonly string[]).includes(k)));
   const now = Date.now();
 
   // Spam protection: honeypot field, minimum fill time and rate limiting.
@@ -42,7 +46,12 @@ export async function submitEnquiry(kind: EnquiryKind, _prev: FormState, formDat
     return { status: "error", message: "Please check the highlighted fields.", errors: parsed.errors, values: fields };
   }
 
-  const result = await deliverEnquiry(kind, enquiryLabels[kind], parsed.data);
+  // Routing context and campaign source travel with the lead; both are checked or clipped, never trusted as-is.
+  const context = {
+    ...(division && (divisionKeys as readonly string[]).includes(division) && { division }),
+    ...attribution,
+  };
+  const result = await deliverEnquiry(kind, enquiryLabels[kind], { ...parsed.data, ...context });
   if (result.ok) {
     return { status: "success", message: "Thank you — your enquiry has been sent. Our team will be in touch soon." };
   }

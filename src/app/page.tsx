@@ -26,13 +26,18 @@ import { TechStack } from "@/components/home/tech-stack";
 import { AcademyLab } from "@/components/home/academy-lab";
 import { InnovationsArt } from "@/components/visuals/division-art";
 import { site } from "@/lib/site";
+import { JsonLd, pageMetadata, webPageLd } from "@/lib/seo";
+import { WhatsAppCta } from "@/components/whatsapp/whatsapp-cta";
 
-export const metadata: Metadata = {
-  title: { absolute: `${site.name} — ${site.tagline}` },
-  description:
-    "Cognicsa engineers intelligent software, AI, embedded and automation systems, develops technology professionals through Cognicsa Academy and builds new products through Cognicsa Innovations.",
-  alternates: { canonical: "/" },
-};
+const description =
+  "Cognicsa delivers intelligent software, AI applications, embedded systems, industrial automation and professional technology education through its Technologies, Academy and Innovations divisions.";
+
+export const metadata: Metadata = pageMetadata({
+  title: `${site.name} | AI, Software Engineering & Technology Solutions`,
+  description,
+  path: "/",
+  absolute: true,
+});
 
 const heroDivisions = [
   { name: "Technologies", text: "Software, AI, embedded & automation", href: "/technologies", icon: Cpu },
@@ -85,10 +90,10 @@ const reasons = [
 export default function HomePage() {
   return (
     <>
+      <JsonLd data={webPageLd({ path: "/", name: "Cognicsa — AI, software engineering and technology solutions", description })} />
       {/* =============================================================== HERO */}
       <section className="relative overflow-hidden bg-white">
         <div aria-hidden className="bg-grid absolute inset-y-0 right-0 w-[60%] [mask-image:linear-gradient(to_left,black,transparent)]" />
-        <div aria-hidden className="absolute top-[-10rem] right-[-8rem] h-[36rem] w-[36rem] rounded-full bg-electric/10 blur-[120px]" />
 
         <div className="container-x relative grid items-center gap-12 pt-10 pb-14 lg:grid-cols-12 lg:gap-12 lg:pt-14 lg:pb-16 xl:gap-16">
           <div className="lg:col-span-5">
@@ -160,14 +165,19 @@ export default function HomePage() {
       </section>
 
       {/* ========================================================== DIVISIONS */}
-      <section className="container-x py-24 lg:py-28">
+      <section id="explore" aria-labelledby="explore-heading" className="scroll-mt-24 container-x py-24 lg:py-28">
         <div className="grid items-end gap-8 lg:grid-cols-12">
-          <SectionHeading eyebrow="Our divisions" title="Three divisions. One engineering company." className="lg:col-span-7" />
-          <Reveal className="lg:col-span-5">
-            <p className="text-lg leading-relaxed text-muted">
-              We build technology for organisations, develop the people who create it and invent products of our own. Each division is focused;
-              together they make Cognicsa more capable than the sum of its parts.
+          <div className="lg:col-span-7">
+            <p className="eyebrow flex items-center gap-3">
+              <span aria-hidden className="h-px w-6 bg-royal/60" />
+              Our divisions
             </p>
+            <h2 id="explore-heading" className="mt-5 font-display text-[2.125rem] leading-[1.08] font-semibold tracking-[-0.03em] text-navy-900 sm:text-5xl">
+              Explore Cognicsa
+            </h2>
+          </div>
+          <Reveal className="lg:col-span-5">
+            <p className="text-lg leading-relaxed text-muted">Three focused divisions. One vision for intelligent technology.</p>
           </Reveal>
         </div>
         <Reveal delay={0.1} className="mt-14">
@@ -208,7 +218,6 @@ export default function HomePage() {
       {/* ================================================= TECHNOLOGIES (dark) */}
       <section className="relative overflow-hidden bg-navy-900 py-24 text-white lg:py-32">
         <div aria-hidden className="bg-grid-dark absolute inset-0 [mask-image:radial-gradient(ellipse_at_70%_50%,black,transparent_70%)]" />
-        <div aria-hidden className="absolute top-1/2 right-[-10%] h-[36rem] w-[36rem] -translate-y-1/2 rounded-full bg-royal/25 blur-[130px]" />
         <div className="container-x relative">
           <div className="grid items-end gap-8 lg:grid-cols-12">
             <SectionHeading tone="dark" eyebrow="Cognicsa Technologies" title="Engineering depth across the full technology stack." className="lg:col-span-7" />
@@ -306,7 +315,7 @@ export default function HomePage() {
                     <span className="text-[0.8125rem] font-medium text-navy-900">{p.name}</span>
                     <span className="grid h-8 grid-cols-6 rounded-[8px] bg-white ring-1 ring-line">
                       <span
-                        className="m-1 rounded-[5px] bg-gradient-to-r from-cobalt to-electric transition-opacity duration-500"
+                        className="m-1 rounded-[5px] bg-cobalt transition-opacity duration-500"
                         style={{ gridColumn: `${p.start} / span ${p.span}`, opacity: 0.55 + i * 0.1 }}
                       />
                     </span>
@@ -341,7 +350,7 @@ export default function HomePage() {
 
           <div className="mt-14 grid gap-5 lg:grid-cols-12">
             <Reveal className="lg:col-span-7">
-              <div className="relative flex h-full min-h-[28rem] flex-col overflow-hidden rounded-[var(--radius-xl)] bg-[linear-gradient(155deg,#2a55e0_0%,#0b2fb0_50%,#101b35_100%)] text-white">
+              <div className="relative flex h-full min-h-[28rem] flex-col overflow-hidden rounded-[var(--radius-xl)] bg-cobalt text-white">
                 <InnovationsArt slice className="absolute inset-x-0 top-0 h-[70%] w-full" />
                 <div className="relative mt-auto bg-gradient-to-t from-navy-950/85 via-navy-950/50 to-transparent p-7 pt-24 sm:p-9 sm:pt-28">
                   <p className="font-mono text-[0.6875rem] tracking-[0.14em] text-sky uppercase">Product pipeline</p>
@@ -426,7 +435,6 @@ export default function HomePage() {
         <Reveal>
           <div className="relative isolate grid gap-10 overflow-hidden rounded-[var(--radius-xl)] bg-navy-900 px-7 py-14 sm:px-12 lg:grid-cols-12 lg:items-end lg:px-16 lg:py-20">
             <div aria-hidden className="bg-grid-dark absolute inset-0 -z-10 [mask-image:linear-gradient(to_right,black,transparent)]" />
-            <div aria-hidden className="absolute -right-24 -bottom-32 -z-10 h-[28rem] w-[28rem] rounded-full bg-royal/40 blur-[110px]" />
             <svg aria-hidden viewBox="0 0 400 200" className="absolute top-0 right-0 -z-10 hidden w-[34rem] opacity-40 lg:block">
               <path d="M0 160 H120 V80 H260 V20 H400" fill="none" stroke="#3d75f5" strokeWidth="1.5" />
               <path d="M60 200 V120 H200 V60 H400" fill="none" stroke="#0a9dfc" strokeWidth="1.5" strokeDasharray="3 6" className="animate-dash" />
@@ -447,6 +455,7 @@ export default function HomePage() {
                     Start a Conversation <ArrowRight className="transition-transform group-hover/btn:translate-x-0.5" />
                   </Link>
                 </Button>
+                <WhatsAppCta context="general" label="Chat with Cognicsa" placement="home_final_cta" variant="outlineLight" />
                 <a href={`mailto:${site.contact.email}`} className="inline-flex items-center gap-2 text-white/75 transition-colors hover:text-white">
                   <Mail className="size-4" aria-hidden /> {site.contact.email}
                 </a>

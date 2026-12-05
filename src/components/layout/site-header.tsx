@@ -102,7 +102,6 @@ export function SiteHeader({ logo }: { logo: React.ReactNode }) {
                     <div className="grid grid-cols-[14rem_1fr] overflow-hidden rounded-[var(--radius-lg)] border border-line bg-white shadow-lift">
                       <div className="relative flex flex-col justify-between overflow-hidden bg-navy-900 p-6 text-white">
                         <div aria-hidden className="bg-grid-dark absolute inset-0 opacity-70" />
-                        <div aria-hidden className="absolute -right-16 -bottom-16 size-40 rounded-full bg-royal/50 blur-3xl" />
                         <div className="relative">
                           <p className="font-mono text-[0.6875rem] tracking-[0.14em] text-sky uppercase">Cognicsa</p>
                           <p className="mt-1.5 font-display text-lg font-semibold">{item.label}</p>

@@ -24,11 +24,11 @@ export function ApproachFlow() {
     <div ref={ref} className="relative">
       {/* desktop horizontal rail */}
       <div aria-hidden className="absolute top-7 right-[12.5%] left-[12.5%] hidden h-px bg-line-strong lg:block">
-        <motion.div className="h-full origin-left bg-gradient-to-r from-cobalt via-royal to-sky" style={{ scaleX: progress }} />
+        <motion.div className="h-full origin-left bg-cobalt" style={{ scaleX: progress }} />
       </div>
       {/* mobile vertical rail */}
       <div aria-hidden className="absolute top-7 bottom-7 left-7 w-px bg-line-strong lg:hidden">
-        <motion.div className="h-full w-full origin-top bg-gradient-to-b from-cobalt to-sky" style={{ scaleY: progress }} />
+        <motion.div className="h-full w-full origin-top bg-cobalt" style={{ scaleY: progress }} />
       </div>
 
       <ol className="relative grid gap-10 lg:grid-cols-4 lg:gap-6">
@@ -39,7 +39,7 @@ export function ApproachFlow() {
               <span
                 className={cn(
                   "relative z-10 flex size-14 shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,color,box-shadow] duration-500",
-                  on ? "border-royal bg-royal text-white shadow-glow" : "border-line-strong bg-white text-muted",
+                  on ? "border-royal bg-royal text-white" : "border-line-strong bg-white text-muted",
                 )}
               >
                 <s.icon className="size-5" strokeWidth={1.75} aria-hidden />

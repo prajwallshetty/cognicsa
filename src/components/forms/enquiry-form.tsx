@@ -20,6 +20,8 @@ import { NativeSelect } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { track, trackDivisionEnquiry } from "@/lib/analytics";
+import { attributionFields, readAttribution } from "@/lib/attribution";
 
 type Field = {
   name: string;
@@ -67,26 +69,50 @@ const submitLabels: Record<EnquiryKind, string> = {
 
 const initial: FormState = { status: "idle" };
 
-export function EnquiryForm({ kind, defaults }: { kind: EnquiryKind; defaults?: Record<string, string> }) {
+const kindDivision: Record<EnquiryKind, string> = { general: "general", academy: "academy", partnership: "innovations" };
+
+type Props = {
+  kind: EnquiryKind;
+  defaults?: Record<string, string>;
+  /** Overrides the default submit label for this form kind. */
+  submitLabel?: string;
+  /** Which division the enquiry is for; defaults from the form kind. */
+  division?: string;
+};
+
+export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivision[kind] }: Props) {
   const [state, formAction, pending] = useActionState(submitEnquiry.bind(null, kind), initial);
   const [clientErrors, setClientErrors] = useState<Record<string, string[] | undefined>>({});
   const timeRef = useRef<HTMLInputElement>(null);
+  const attributionRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const programmeRef = useRef<string | undefined>(undefined);
 
-  // Time-trap value is set after mount (also keeps prerendering deterministic).
+  // Hidden values only known in the browser: time trap and campaign source.
+  // Set after mount (keeps prerendering deterministic) and again after React resets the form.
   const startRef = useRef(0);
+  function fillHidden() {
+    if (timeRef.current) timeRef.current.value = String(startRef.current);
+    const a = readAttribution();
+    attributionRef.current?.querySelectorAll("input").forEach((el) => (el.value = a[el.name as keyof typeof a] ?? ""));
+  }
   useEffect(() => {
     startRef.current = Date.now();
-    if (timeRef.current) timeRef.current.value = String(startRef.current);
+    fillHidden();
   }, []);
 
   useEffect(() => {
-    // React resets the form after an action; restore the time-trap value.
-    if (timeRef.current) timeRef.current.value = String(startRef.current);
+    fillHidden();
     if (state.status !== "idle") statusRef.current?.focus();
-    if (state.status === "success") formRef.current?.reset();
-  }, [state]);
+    if (state.status === "success") {
+      formRef.current?.reset();
+      // Only after the enquiry was actually delivered. No names, emails or messages, just what kind of enquiry it was.
+      track("contact_form_submit", { form_type: kind, division });
+      trackDivisionEnquiry(division, "form");
+      if (kind === "academy") track("course_registration", { programme: programmeRef.current });
+    }
+  }, [state, kind, division]);
 
   const errors = { ...state.errors, ...clientErrors };
   const values = { ...defaults, ...state.values };
@@ -103,6 +129,7 @@ export function EnquiryForm({ kind, defaults }: { kind: EnquiryKind; defaults?: 
       e.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
     } else {
       setClientErrors({});
+      programmeRef.current = data.programme;
     }
   }
 
@@ -136,6 +163,12 @@ export function EnquiryForm({ kind, defaults }: { kind: EnquiryKind; defaults?: 
         <input id={`${formId}-website`} name="website" type="text" tabIndex={-1} autoComplete="off" />
       </div>
       <input ref={timeRef} type="hidden" name="_t" />
+      <input type="hidden" name="division" value={division} />
+      <div ref={attributionRef} hidden>
+        {attributionFields.map((f) => (
+          <input key={f} type="hidden" name={f} />
+        ))}
+      </div>
 
       {fields[kind].map((f) => {
         const id = `${formId}-${f.name}`;
@@ -188,6 +221,8 @@ export function EnquiryForm({ kind, defaults }: { kind: EnquiryKind; defaults?: 
       <div className="sm:col-span-2">
         <div className="flex items-start gap-3">
           <Checkbox
+            key={state.values ? "s" : "i"}
+            defaultChecked={state.values?.consent === "on"}
             id={`${formId}-consent`}
             name="consent"
             value="on"
@@ -221,7 +256,7 @@ export function EnquiryForm({ kind, defaults }: { kind: EnquiryKind; defaults?: 
             </>
           ) : (
             <>
-              {submitLabels[kind]} <ArrowRight className="transition-transform group-hover/btn:translate-x-0.5" />
+              {submitLabel ?? submitLabels[kind]} <ArrowRight className="transition-transform group-hover/btn:translate-x-0.5" />
             </>
           )}
         </Button>

@@ -90,7 +90,6 @@ export function HeroVisual() {
         my.set(0);
       }}
     >
-      <div aria-hidden className="absolute inset-[12%] rounded-full bg-[radial-gradient(closest-side,rgb(82_125_255/0.28),transparent)] blur-2xl" />
       <svg viewBox="0 0 640 560" className="relative h-full w-full overflow-visible" role="img" aria-label="Abstract layered engineering structure representing Cognicsa's three divisions">
         <defs>
           <linearGradient id="hv-plate" x1="0" y1="0" x2="1" y2="1">

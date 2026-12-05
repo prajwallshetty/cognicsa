@@ -34,9 +34,9 @@ export const capabilities: Capability[] = [
     short:
       "Applied machine learning, generative AI and intelligent automation designed around real operational data.",
     icon: BrainCircuit,
-    metaTitle: "Artificial Intelligence & Machine Learning",
+    metaTitle: "AI Development Company in Bengaluru — Generative AI & Machine Learning",
     metaDescription:
-      "Applied AI, machine learning, LLM integrations, RAG knowledge systems, AI agents, computer vision and predictive analytics from Cognicsa Technologies.",
+      "Generative AI development, machine learning, LLM integrations, RAG knowledge systems, AI agents and computer vision from Cognicsa Technologies, an AI development company in Bengaluru.",
     heroTitle: "AI that earns its place in the workflow.",
     heroIntro:
       "We design AI systems that sit inside real processes — grounded in your data, measured against business outcomes and engineered to run reliably in production.",
@@ -81,9 +81,9 @@ export const capabilities: Capability[] = [
     short:
       "Custom enterprise applications, SaaS platforms and integrations engineered for scale, security and maintainability.",
     icon: Code2,
-    metaTitle: "Software Engineering & Enterprise Applications",
+    metaTitle: "Software Development Company in Bengaluru — Custom & Enterprise Software",
     metaDescription:
-      "Custom software development, enterprise applications, SaaS, ERP and CRM systems, web and mobile apps and API integrations from Cognicsa Technologies.",
+      "Custom software development, enterprise software solutions, SaaS, ERP and CRM systems, web and mobile apps and API integrations from Cognicsa Technologies in Bengaluru.",
     heroTitle: "Software engineered to outlast its first release.",
     heroIntro:
       "From internal platforms to customer-facing products, we build software with clear architecture, sound engineering practice and the documentation your teams need to own it.",
@@ -127,9 +127,9 @@ export const capabilities: Capability[] = [
     short:
       "Firmware, electronics and connected devices — engineered where software meets hardware.",
     icon: Cpu,
-    metaTitle: "Embedded Systems, IoT & Electronics Engineering",
+    metaTitle: "Embedded Systems & IoT Development — Firmware and Edge Computing",
     metaDescription:
-      "Embedded software, IoT solutions, hardware-software integration, electronics engineering, industrial communication and edge computing from Cognicsa Technologies.",
+      "Embedded systems development, IoT development, firmware, hardware-software integration, electronics engineering and edge computing from Cognicsa Technologies.",
     heroTitle: "Where software meets the physical world.",
     heroIntro:
       "We engineer firmware, electronics and connectivity for devices that must work reliably in the field — and connect them to the software that makes their data useful.",
@@ -172,7 +172,7 @@ export const capabilities: Capability[] = [
     short:
       "Intelligent monitoring, control integration and smart infrastructure for industrial and built environments.",
     icon: Factory,
-    metaTitle: "Industrial Automation & Smart Infrastructure",
+    metaTitle: "Industrial Automation Solutions — Monitoring, Control & Smart Infrastructure",
     metaDescription:
       "Intelligent automation, industrial monitoring, control systems integration, smart infrastructure, building automation and connected devices from Cognicsa Technologies.",
     heroTitle: "Visibility and control across every connected asset.",
@@ -216,7 +216,7 @@ export const capabilities: Capability[] = [
     short:
       "Modernisation, integration, business intelligence and cloud adoption — sequenced to deliver value at every stage.",
     icon: Workflow,
-    metaTitle: "Digital Transformation & Technology Consulting",
+    metaTitle: "Digital Transformation Services — Modernisation, Integration & Cloud",
     metaDescription:
       "Enterprise modernisation, workflow automation, system integration, business intelligence, cloud solutions and technology consulting from Cognicsa Technologies.",
     heroTitle: "Modernisation with a clear line to business value.",

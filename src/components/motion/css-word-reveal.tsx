@@ -13,13 +13,15 @@ export function CssWordReveal({
   className,
   delay = 0,
   highlight,
+  highlightClassName = "text-cobalt",
 }: {
   text: string;
   as?: "h1" | "h2" | "p";
   className?: string;
   delay?: number;
-  /** Words (exact match) rendered with the brand gradient. */
+  /** Words (exact match) rendered in the accent colour. */
   highlight?: string[];
+  highlightClassName?: string;
 }) {
   const lines = text.split("\n");
   let n = 0;
@@ -37,7 +39,7 @@ export function CssWordReveal({
             return (
               <span key={i} className="-mb-[0.14em] inline-block overflow-hidden pb-[0.14em] align-top">
                 <span
-                  className={`inline-block animate-[word-up_1s_var(--ease-out-expo)_both] ${highlight?.includes(w) ? "text-gradient" : ""}`}
+                  className={`inline-block animate-[word-up_1s_var(--ease-out-expo)_both] ${highlight?.includes(w) ? highlightClassName : ""}`}
                   style={{ animationDelay: `${delay + idx * 0.07}s` }}
                 >
                   {w}

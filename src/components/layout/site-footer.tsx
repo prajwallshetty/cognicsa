@@ -54,7 +54,6 @@ export function SiteFooter() {
   return (
     <footer className="relative overflow-hidden bg-navy-950 text-white">
       <div aria-hidden className="bg-grid-dark absolute inset-0 opacity-50 [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" />
-      <div aria-hidden className="absolute -top-48 left-1/2 h-96 w-[64rem] -translate-x-1/2 rounded-full bg-royal/20 blur-[130px]" />
 
       <div className="container-x relative">
         {/* brand row */}

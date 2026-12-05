@@ -32,7 +32,7 @@ export const tracks: Track[] = [
     summary: "Become a capable full-stack developer through real project work across frontend, backend and data.",
     topics: ["Full-stack development", "Frontend engineering", "Backend development", "Database engineering", "API development", "Software project development"],
     format: "Project-based, team delivery",
-    href: "/academy/programmes#software-development",
+    href: "/academy/programmes/software-development-training",
   },
   {
     id: "finishing-school",
