@@ -1,0 +1,113 @@
+import type { Post } from "./blog-types";
+
+const A = "cognicsa-academy-team";
+const D = "2026-12-05";
+
+export const postsB: Post[] = [
+  {
+    slug: "what-is-generative-ai",
+    metaTitle: "What Is Generative AI? How LLMs Work",
+    title: "What Is Generative AI and How Do Large Language Models Work?",
+    description: "A practical introduction to generative AI and large language models: how they are trained, what they are good at, and their limits.",
+    category: "generative-ai", author: A, published: D, readMinutes: 6, courseSlug: "four-week-ai-training", reviewedBy: null,
+    intro: "Generative AI creates new text, images, code and audio. Large language models (LLMs) are the technology behind most text-based tools. Here is how they work at a level useful to builders.",
+    sections: [
+      { h: "Predicting the next token", body: ["An LLM is trained on very large amounts of text to predict the next small piece of text (a token) given everything before it. Repeating that prediction produces sentences, code and answers.", "It is not looking facts up. It generates plausible continuations based on patterns learned in training."] },
+      { h: "Training in stages", body: [{ list: ["Pre-training on large text collections to learn language and general patterns", "Instruction tuning so the model follows requests", "Preference tuning to make answers more helpful and safe"] }] },
+      { h: "What LLMs are good at", body: ["Drafting and rewriting, summarising, extracting structured data from text, classifying, translating, explaining code and acting as a flexible interface to other software."] },
+      { h: "Where they struggle", body: [{ list: ["Hallucination: confident statements that are false", "Limited, fixed context window", "Out-of-date knowledge unless connected to current data", "Inconsistent behaviour across similar prompts"] }, "Good applications design around these limits: they ground the model in trusted data, ask for structured output, and keep a human in the loop where mistakes are costly."] },
+      { h: "From model to application", body: ["Real products combine an LLM with retrieval over your data, tools it can call, validation of its output and evaluation to measure quality over time. That engineering, more than the model itself, decides whether an application is trustworthy."] },
+    ],
+  },
+  {
+    slug: "retrieval-augmented-generation-explained",
+    metaTitle: "RAG Explained: Retrieval-Augmented Generation",
+    title: "Retrieval-Augmented Generation (RAG) Explained for Developers",
+    description: "How RAG grounds language models in your own documents: chunking, embeddings, retrieval, prompting and evaluation, with a simple Python example.",
+    category: "generative-ai", author: A, published: D, readMinutes: 7, courseSlug: "generative-ai", reviewedBy: null,
+    intro: "RAG is the most common way to make a language model answer from your own documents without retraining it. This article walks through each stage and the places it commonly goes wrong.",
+    sections: [
+      { h: "The idea", body: ["Instead of hoping the model knows the answer, we retrieve the most relevant passages from a trusted collection and place them in the prompt. The model then answers using that material and can cite it."] },
+      { h: "The pipeline", body: [{ list: ["Ingest: load documents and clean them", "Chunk: split them into passages of useful size", "Embed: convert each passage into a vector that captures meaning", "Index: store vectors for fast similarity search", "Retrieve: embed the question and fetch the closest passages", "Generate: prompt the model with the question and the passages"] }] },
+      { h: "A minimal sketch", body: [{ code: "def answer(question, index, llm, k=4):\n    passages = index.search(question, k=k)\n    context = \"\\n\\n\".join(p.text for p in passages)\n    prompt = (\n        \"Answer using only the context. If it is not there, say so.\\n\\n\"\n        f\"Context:\\n{context}\\n\\nQuestion: {question}\"\n    )\n    return llm.generate(prompt), [p.source for p in passages]", lang: "python" }] },
+      { h: "Where RAG fails", body: [{ list: ["Poor chunking splits an answer across passages", "Retrieval returns related but unhelpful text", "The model ignores the context and answers from memory", "Documents are stale or contradictory"] }] },
+      { h: "Evaluate it", body: ["Build a set of real questions with known good answers. Measure retrieval (did the right passage come back?) separately from generation (was the answer faithful to the passages?). Re-run the set whenever you change chunking, prompts or models."] },
+    ],
+  },
+  {
+    slug: "prompt-engineering-patterns-that-work",
+    metaTitle: "Prompt Engineering Patterns That Work",
+    title: "Prompt Engineering Patterns That Actually Work",
+    description: "Reusable prompting patterns for reliable results: clear roles, examples, structured output, step decomposition and self-checks.",
+    category: "generative-ai", author: A, published: D, readMinutes: 5, courseSlug: "four-week-ai-training", reviewedBy: null,
+    intro: "Prompting is closer to writing a clear brief than to casting a spell. These patterns make outputs more reliable and easier to test.",
+    sections: [
+      { h: "1. State the task, audience and constraints", body: ["Say what you want, who it is for, the format and the limits. Ambiguity is the biggest cause of poor output."] },
+      { h: "2. Provide examples", body: ["Two or three input/output examples ('few-shot') teach the format and tone faster than a long description."] },
+      { h: "3. Ask for structured output", body: ["When software consumes the answer, request JSON with named fields, and validate it in code. Never trust free text for downstream logic.", { code: "Extract the fields below from the email. Return JSON only.\nFields: sender_name, order_id, issue_type (refund|delay|damage|other)", lang: "text" }] },
+      { h: "4. Break complex tasks into steps", body: ["Split a big task into smaller prompts or stages. Each step is easier to check, and failures are easier to locate."] },
+      { h: "5. Ground the model in sources", body: ["Provide the relevant material and instruct the model to answer only from it and to say when the answer is missing."] },
+      { h: "6. Test your prompts", body: ["Keep a small set of representative inputs and expected behaviours. Re-run it whenever the prompt or model changes. A prompt you cannot test is a prompt you cannot trust."] },
+    ],
+  },
+  {
+    slug: "python-for-ai-beginners",
+    metaTitle: "Python for AI: What Beginners Should Learn",
+    title: "Python for AI: What Beginners Should Learn (and What to Skip)",
+    description: "The Python skills that matter for AI and data work — plus the libraries to learn and common beginner mistakes — with short examples.",
+    category: "python", author: A, published: D, readMinutes: 6, courseSlug: "python-programming", reviewedBy: null,
+    intro: "Python's reputation as the language of AI is deserved, but you do not need to learn all of it. Focus on the parts you will use every day.",
+    sections: [
+      { h: "Core language first", body: ["Variables and types, conditions, loops, functions, and the four built-in collections — lists, dictionaries, sets and tuples. If you can solve small problems with these, you are ready for data work."] },
+      { h: "Read and write data", body: [{ code: "import json\nfrom pathlib import Path\n\nrecords = json.loads(Path(\"students.json\").read_text())\npassed = [r for r in records if r[\"score\"] >= 40]\nprint(len(passed), \"of\", len(records), \"passed\")", lang: "python" }] },
+      { h: "The libraries that matter", body: [{ list: ["NumPy: fast numerical arrays", "pandas: tables and data cleaning", "Matplotlib or Seaborn: charts", "scikit-learn: classical machine learning", "Requests or httpx: calling APIs"] }] },
+      { h: "Habits worth building early", body: [{ list: ["Use virtual environments for every project", "Write small functions with clear names", "Keep code in Git and commit often", "Read error messages carefully — they usually tell you the line and the cause"] }] },
+      { h: "What can wait", body: ["Advanced metaprogramming, concurrency internals and framework-specific details can wait. Depth comes from projects, not from reading more language features."] },
+    ],
+  },
+  {
+    slug: "ai-career-paths-in-india",
+    metaTitle: "Careers in AI: Roles, Skills and How to Prepare",
+    title: "Careers in AI: Roles, Skills and How to Prepare",
+    description: "An honest overview of AI-related roles — ML engineer, data scientist, AI application developer and more — and the skills each typically needs.",
+    category: "ai-careers", author: A, published: D, readMinutes: 7, courseSlug: "ai-finishing-school", reviewedBy: null,
+    intro: "'AI jobs' covers several different roles. Knowing what each involves helps you choose what to learn. This article describes roles in general terms; job requirements vary between employers, and nothing here is a hiring guarantee.",
+    sections: [
+      { h: "AI / ML engineer", body: ["Builds, deploys and maintains models and the systems around them. Typical skills: strong Python, software engineering practice, machine learning, APIs, cloud basics and monitoring."] },
+      { h: "Data scientist and analyst", body: ["Turns data into decisions through analysis, experiments and predictive models. Typical skills: statistics, SQL, pandas, visualisation and clear communication."] },
+      { h: "AI application developer", body: ["Builds products on top of language models: retrieval systems, agents and automation. Typical skills: software development, APIs, prompt and evaluation design, and attention to cost and reliability."] },
+      { h: "Software developer who uses AI", body: ["Many roles are ordinary software roles that increasingly involve AI features. Strong fundamentals — data structures, testing, version control — remain the base."] },
+      { h: "How to prepare", body: [{ list: ["Build a few finished, documented projects rather than many unfinished ones", "Keep a clean GitHub profile with readable READMEs", "Practise explaining your decisions and trade-offs aloud", "Learn to work in a team using pull requests and code review", "Prepare for technical assessments with regular practice"] }, "No course can guarantee a job. What it can do is give you structured practice, feedback and evidence of skill."] },
+    ],
+  },
+  {
+    slug: "build-an-ai-portfolio-project",
+    metaTitle: "How to Build an AI Portfolio Project",
+    title: "How to Build an AI Portfolio Project That Impresses Reviewers",
+    description: "Choosing a problem, scoping, evaluating, documenting and presenting a student AI project that shows real skill.",
+    category: "student-projects", author: A, published: D, readMinutes: 6, courseSlug: "ai-finishing-school", reviewedBy: null,
+    intro: "Reviewers see many near-identical projects: the same dataset, the same notebook. These steps help you build something that shows your own judgement.",
+    sections: [
+      { h: "Pick a real problem", body: ["Choose a problem you understand: a local, personal or domain-specific question. Even a small custom dataset collected by you stands out against a famous tutorial dataset."] },
+      { h: "Scope it small, finish it fully", body: ["Define one user, one question and one measurable outcome. A finished, simple system beats an ambitious unfinished one."] },
+      { h: "Set a baseline and evaluate honestly", body: ["Start with the simplest possible approach and report how your model improves on it. Include error analysis: what does the system get wrong, and why?"] },
+      { h: "Make it usable", body: ["Put the model behind a small API or interface so someone else can try it. Add input validation and clear error messages."] },
+      { h: "Document like an engineer", body: [{ list: ["Problem statement and who it is for", "Data source, licence and limitations", "How to run it in five minutes", "Evaluation results and known failure cases", "What you would do next"] }] },
+      { h: "Present it", body: ["Prepare a three-minute walkthrough: the problem, your approach, a live demo and one thing you learned. Being able to explain trade-offs matters as much as the code."] },
+    ],
+  },
+  {
+    slug: "git-workflow-for-student-teams",
+    title: "A Simple Git Workflow for Student Teams",
+    description: "Branches, pull requests, code review and commit hygiene: a practical Git workflow for team projects, with commands you can copy.",
+    category: "software-development", author: A, published: D, readMinutes: 5, courseSlug: "software-development", reviewedBy: null,
+    intro: "Most team-project pain comes from unclear collaboration, not hard code. This lightweight workflow mirrors what professional teams do.",
+    sections: [
+      { h: "The rules", body: [{ list: ["Never commit directly to main", "One branch per task, named clearly", "Open a pull request and get one review before merging", "Keep commits small with meaningful messages"] }] },
+      { h: "Day-to-day commands", body: [{ code: "git switch main && git pull\ngit switch -c feature/login-form\n# ...work...\ngit add -p\ngit commit -m \"Add login form validation\"\ngit push -u origin feature/login-form", lang: "bash" }, "Then open a pull request on your hosting platform."] },
+      { h: "Reviewing well", body: ["Review for correctness first, readability second. Ask questions instead of issuing orders, and approve only when you would be comfortable maintaining the code."] },
+      { h: "Handling conflicts", body: ["Merge conflicts are normal. Pull the latest main into your branch often, resolve conflicts locally, run the tests and push again."] },
+      { h: "Good commit messages", body: ["Write the summary in the imperative: 'Add', 'Fix', 'Remove'. Keep it under about 70 characters and use the body to explain why when it is not obvious."] },
+    ],
+  },
+];
