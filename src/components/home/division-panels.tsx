@@ -10,8 +10,8 @@ const panels = [
   {
     index: "01",
     name: "Cognicsa Technologies",
-    title: "Engineering Intelligent Solutions.",
-    text: "From enterprise software and artificial intelligence to embedded engineering and industrial automation, we build technology that solves real-world challenges.",
+    title: "Engineering intelligent solutions.",
+    text: "AI, software development, enterprise systems, embedded engineering and industrial automation.",
     tags: ["Artificial Intelligence", "Enterprise Software", "Embedded & IoT", "Industrial Automation"],
     cta: "Explore Technologies",
     href: "/technologies",
@@ -22,8 +22,8 @@ const panels = [
   {
     index: "02",
     name: "Cognicsa Academy",
-    title: "Developing Tomorrow's Technology Professionals.",
-    text: "Practical learning, advanced technical training and professional development designed to prepare people for the technology industry.",
+    title: "Building the next generation of technology professionals.",
+    text: "AI training, software development, finishing school programmes, workshops and practical learning.",
     tags: ["AI & Applied Technology", "Software Development", "AI Finishing School", "Workshops"],
     cta: "Explore Academy",
     href: "/academy",
@@ -34,8 +34,8 @@ const panels = [
   {
     index: "03",
     name: "Cognicsa Innovations",
-    title: "Turning Ideas Into Technology.",
-    text: "Exploring new possibilities through product development, research, intelligent systems and engineering innovation.",
+    title: "Turning ideas into technology.",
+    text: "Product development, research, SaaS products and intelligent systems.",
     tags: ["Product Development", "Research & Development", "Intelligent Systems", "SaaS"],
     cta: "Explore Innovations",
     href: "/innovations",

@@ -28,6 +28,7 @@ export default function AboutPage() {
   return (
     <>
       <PageHero
+        pageType="AboutPage"
         crumbs={[{ name: "About Us", path: "/about" }]}
         eyebrow="About Cognicsa"
         title="An engineering company for what comes next."

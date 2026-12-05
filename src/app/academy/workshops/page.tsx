@@ -9,11 +9,18 @@ import { Reveal } from "@/components/motion/reveal";
 import { SpotlightCard } from "@/components/motion/spotlight-card";
 import { scheduledWorkshops, workshopFormats } from "@/lib/content/academy";
 import { pageMetadata } from "@/lib/seo";
+import { WhatsAppAside } from "@/components/whatsapp/whatsapp-cta";
+
+const detailPages: Record<string, string> = {
+  "Two-Day AI Workshop": "/academy/workshops/two-day-ai-workshop",
+  "College Technical Workshops": "/academy/workshops/college-workshops",
+};
 
 export const metadata: Metadata = pageMetadata({
-  title: "Workshops & Corporate Training",
+  title: "AI Workshops for Students, Colleges & Teams | Cognicsa Academy",
+  absolute: true,
   description:
-    "Two-day AI workshops, college technical workshops, corporate technology training, practical bootcamps and custom learning programmes from Cognicsa Academy.",
+    "Two-day AI workshops for students, college technical workshops, corporate technology training, practical bootcamps and custom learning programmes from Cognicsa Academy, Bengaluru.",
   path: "/academy/workshops",
 });
 
@@ -54,6 +61,11 @@ export default function WorkshopsPage() {
                 <span className="font-mono text-xs text-royal">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="mt-5 font-display text-xl font-semibold">{w.title}</h3>
                 <p className="mt-3 leading-relaxed text-muted">{w.summary}</p>
+                {detailPages[w.title] && (
+                  <Link href={detailPages[w.title]} className="mt-4 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-royal hover:text-cobalt">
+                    View details <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                )}
                 <dl className="mt-auto space-y-2 border-t border-line pt-5 text-sm">
                   <div className="flex items-center gap-2.5 pt-5 text-ink">
                     <dt className="sr-only">Duration</dt>
@@ -126,6 +138,7 @@ export default function WorkshopsPage() {
         title="Bring a workshop to your institution or team."
         description="Share the audience, preferred format, dates and goals. We will respond with a proposed agenda."
         defaults={{ enquiryType: "Academy & training" }}
+        aside={<WhatsAppAside context="academy" label="Enquire About Workshops" />}
       />
     </>
   );

@@ -3,12 +3,16 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/motion/reveal";
 import { TextReveal } from "@/components/motion/text-reveal";
+import { WhatsAppCta } from "@/components/whatsapp/whatsapp-cta";
+import type { WhatsAppContext } from "@/lib/whatsapp";
 
 type Props = {
   title?: string;
   text?: string;
   primary?: { label: string; href: string };
   secondary?: { label: string; href: string };
+  /** Adds a WhatsApp button with the matching pre-filled message (shown only when a number is configured). */
+  whatsapp?: { context: WhatsAppContext; label: string };
 };
 
 export function CtaBand({
@@ -16,6 +20,7 @@ export function CtaBand({
   text = "Let's explore how technology, engineering and intelligent systems can help move your ideas forward.",
   primary = { label: "Start a Conversation", href: "/contact" },
   secondary,
+  whatsapp,
 }: Props) {
   return (
     <section className="container-x py-20 lg:py-28">
@@ -34,6 +39,7 @@ export function CtaBand({
                 <ArrowRight className="transition-transform group-hover/btn:translate-x-0.5" />
               </Link>
             </Button>
+            {whatsapp && <WhatsAppCta context={whatsapp.context} label={whatsapp.label} placement="cta_band" variant="outlineLight" />}
             {secondary && (
               <Button asChild variant="outlineLight" size="lg">
                 <Link href={secondary.href}>{secondary.label}</Link>

@@ -13,8 +13,10 @@ const consent = z.literal("on", { message: "Please confirm you agree to be conta
 export const enquiryTypes = ["Technology project", "Academy & training", "Innovation partnership", "Careers", "Media", "Other"] as const;
 export const programmeOptions = [
   "AI Finishing School",
+  "Four-Week AI Training",
   "AI & Applied Technology",
   "Software Development",
+  "Two-Day AI Workshop",
   "Workshops & Corporate Training",
   "Not sure yet — need guidance",
 ] as const;

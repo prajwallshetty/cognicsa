@@ -8,15 +8,17 @@ import { Faq } from "@/components/sections/faq";
 import { EnquirySection } from "@/components/sections/enquiry-section";
 import { Reveal } from "@/components/motion/reveal";
 import { finishingSchool } from "@/lib/content/academy";
-import { JsonLd, pageMetadata } from "@/lib/seo";
+import { JsonLd, ORG_ID, pageMetadata } from "@/lib/seo";
+import { WhatsAppAside } from "@/components/whatsapp/whatsapp-cta";
 import { site } from "@/lib/site";
 
 const path = "/academy/programmes/ai-finishing-school";
 
 export const metadata: Metadata = pageMetadata({
-  title: "AI Finishing School — Industry-Readiness Programme",
+  title: "AI Finishing School in Bengaluru | Cognicsa Academy",
+  absolute: true,
   description:
-    "A four-to-six-month programme covering programming foundations, applied AI, team projects, Git, portfolio development, technical assessments and interview preparation.",
+    "An industry-readiness AI finishing school in Bengaluru: four to six months of programming foundations, applied and generative AI, team projects, Git, portfolio development and interview preparation.",
   path,
 });
 
@@ -44,7 +46,10 @@ export default function FinishingSchoolPage() {
           name: "AI Finishing School",
           description: metadata.description,
           url: new URL(path, site.url).toString(),
-          provider: { "@type": "EducationalOrganization", name: "Cognicsa Academy", sameAs: `${site.url}/academy` },
+          inLanguage: "en-IN",
+          provider: { "@type": "EducationalOrganization", name: "Cognicsa Academy", url: `${site.url}/academy`, parentOrganization: { "@id": ORG_ID } },
+          teaches: finishingSchool.outcomes,
+          hasCourseInstance: { "@type": "CourseInstance", courseMode: ["Onsite", "Blended"] },
         }}
       />
       <PageHero
@@ -155,6 +160,7 @@ export default function FinishingSchoolPage() {
         title="Start with a conversation."
         description="Share your background and we will arrange a counselling session to discuss fit, upcoming batches and fees."
         defaults={{ programme: "AI Finishing School" }}
+        aside={<WhatsAppAside context="finishing-school" label="Enquire About Admissions" />}
       />
     </>
   );
