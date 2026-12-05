@@ -33,13 +33,14 @@ export const site = {
 } as const;
 
 export type NavChild = { label: string; href: string; description?: string };
-export type NavItem = { label: string; href: string; children?: NavChild[] };
+export type NavItem = { label: string; href: string; intro?: string; children?: NavChild[] };
 
 export const mainNav: NavItem[] = [
   { label: "Home", href: "/" },
   {
     label: "Technologies",
     href: "/technologies",
+    intro: "Software, AI, embedded and automation engineering for real-world operations.",
     children: [
       { label: "Artificial Intelligence", href: "/technologies/artificial-intelligence", description: "Applied AI, LLM systems and computer vision" },
       { label: "Software Engineering", href: "/technologies/software-engineering", description: "Enterprise, SaaS, web and mobile platforms" },
@@ -51,13 +52,24 @@ export const mainNav: NavItem[] = [
   {
     label: "Academy",
     href: "/academy",
+    intro: "Practical, project-based programmes that prepare people for the technology industry.",
     children: [
       { label: "All Programmes", href: "/academy/programmes", description: "AI, software development and finishing school" },
       { label: "AI Finishing School", href: "/academy/programmes/ai-finishing-school", description: "Our flagship industry-readiness programme" },
       { label: "Workshops & Corporate Training", href: "/academy/workshops", description: "Two-day workshops, bootcamps and team training" },
     ],
   },
-  { label: "Innovations", href: "/innovations" },
+  {
+    label: "Innovations",
+    href: "/innovations",
+    intro: "Research, product development and intelligent systems built by Cognicsa.",
+    children: [
+      { label: "Product Development", href: "/innovations#product-development", description: "SaaS, business platforms and AI applications" },
+      { label: "Research & Development", href: "/innovations#research-development", description: "Applied AI, automation and embedded research" },
+      { label: "Intelligent Systems", href: "/innovations#intelligent-systems", description: "Connected hardware, IoT and edge AI" },
+      { label: "Partner With Us", href: "/innovations#partner", description: "Product, research and technology partnerships" },
+    ],
+  },
   { label: "About Us", href: "/about" },
   { label: "Contact", href: "/contact" },
 ];

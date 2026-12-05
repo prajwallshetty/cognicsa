@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <section className="relative -mt-[4.5rem] overflow-hidden bg-mist pt-[4.5rem]">
+    <section className="relative -mt-[4rem] overflow-hidden bg-mist pt-[4rem]">
       <div aria-hidden className="bg-grid mask-radial absolute inset-0" />
       <div className="container-x relative py-32 text-center lg:py-44">
         <p className="eyebrow">Error 404</p>

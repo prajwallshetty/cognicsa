@@ -13,7 +13,7 @@ export function Logo({ tone = "dark", className, priority }: { tone?: "dark" | "
         alt="Cognicsa"
         priority={priority}
         sizes="180px"
-        className="h-8 w-auto sm:h-9"
+        className="h-7 w-auto sm:h-8"
       />
     </Link>
   );

@@ -35,7 +35,7 @@ export function MobileNav() {
           className="fixed inset-y-0 right-0 z-[80] flex w-full max-w-md flex-col overflow-y-auto bg-white shadow-lift data-[state=open]:animate-[sheet-in_0.5s_var(--ease-out-expo)]"
           aria-describedby={undefined}
         >
-          <div className="flex h-[4.5rem] items-center justify-between border-b border-line px-5">
+          <div className="flex h-[4rem] items-center justify-between border-b border-line px-5">
             <Dialog.Title className="eyebrow text-muted">Menu</Dialog.Title>
             <Dialog.Close
               className="inline-flex size-10 items-center justify-center rounded-full border border-line text-navy-900 hover:border-navy-900"

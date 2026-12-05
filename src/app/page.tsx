@@ -1,76 +1,114 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BrainCircuit,
+  Boxes,
+  Code2,
+  Cpu,
+  FlaskConical,
+  GraduationCap,
+  Mail,
+  Presentation,
+  RadioTower,
+  Workflow,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CssWordReveal } from "@/components/motion/css-word-reveal";
 import { Reveal } from "@/components/motion/reveal";
-import { HeroVisual } from "@/components/visuals/hero-visual";
-import { AcademyArt } from "@/components/visuals/division-art";
 import { SectionHeading } from "@/components/sections/section-heading";
-import { DivisionCards } from "@/components/sections/division-cards";
-import { CapabilityGrid } from "@/components/sections/capability-grid";
-import { ProcessSteps } from "@/components/sections/process-steps";
-import { CtaBand } from "@/components/sections/cta-band";
-import { ProductShowcase } from "@/components/sections/product-showcase";
-import { homeCapabilities } from "@/lib/content/technologies";
-import { tracks } from "@/lib/content/academy";
-import { innovationAreas } from "@/lib/content/innovations";
+import { HeroSystem } from "@/components/home/hero-system";
+import { DivisionPanels } from "@/components/home/division-panels";
+import { CapabilityBento } from "@/components/home/capability-bento";
+import { ApproachFlow } from "@/components/home/approach-flow";
+import { TechStack } from "@/components/home/tech-stack";
+import { AcademyLab } from "@/components/home/academy-lab";
+import { InnovationsArt } from "@/components/visuals/division-art";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: { absolute: `${site.name} — ${site.tagline}` },
   description:
-    "Cognicsa builds intelligent software, AI systems, embedded and automation solutions, delivers practical technology education and develops new technology products.",
+    "Cognicsa engineers intelligent software, AI, embedded and automation systems, develops technology professionals through Cognicsa Academy and builds new products through Cognicsa Innovations.",
   alternates: { canonical: "/" },
 };
 
-const approach = [
-  { step: "01", title: "Understand", description: "Understand the business, technology and operational challenges." },
-  { step: "02", title: "Engineer", description: "Design the right technical architecture and solution." },
-  { step: "03", title: "Build", description: "Develop, integrate and validate the solution." },
-  { step: "04", title: "Evolve", description: "Improve, optimise and support long-term growth." },
+const heroDivisions = [
+  { name: "Technologies", text: "Software, AI, embedded & automation", href: "/technologies", icon: Cpu },
+  { name: "Academy", text: "Technology education & training", href: "/academy", icon: GraduationCap },
+  { name: "Innovations", text: "Products, research & intelligent systems", href: "/innovations", icon: FlaskConical },
 ];
 
-const differentiators = [
-  { title: "Engineering-led approach", text: "Decisions are grounded in architecture, evidence and long-term maintainability — not trends." },
-  { title: "Cross-disciplinary expertise", text: "Software, AI, electronics and automation under one roof, so complex problems don't fall between teams." },
-  { title: "Practical problem solving", text: "We start with the outcome that matters and choose the simplest technology that achieves it." },
-  { title: "AI integrated with real applications", text: "AI is engineered into working systems and workflows, with evaluation and guardrails built in." },
-  { title: "Software and hardware capabilities", text: "From firmware and sensors to cloud platforms and interfaces — the full stack, end to end." },
-  { title: "Continuous learning and innovation", text: "Our Academy and Innovations divisions keep our teams close to new tools, techniques and talent." },
+const disciplines = [
+  "Artificial Intelligence",
+  "Software Engineering",
+  "Enterprise Systems",
+  "Embedded Systems",
+  "Electronics",
+  "Industrial Automation",
+  "Technology Education",
+  "Product Innovation",
 ];
 
-const disciplines = ["Software", "Artificial Intelligence", "Embedded", "Automation", "Education", "Products"];
+const programmes = [
+  { title: "AI & Applied Technology", text: "Python, machine learning, generative AI and automation.", icon: BrainCircuit, href: "/academy/programmes#ai-applied-technology" },
+  { title: "Software Development", text: "Full-stack, frontend, backend, databases and APIs.", icon: Code2, href: "/academy/programmes#software-development" },
+  { title: "Practical Workshops", text: "Two-day AI workshops, bootcamps and corporate training.", icon: Presentation, href: "/academy/workshops" },
+];
+
+const finishingPhases: { name: string; start: number; span: number }[] = [
+  { name: "Foundations", start: 1, span: 1 },
+  { name: "Engineering practice", start: 2, span: 1 },
+  { name: "Applied AI", start: 3, span: 2 },
+  { name: "Industry projects", start: 4, span: 2 },
+  { name: "Career readiness", start: 6, span: 1 },
+];
+
+const innovationAreas = [
+  { title: "Product development", text: "Business platforms and AI-powered applications we design, own and support.", icon: Boxes },
+  { title: "Research & development", text: "Applied AI, automation and embedded research turned into capability.", icon: FlaskConical },
+  { title: "SaaS products", text: "Cloud software built on secure, observable, multi-tenant foundations.", icon: Workflow },
+  { title: "Intelligent systems", text: "Connected hardware, IoT products and edge AI.", icon: RadioTower },
+  { title: "Hardware-software integration", text: "Devices, firmware and software engineered as one ecosystem.", icon: Cpu },
+];
+
+const reasons = [
+  { title: "Cross-disciplinary capability", text: "Software, AI, electronics and automation in one team — so problems that cross boundaries get solved, not handed off." },
+  { title: "Engineering-led problem solving", text: "Architecture, evidence and maintainability come before trends. We choose the simplest technology that achieves the outcome." },
+  { title: "Software and hardware integration", text: "From firmware and sensors to cloud platforms and interfaces, we engineer the whole system." },
+  { title: "Applied artificial intelligence", text: "AI built into real applications and workflows, with evaluation, guardrails and monitoring." },
+  { title: "Practical technology education", text: "Through Cognicsa Academy we teach what we practise — and stay close to new tools and new talent." },
+  { title: "Continuous product innovation", text: "Cognicsa Innovations keeps us researching, prototyping and building products of our own." },
+];
 
 export default function HomePage() {
   return (
     <>
-      {/* ---------------------------------------------------- HERO */}
-      <section className="relative -mt-[4.5rem] overflow-hidden bg-mist pt-[4.5rem]">
-        <div aria-hidden className="bg-grid mask-radial absolute inset-0" />
-        <div aria-hidden className="absolute top-[-20%] right-[-15%] h-[48rem] w-[48rem] rounded-full bg-electric/15 blur-[140px]" />
-        <div aria-hidden className="absolute bottom-[-30%] left-[-10%] h-[30rem] w-[30rem] rounded-full bg-sky/10 blur-[120px]" />
+      {/* =============================================================== HERO */}
+      <section className="relative overflow-hidden bg-white">
+        <div aria-hidden className="bg-grid absolute inset-y-0 right-0 w-[60%] [mask-image:linear-gradient(to_left,black,transparent)]" />
+        <div aria-hidden className="absolute top-[-10rem] right-[-8rem] h-[36rem] w-[36rem] rounded-full bg-electric/10 blur-[120px]" />
 
-        <div className="container-x relative grid items-center gap-6 pt-12 pb-10 lg:grid-cols-12 lg:gap-8 lg:pt-16 lg:pb-16">
-          <div className="lg:col-span-6 xl:col-span-6">
-            <p className="eyebrow inline-flex animate-fade-up items-center gap-2.5 rounded-full border border-line bg-white/70 px-3.5 py-1.5 backdrop-blur">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-sky opacity-60 motion-reduce:hidden" />
-                <span className="relative inline-flex size-2 rounded-full bg-sky" />
+        <div className="container-x relative grid items-center gap-12 pt-10 pb-14 lg:grid-cols-12 lg:gap-12 lg:pt-14 lg:pb-16 xl:gap-16">
+          <div className="lg:col-span-5">
+            <p className="inline-flex animate-fade-up items-center gap-2.5 rounded-full border border-line bg-white py-1 pr-3.5 pl-1 text-[0.8125rem] font-medium text-navy-900 shadow-[0_1px_2px_rgb(16_27_53/0.05)]">
+              <span className="flex h-6 items-center rounded-full bg-navy-900 px-2.5 font-mono text-[0.625rem] tracking-[0.12em] text-white uppercase">
+                Cognicsa
               </span>
-              Technology · Academy · Innovations
+              Engineering Intelligence. Building What&apos;s Next.
             </p>
             <CssWordReveal
-              text={"Engineering Intelligence.\nBuilding What's Next."}
-              highlight={["Intelligence."]}
+              text="Technology That Moves Business Forward."
+              highlight={["Forward."]}
               delay={0.1}
-              className="mt-7 font-display text-[2.625rem] leading-[1.06] font-semibold tracking-[-0.04em] text-navy-900 sm:text-[3.5rem] lg:text-[3.25rem] xl:text-[4rem]"
+              className="mt-7 font-display text-[2.625rem] leading-[1.04] font-semibold tracking-[-0.04em] text-navy-900 sm:text-[3.25rem] lg:text-[3rem] xl:text-[3.5rem]"
             />
-            <p className="mt-7 max-w-xl animate-fade-up text-lg leading-relaxed text-muted sm:text-xl" style={{ animationDelay: "0.45s" }}>
-              From intelligent software and advanced engineering to technology education and product innovation, Cognicsa builds solutions
-              that move businesses and industries forward.
+            <p className="mt-6 max-w-[34rem] animate-fade-up text-lg leading-relaxed text-muted" style={{ animationDelay: "0.4s" }}>
+              We engineer intelligent software, advanced systems and practical technology solutions — while developing the talent and products
+              that shape tomorrow.
             </p>
-            <div className="mt-10 flex animate-fade-up flex-wrap gap-3" style={{ animationDelay: "0.55s" }}>
+            <div className="mt-9 flex animate-fade-up flex-wrap gap-3" style={{ animationDelay: "0.5s" }}>
               <Button asChild size="lg">
                 <Link href="/technologies">
                   Explore Our Capabilities
@@ -81,255 +119,342 @@ export default function HomePage() {
                 <Link href="/contact">Work With Us</Link>
               </Button>
             </div>
+
+            <ul className="mt-10 animate-fade-up divide-y divide-line border-y border-line" style={{ animationDelay: "0.6s" }} aria-label="Our divisions">
+              {heroDivisions.map((d) => (
+                <li key={d.href}>
+                  <Link href={d.href} className="group flex items-center gap-4 py-3.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-royal-soft text-royal transition-colors group-hover:bg-royal group-hover:text-white">
+                      <d.icon className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[0.9375rem] font-semibold text-navy-900">Cognicsa {d.name}</span>
+                      <span className="block truncate text-sm text-muted">{d.text}</span>
+                    </span>
+                    <ArrowUpRight
+                      className="size-4 text-subtle transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-royal"
+                      aria-hidden
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="relative mx-auto w-full max-w-[34rem] lg:col-span-6 lg:max-w-none xl:-mr-8">
-            <HeroVisual />
+
+          <div className="animate-fade-up lg:col-span-7" style={{ animationDelay: "0.25s" }}>
+            <HeroSystem />
           </div>
         </div>
 
-        {/* Division index */}
-        <div className="relative border-t border-line/80 bg-white/60 backdrop-blur">
-          <ul className="container-x grid divide-y divide-line/80 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            {[
-              { n: "01", name: "Technologies", text: "Software, AI & engineering", href: "/technologies" },
-              { n: "02", name: "Academy", text: "Practical technology education", href: "/academy" },
-              { n: "03", name: "Innovations", text: "Products & research", href: "/innovations" },
-            ].map((d, i) => (
-              <li key={d.href} className="animate-fade-up" style={{ animationDelay: `${0.7 + i * 0.08}s` }}>
-                <Link href={d.href} className="group flex items-center justify-between gap-4 py-5 sm:px-6 sm:first:pl-0 lg:py-6">
-                  <span className="flex items-baseline gap-4">
-                    <span className="font-mono text-xs text-royal">{d.n}</span>
-                    <span>
-                      <span className="block font-display font-semibold text-navy-900">Cognicsa {d.name}</span>
-                      <span className="block text-sm text-muted">{d.text}</span>
-                    </span>
-                  </span>
-                  <ArrowUpRight className="size-4 text-subtle transition-[color,transform] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-royal" aria-hidden />
-                </Link>
+        {/* discipline band */}
+        <div className="relative border-t border-line bg-mist">
+          <ul className="container-x flex flex-wrap items-center justify-center gap-x-7 gap-y-2 py-5 xl:justify-between xl:gap-x-4" aria-label="Disciplines">
+            {disciplines.map((d) => (
+              <li key={d} className="flex items-center gap-2 text-[0.8125rem] font-medium whitespace-nowrap text-navy-900/75">
+                <span aria-hidden className="size-1 rounded-full bg-royal/50" />
+                {d}
               </li>
             ))}
           </ul>
         </div>
       </section>
 
-      {/* ---------------------------------------------------- INTRO */}
-      <section className="container-x py-24 lg:py-32">
-        <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
-          <div className="lg:col-span-6">
-            <SectionHeading eyebrow="Introducing Cognicsa" title="Technology Beyond Boundaries." />
-          </div>
-          <div className="lg:col-span-6 lg:pt-12">
-            <Reveal>
-              <p className="text-xl leading-relaxed text-ink sm:text-[1.375rem] sm:leading-[1.6]">
-                At Cognicsa, we bring together software engineering, artificial intelligence, connected systems and innovation to solve
-                real-world challenges.
-              </p>
-              <p className="mt-6 text-lg leading-relaxed text-muted">
-                Our approach combines technical expertise with practical thinking to create technology that delivers meaningful outcomes.
-              </p>
-              <Link href="/about" className="group mt-8 inline-flex items-center gap-2 font-semibold text-royal hover:text-cobalt">
-                About Cognicsa
-                <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
-              </Link>
-            </Reveal>
-          </div>
+      {/* ========================================================== DIVISIONS */}
+      <section className="container-x py-24 lg:py-28">
+        <div className="grid items-end gap-8 lg:grid-cols-12">
+          <SectionHeading eyebrow="Our divisions" title="Three divisions. One engineering company." className="lg:col-span-7" />
+          <Reveal className="lg:col-span-5">
+            <p className="text-lg leading-relaxed text-muted">
+              We build technology for organisations, develop the people who create it and invent products of our own. Each division is focused;
+              together they make Cognicsa more capable than the sum of its parts.
+            </p>
+          </Reveal>
         </div>
-
-        <Reveal delay={0.1} className="mt-20">
-          <div className="overflow-hidden rounded-[var(--radius-xl)] border border-line">
-            <ul className="grid grid-cols-2 gap-px bg-line sm:grid-cols-3 lg:grid-cols-6">
-              {disciplines.map((d, i) => (
-                <li
-                  key={d}
-                  className="group relative flex flex-col justify-between gap-12 bg-mist p-6 transition-colors duration-500 hover:bg-white lg:p-7"
-                >
-                  <span className="font-mono text-xs text-subtle">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="font-display text-lg font-semibold text-navy-900 transition-colors group-hover:text-royal">{d}</span>
-                  <span aria-hidden className="absolute inset-x-6 bottom-0 h-0.5 origin-left scale-x-0 bg-gradient-to-r from-cobalt to-sky transition-transform duration-500 group-hover:scale-x-100" />
-                </li>
-              ))}
-            </ul>
-          </div>
+        <Reveal delay={0.1} className="mt-14">
+          <DivisionPanels />
         </Reveal>
       </section>
 
-      {/* ---------------------------------------------------- DIVISIONS */}
-      <section className="relative bg-mist py-24 lg:py-32">
+      {/* ======================================================= CAPABILITIES */}
+      <section className="relative bg-mist py-24 lg:py-28">
         <div className="container-x">
-          <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-            <SectionHeading
-              eyebrow="Our three divisions"
-              title="One company. Three ways we move technology forward."
-              description="Each division has its own focus. Together, they form an engineering organisation that builds, teaches and invents."
-            />
+          <div className="grid items-end gap-8 lg:grid-cols-12">
+            <SectionHeading eyebrow="Capabilities" title="Where Technology Meets Engineering." className="lg:col-span-7" />
+            <Reveal className="lg:col-span-5">
+              <p className="text-lg leading-relaxed text-muted">
+                Six capabilities, one engineering standard — from the model and the application to the device and the factory floor.
+              </p>
+            </Reveal>
           </div>
-          <div className="mt-14 lg:mt-16">
-            <DivisionCards />
+          <div className="mt-14">
+            <CapabilityBento />
           </div>
         </div>
       </section>
 
-      {/* ---------------------------------------------------- CAPABILITIES */}
+      {/* =========================================================== APPROACH */}
       <section className="container-x py-24 lg:py-32">
-        <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-          <SectionHeading eyebrow="Our capabilities" title="Where Intelligence Meets Engineering." />
-          <Reveal>
-            <Button asChild variant="secondary">
+        <SectionHeading
+          align="center"
+          eyebrow="Engineering approach"
+          title="From Complex Challenges to Practical Solutions."
+          description="One disciplined path, whether it is a two-week prototype or a multi-year platform."
+        />
+        <div className="mt-16 lg:mt-20">
+          <ApproachFlow />
+        </div>
+      </section>
+
+      {/* ================================================= TECHNOLOGIES (dark) */}
+      <section className="relative overflow-hidden bg-navy-900 py-24 text-white lg:py-32">
+        <div aria-hidden className="bg-grid-dark absolute inset-0 [mask-image:radial-gradient(ellipse_at_70%_50%,black,transparent_70%)]" />
+        <div aria-hidden className="absolute top-1/2 right-[-10%] h-[36rem] w-[36rem] -translate-y-1/2 rounded-full bg-royal/25 blur-[130px]" />
+        <div className="container-x relative">
+          <div className="grid items-end gap-8 lg:grid-cols-12">
+            <SectionHeading tone="dark" eyebrow="Cognicsa Technologies" title="Engineering depth across the full technology stack." className="lg:col-span-7" />
+            <Reveal className="lg:col-span-5">
+              <p className="text-lg leading-relaxed text-white/65">
+                Real problems span layers — an AI model is only useful inside an application, connected to data, devices and the people who rely
+                on it. We engineer every layer, and the connections between them.
+              </p>
+            </Reveal>
+          </div>
+          <div className="mt-16">
+            <TechStack />
+          </div>
+          <Reveal className="mt-14 flex flex-wrap items-center gap-4 border-t border-white/10 pt-10">
+            <Button asChild variant="light" size="lg">
               <Link href="/technologies">
-                All capabilities <ArrowRight />
+                Explore Cognicsa Technologies <ArrowRight />
               </Link>
+            </Button>
+            <Button asChild variant="outlineLight" size="lg">
+              <Link href="/contact?type=general">Discuss Your Project</Link>
             </Button>
           </Reveal>
         </div>
-        <div className="mt-14">
-          <CapabilityGrid items={homeCapabilities} />
-        </div>
       </section>
 
-      {/* ---------------------------------------------------- APPROACH (dark) */}
-      <section className="relative overflow-hidden bg-navy-900 py-24 text-white lg:py-32">
-        <div aria-hidden className="bg-grid-dark mask-radial absolute inset-0" />
-        <div aria-hidden className="absolute -right-40 -bottom-40 h-[32rem] w-[32rem] rounded-full bg-royal/25 blur-[120px]" />
-        <div className="container-x relative">
-          <SectionHeading
-            tone="dark"
-            eyebrow="Our approach"
-            title="From Challenge to Intelligent Solution."
-            description="A disciplined path from understanding to long-term value — the same on a two-week prototype as on a multi-year platform."
-          />
-          <div className="mt-16 lg:mt-20">
-            <ProcessSteps steps={approach} />
-          </div>
-        </div>
-      </section>
-
-      {/* ---------------------------------------------------- ACADEMY FEATURE */}
+      {/* ============================================================ ACADEMY */}
       <section className="container-x py-24 lg:py-32">
-        <div className="grid items-center gap-14 lg:grid-cols-12 lg:gap-16">
-          <div className="lg:col-span-6">
+        <div className="grid items-center gap-16 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-5">
             <SectionHeading
               eyebrow="Cognicsa Academy"
-              title="Build Skills That Build the Future."
-              description="Practical, project-based programmes that develop the skills industry actually hires for — taught by people who build technology."
+              title="Learn. Build. Become Industry Ready."
+              description="Programmes designed and taught by people who build technology — where every skill is practised on a real project."
             />
             <Reveal delay={0.1}>
-              <ul className="mt-10 grid gap-3 sm:grid-cols-2">
-                {tracks.map((t) => (
-                  <li key={t.id}>
-                    <Link href={t.href} className="group flex items-center gap-3 rounded-[var(--radius-md)] border border-line bg-white px-4 py-3.5 transition-colors hover:border-royal/40">
-                      <t.icon className="size-5 shrink-0 text-royal" strokeWidth={1.6} aria-hidden />
-                      <span className="text-[0.9375rem] font-medium text-navy-900">{t.title}</span>
+              <ul className="mt-10 space-y-1">
+                {programmes.map((p) => (
+                  <li key={p.title}>
+                    <Link href={p.href} className="group -mx-3 flex items-start gap-4 rounded-[var(--radius-md)] p-3 transition-colors hover:bg-mist">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-line bg-white text-royal">
+                        <p.icon className="size-5" strokeWidth={1.6} aria-hidden />
+                      </span>
+                      <span className="flex-1">
+                        <span className="block font-semibold text-navy-900 group-hover:text-royal">{p.title}</span>
+                        <span className="block text-[0.9375rem] text-muted">{p.text}</span>
+                      </span>
                     </Link>
                   </li>
                 ))}
               </ul>
-              <div className="mt-10 flex flex-wrap gap-3">
-                <Button asChild>
-                  <Link href="/academy">
-                    Explore Academy <ArrowRight />
-                  </Link>
-                </Button>
-                <Button asChild variant="secondary">
-                  <Link href="/contact?type=academy">Book a Counselling Session</Link>
-                </Button>
-              </div>
             </Reveal>
           </div>
 
-          <Reveal delay={0.15} className="lg:col-span-6">
-            <div className="relative overflow-hidden rounded-[var(--radius-xl)] bg-[linear-gradient(160deg,#eaf0ff,#e6f4ff_55%,#f5f7fa)] p-3 sm:p-4">
-              <AcademyArt className="w-full" />
-              <div className="relative -mt-4 rounded-[var(--radius-lg)] bg-navy-900 p-7 text-white sm:p-8">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="rounded-full bg-sky/15 px-3 py-1 font-mono text-[0.6875rem] tracking-[0.12em] text-sky uppercase">Flagship programme</span>
-                  <span className="font-mono text-xs text-white/50">Up to 6 months</span>
+          <Reveal delay={0.15} className="sm:pb-16 lg:col-span-7 lg:pl-6">
+            <AcademyLab />
+          </Reveal>
+        </div>
+
+        {/* AI Finishing School */}
+        <Reveal className="mt-20">
+          <Link
+            href="/academy/programmes/ai-finishing-school"
+            className="group relative grid gap-10 overflow-hidden rounded-[var(--radius-xl)] border border-line bg-mist p-7 transition-shadow hover:shadow-lift sm:p-10 lg:grid-cols-12 lg:items-center lg:p-12"
+          >
+            <div className="lg:col-span-5">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="rounded-full bg-navy-900 px-3 py-1 font-mono text-[0.6875rem] tracking-[0.12em] text-white uppercase">Flagship programme</span>
+                <span className="font-mono text-xs text-muted">Up to six months</span>
+              </div>
+              <h3 className="mt-5 font-display text-3xl font-semibold tracking-tight sm:text-4xl">AI Finishing School</h3>
+              <p className="mt-4 leading-relaxed text-muted">
+                An industry-readiness programme combining programming foundations, applied AI, team projects, Git, portfolio development,
+                technical assessments and interview preparation.
+              </p>
+              <span className="mt-7 inline-flex items-center gap-2 font-semibold text-navy-900 transition-colors group-hover:text-royal">
+                View the programme
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+              </span>
+            </div>
+            <div className="lg:col-span-7">
+              <div className="grid grid-cols-[8.5rem_1fr] gap-x-4 sm:grid-cols-[10.5rem_1fr]">
+                <span />
+                <div className="grid grid-cols-6 font-mono text-[0.6875rem] text-subtle" aria-hidden>
+                  {["M1", "M2", "M3", "M4", "M5", "M6"].map((m) => (
+                    <span key={m} className="border-l border-line-strong pl-1.5">
+                      {m}
+                    </span>
+                  ))}
                 </div>
-                <h3 className="mt-5 font-display text-2xl font-semibold text-white sm:text-3xl">AI Finishing School</h3>
-                <p className="mt-3 leading-relaxed text-white/65">
-                  An industry-readiness programme combining programming foundations, applied AI, team projects and career preparation.
-                </p>
-                <ul className="mt-6 grid gap-2.5 text-sm text-white/80 sm:grid-cols-2">
-                  {["Applied AI & LLM projects", "Git & collaborative development", "Portfolio & assessments", "Interview preparation"].map((x) => (
-                    <li key={x} className="flex items-center gap-2.5">
-                      <Check className="size-4 text-sky" aria-hidden /> {x}
+              </div>
+              <ol className="mt-3 space-y-2.5">
+                {finishingPhases.map((p, i) => (
+                  <li key={p.name} className="grid grid-cols-[8.5rem_1fr] items-center gap-x-4 sm:grid-cols-[10.5rem_1fr]">
+                    <span className="text-[0.8125rem] font-medium text-navy-900">{p.name}</span>
+                    <span className="grid h-8 grid-cols-6 rounded-[8px] bg-white ring-1 ring-line">
+                      <span
+                        className="m-1 rounded-[5px] bg-gradient-to-r from-cobalt to-electric transition-opacity duration-500"
+                        style={{ gridColumn: `${p.start} / span ${p.span}`, opacity: 0.55 + i * 0.1 }}
+                      />
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-4 text-xs text-subtle">Indicative schedule. The core curriculum runs four months; extended projects continue up to six.</p>
+            </div>
+          </Link>
+        </Reveal>
+        <Reveal className="mt-8 flex justify-center">
+          <Button asChild size="lg" variant="secondary">
+            <Link href="/academy">
+              Explore Cognicsa Academy <ArrowRight />
+            </Link>
+          </Button>
+        </Reveal>
+      </section>
+
+      {/* ======================================================== INNOVATIONS */}
+      <section className="bg-mist py-24 lg:py-32">
+        <div className="container-x">
+          <div className="grid items-end gap-8 lg:grid-cols-12">
+            <SectionHeading eyebrow="Cognicsa Innovations" title="Building the Next Generation of Technology." className="lg:col-span-7" />
+            <Reveal className="lg:col-span-5">
+              <p className="text-lg leading-relaxed text-muted">
+                Our innovation division researches, prototypes and engineers products of our own — moving ideas through clear stages from research
+                to release.
+              </p>
+            </Reveal>
+          </div>
+
+          <div className="mt-14 grid gap-5 lg:grid-cols-12">
+            <Reveal className="lg:col-span-7">
+              <div className="relative flex h-full min-h-[28rem] flex-col overflow-hidden rounded-[var(--radius-xl)] bg-[linear-gradient(155deg,#2a55e0_0%,#0b2fb0_50%,#101b35_100%)] text-white">
+                <InnovationsArt slice className="absolute inset-x-0 top-0 h-[70%] w-full" />
+                <div className="relative mt-auto bg-gradient-to-t from-navy-950/85 via-navy-950/50 to-transparent p-7 pt-24 sm:p-9 sm:pt-28">
+                  <p className="font-mono text-[0.6875rem] tracking-[0.14em] text-sky uppercase">Product pipeline</p>
+                  <ol className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {["Research", "Prototype", "Pilot", "Release"].map((s, i) => (
+                      <li key={s} className="rounded-[10px] border border-white/15 bg-white/[0.06] px-3 py-2.5">
+                        <span className="block font-mono text-[0.625rem] text-white/50">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="mt-0.5 block text-sm font-semibold">{s}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="mt-5 max-w-lg text-sm leading-relaxed text-white/70">
+                    Products are showcased publicly as they reach pilot and release, with their stage shown openly.
+                  </p>
+                </div>
+              </div>
+            </Reveal>
+
+            <Reveal delay={0.1} className="lg:col-span-5">
+              <div className="flex h-full flex-col rounded-[var(--radius-xl)] border border-line bg-white p-7 sm:p-9">
+                <ul className="divide-y divide-line">
+                  {innovationAreas.map((a) => (
+                    <li key={a.title} className="flex gap-4 py-4 first:pt-0">
+                      <a.icon className="mt-0.5 size-5 shrink-0 text-royal" strokeWidth={1.6} aria-hidden />
+                      <span>
+                        <span className="block font-semibold text-navy-900">{a.title}</span>
+                        <span className="block text-[0.9375rem] leading-relaxed text-muted">{a.text}</span>
+                      </span>
                     </li>
                   ))}
                 </ul>
-                <Link href="/academy/programmes/ai-finishing-school" className="group mt-7 inline-flex items-center gap-2 font-semibold text-white">
-                  View programme
-                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
-                </Link>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ---------------------------------------------------- INNOVATIONS FEATURE */}
-      <section className="relative overflow-hidden bg-mist py-24 lg:py-32">
-        <div className="container-x">
-          <div className="grid gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <SectionHeading
-                eyebrow="Cognicsa Innovations"
-                title="Innovation Is Built, Not Imagined."
-                description="Our innovation division turns research and experimentation into technology products — designed, engineered and owned by Cognicsa."
-              />
-              <Reveal delay={0.1}>
-                <div className="mt-10 flex flex-wrap gap-3">
+                <div className="mt-auto flex flex-wrap gap-3 pt-6">
                   <Button asChild>
                     <Link href="/innovations">
                       Explore Innovations <ArrowRight />
                     </Link>
                   </Button>
                   <Button asChild variant="secondary">
-                    <Link href="/contact?type=partnership">Partner With Us</Link>
+                    <Link href="/innovations#partner">Partner With Us</Link>
                   </Button>
                 </div>
-              </Reveal>
-            </div>
-            <ul className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-              {innovationAreas.map((a, i) => (
-                <Reveal as="li" key={a.id} delay={i * 0.08}>
-                  <Link href={`/innovations#${a.id}`} className="group block h-full rounded-[var(--radius-lg)] border border-line bg-white p-7 transition-[border-color,box-shadow,transform] duration-500 hover:-translate-y-1 hover:border-royal/30 hover:shadow-lift">
-                    <a.icon className="size-6 text-royal" strokeWidth={1.6} aria-hidden />
-                    <h3 className="mt-6 font-display text-xl font-semibold">{a.title}</h3>
-                    <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-muted">{a.summary}</p>
-                  </Link>
-                </Reveal>
-              ))}
-            </ul>
-          </div>
-          <div className="mt-16">
-            <ProductShowcase compact />
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
-      {/* ---------------------------------------------------- WHY COGNICSA */}
+      {/* ======================================================= WHY COGNICSA */}
       <section className="container-x py-24 lg:py-32">
-        <SectionHeading
-          eyebrow="Why Cognicsa"
-          title="Built on engineering. Driven by outcomes."
-          description="What you can expect when you work with us — whether you are a client, a learner or a partner."
-        />
-        <ul className="mt-16 grid border-t border-line sm:grid-cols-2 lg:grid-cols-3">
-          {differentiators.map((d, i) => (
-            <Reveal
-              as="li"
-              key={d.title}
-              delay={(i % 3) * 0.08}
-              className="border-b border-line py-9 sm:pr-10"
-            >
-              <span className="font-mono text-xs text-royal">{String(i + 1).padStart(2, "0")}</span>
-              <h3 className="mt-5 font-display text-xl font-semibold">{d.title}</h3>
-              <p className="mt-3 leading-relaxed text-muted">{d.text}</p>
-            </Reveal>
-          ))}
-        </ul>
+        <div className="grid gap-14 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <div className="lg:sticky lg:top-28">
+              <SectionHeading
+                eyebrow="Why Cognicsa"
+                title="Built Around Engineering. Driven by Intelligence."
+                description="What clients, learners and partners can expect from working with us."
+              />
+              <Reveal delay={0.1}>
+                <Link href="/about" className="group mt-8 inline-flex items-center gap-2 font-semibold text-royal hover:text-cobalt">
+                  About Cognicsa
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                </Link>
+              </Reveal>
+            </div>
+          </div>
+          <ol className="grid gap-x-10 sm:grid-cols-2 lg:col-span-7">
+            {reasons.map((r, i) => (
+              <Reveal as="li" key={r.title} delay={(i % 2) * 0.08} className="border-t border-line py-8">
+                <span className="font-display text-5xl font-semibold tracking-tight text-transparent [-webkit-text-stroke:1px_var(--color-royal)]">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 className="mt-4 font-display text-xl font-semibold">{r.title}</h3>
+                <p className="mt-2.5 leading-relaxed text-muted">{r.text}</p>
+              </Reveal>
+            ))}
+          </ol>
+        </div>
       </section>
 
-      <CtaBand />
+      {/* ========================================================= FINAL CTA */}
+      <section className="container-x pb-24 lg:pb-32">
+        <Reveal>
+          <div className="relative isolate grid gap-10 overflow-hidden rounded-[var(--radius-xl)] bg-navy-900 px-7 py-14 sm:px-12 lg:grid-cols-12 lg:items-end lg:px-16 lg:py-20">
+            <div aria-hidden className="bg-grid-dark absolute inset-0 -z-10 [mask-image:linear-gradient(to_right,black,transparent)]" />
+            <div aria-hidden className="absolute -right-24 -bottom-32 -z-10 h-[28rem] w-[28rem] rounded-full bg-royal/40 blur-[110px]" />
+            <svg aria-hidden viewBox="0 0 400 200" className="absolute top-0 right-0 -z-10 hidden w-[34rem] opacity-40 lg:block">
+              <path d="M0 160 H120 V80 H260 V20 H400" fill="none" stroke="#3d75f5" strokeWidth="1.5" />
+              <path d="M60 200 V120 H200 V60 H400" fill="none" stroke="#0a9dfc" strokeWidth="1.5" strokeDasharray="3 6" className="animate-dash" />
+              <circle cx="120" cy="80" r="4" fill="#3d75f5" />
+              <circle cx="260" cy="20" r="4" fill="#3d75f5" />
+              <circle cx="200" cy="60" r="4" fill="#0a9dfc" />
+            </svg>
+            <h2 className="font-display text-[2.375rem] leading-[1.05] font-semibold tracking-[-0.035em] text-white sm:text-5xl lg:col-span-7 lg:text-[3.75rem]">
+              Let&apos;s Build Something Meaningful.
+            </h2>
+            <div className="lg:col-span-5">
+              <p className="text-lg leading-relaxed text-white/70">
+                Have an idea, a business challenge or a technology opportunity? Let&apos;s explore what we can create together.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <Button asChild variant="light" size="lg">
+                  <Link href="/contact">
+                    Start a Conversation <ArrowRight className="transition-transform group-hover/btn:translate-x-0.5" />
+                  </Link>
+                </Button>
+                <a href={`mailto:${site.contact.email}`} className="inline-flex items-center gap-2 text-white/75 transition-colors hover:text-white">
+                  <Mail className="size-4" aria-hidden /> {site.contact.email}
+                </a>
+              </div>
+            </div>
+          </div>
+        </Reveal>
+      </section>
     </>
   );
 }

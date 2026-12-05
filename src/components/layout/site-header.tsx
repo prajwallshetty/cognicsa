@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
 import { mainNav } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -33,10 +33,8 @@ export function SiteHeader({ logo }: { logo: React.ReactNode }) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 w-full transition-[background-color,box-shadow,border-color] duration-500",
-        scrolled
-          ? "border-b border-line/80 bg-white/80 shadow-[0_8px_30px_-20px_rgb(16_27_53/0.25)] backdrop-blur-xl backdrop-saturate-150"
-          : "border-b border-transparent bg-white/0",
+        "sticky top-0 z-50 w-full border-b bg-white/85 backdrop-blur-xl backdrop-saturate-150 transition-[box-shadow,border-color] duration-500",
+        scrolled ? "border-line shadow-[0_10px_30px_-24px_rgb(16_27_53/0.35)]" : "border-line/60",
       )}
     >
       <a
@@ -45,11 +43,11 @@ export function SiteHeader({ logo }: { logo: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <div className="container-x flex h-[4.5rem] items-center justify-between gap-6">
+      <div className="container-x flex h-16 items-center justify-between gap-6">
         {logo}
 
         <nav aria-label="Main" className="hidden lg:block">
-          <ul className="flex items-center gap-1" onMouseLeave={() => setOpen(null)}>
+          <ul className="flex items-center gap-0.5" onMouseLeave={() => setOpen(null)}>
             {mainNav.map((item) => (
               <li
                 key={item.href}
@@ -65,15 +63,19 @@ export function SiteHeader({ logo }: { logo: React.ReactNode }) {
                     href={item.href}
                     aria-current={pathname === item.href ? "page" : undefined}
                     className={cn(
-                      "relative rounded-full px-3.5 py-2 text-[0.9375rem] font-medium transition-colors",
+                      "group/nav relative rounded-full px-3.5 py-2 text-[0.875rem] font-medium transition-colors",
                       isActive(item.href) ? "text-navy-900" : "text-muted hover:text-navy-900",
-                      item.children && "pr-1.5",
+                      item.children && "pr-1",
                     )}
                   >
                     {item.label}
-                    {isActive(item.href) && (
-                      <span aria-hidden className="absolute inset-x-3.5 -bottom-0.5 h-px bg-gradient-to-r from-cobalt to-sky" />
-                    )}
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute inset-x-3.5 -bottom-[1.0625rem] h-0.5 origin-left bg-royal transition-transform duration-300",
+                        isActive(item.href) ? "scale-x-100" : "scale-x-0 group-hover/nav:scale-x-100",
+                      )}
+                    />
                   </Link>
                   {item.children && (
                     <button
@@ -93,26 +95,40 @@ export function SiteHeader({ logo }: { logo: React.ReactNode }) {
                   <div
                     id={`menu-${item.label}`}
                     className={cn(
-                      "absolute top-full left-1/2 w-[23rem] -translate-x-1/2 pt-3 transition-[opacity,transform,visibility] duration-300",
-                      open === item.href ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0",
+                      "absolute top-full left-1/2 w-[40rem] -translate-x-1/2 pt-4 transition-[opacity,transform,visibility] duration-300 ease-[var(--ease-out-expo)]",
+                      open === item.href ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1.5 opacity-0",
                     )}
                   >
-                    <ul className="rounded-[var(--radius-lg)] border border-line bg-white p-2 shadow-lift">
-                      {item.children.map((c) => (
-                        <li key={c.href}>
-                          <Link
-                            href={c.href}
-                            className="group flex items-start justify-between gap-4 rounded-[var(--radius-md)] px-4 py-3 transition-colors hover:bg-mist focus-visible:bg-mist"
-                          >
-                            <span>
-                              <span className="block text-sm font-semibold text-navy-900">{c.label}</span>
-                              {c.description && <span className="mt-0.5 block text-[0.8125rem] text-muted">{c.description}</span>}
-                            </span>
-                            <ArrowRight className="mt-0.5 size-4 shrink-0 -translate-x-1 text-royal opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="grid grid-cols-[14rem_1fr] overflow-hidden rounded-[var(--radius-lg)] border border-line bg-white shadow-lift">
+                      <div className="relative flex flex-col justify-between overflow-hidden bg-navy-900 p-6 text-white">
+                        <div aria-hidden className="bg-grid-dark absolute inset-0 opacity-70" />
+                        <div aria-hidden className="absolute -right-16 -bottom-16 size-40 rounded-full bg-royal/50 blur-3xl" />
+                        <div className="relative">
+                          <p className="font-mono text-[0.6875rem] tracking-[0.14em] text-sky uppercase">Cognicsa</p>
+                          <p className="mt-1.5 font-display text-lg font-semibold">{item.label}</p>
+                          <p className="mt-3 text-[0.8125rem] leading-relaxed text-white/65">{item.intro}</p>
+                        </div>
+                        <Link href={item.href} className="relative mt-6 inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-white hover:text-sky">
+                          Overview <ArrowRight className="size-3.5" aria-hidden />
+                        </Link>
+                      </div>
+                      <ul className="p-2">
+                        {item.children.map((c) => (
+                          <li key={c.href}>
+                            <Link
+                              href={c.href}
+                              className="group flex items-start justify-between gap-4 rounded-[var(--radius-md)] px-4 py-3 transition-colors hover:bg-mist focus-visible:bg-mist"
+                            >
+                              <span>
+                                <span className="block text-sm font-semibold text-navy-900 group-hover:text-royal">{c.label}</span>
+                                {c.description && <span className="mt-0.5 block text-[0.8125rem] text-muted">{c.description}</span>}
+                              </span>
+                              <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-subtle transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-royal" />
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 )}
               </li>

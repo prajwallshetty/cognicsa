@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Manrope, JetBrains_Mono } from "next/font/google";
+import { Inter, Geist, Geist_Mono } from "next/font/google";
 import { site } from "@/lib/site";
 import { JsonLd } from "@/lib/seo";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -9,8 +9,8 @@ import { MotionProvider } from "@/components/motion/motion-provider";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
-const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"], display: "swap" });
-const mono = JetBrains_Mono({ variable: "--font-mono-face", subsets: ["latin"], weight: ["400", "500"], display: "swap" });
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"], display: "swap" });
+const mono = Geist_Mono({ variable: "--font-mono-face", subsets: ["latin"], weight: ["400", "500"], display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -57,7 +57,7 @@ const organizationLd = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${manrope.variable} ${mono.variable} antialiased`}>
+    <html lang="en" className={`${inter.variable} ${geist.variable} ${mono.variable} antialiased`}>
       <body className="flex min-h-dvh flex-col">
         <noscript>
           {/* Without JavaScript, show scroll-revealed content immediately. */}

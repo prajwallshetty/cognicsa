@@ -7,7 +7,7 @@
 ------------------------------------------------------------------- */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-manrope), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-geist), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, monospace;
 
   --color-navy-950: #0a1226;
@@ -15,19 +15,19 @@
   --color-navy-800: #17254a;
   --color-navy-700: #22325f;
 
-  --color-ink: #172033;
-  --color-muted: #697386;
-  --color-subtle: #8a93a5;
+  --color-ink: #182238;
+  --color-muted: #667085;
+  --color-subtle: #8b94a7;
 
   --color-surface: #ffffff;
-  --color-mist: #f5f7fa;
+  --color-mist: #f4f6fa;
   --color-cloud: #eef2f8;
   --color-line: #e3e8f0;
   --color-line-strong: #cfd7e4;
 
   --color-cobalt: #0b2fb0; /* logo primary */
-  --color-royal: #315bdb;
-  --color-electric: #527dff;
+  --color-royal: #244dd8;
+  --color-electric: #3d75f5;
   --color-sky: #0a9dfc; /* logo secondary */
   --color-sky-soft: #e6f4ff;
   --color-royal-soft: #eaf0ff;
@@ -43,7 +43,7 @@
 
   --shadow-soft: 0 1px 2px rgb(16 27 53 / 0.04), 0 8px 24px -12px rgb(16 27 53 / 0.12);
   --shadow-lift: 0 2px 4px rgb(16 27 53 / 0.04), 0 24px 48px -20px rgb(16 27 53 / 0.22);
-  --shadow-glow: 0 20px 60px -20px rgb(49 91 219 / 0.45);
+  --shadow-glow: 0 20px 60px -20px rgb(36 77 216 / 0.45);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -89,7 +89,7 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
     color: var(--color-navy-900);
     text-wrap: balance;
   }

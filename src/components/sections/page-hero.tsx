@@ -17,7 +17,7 @@ type Props = {
 export function PageHero({ crumbs, eyebrow, title, intro, actions, visual, tone = "light", highlight }: Props) {
   const dark = tone === "dark";
   return (
-    <section className={cn("relative -mt-[4.5rem] overflow-hidden pt-[4.5rem]", dark ? "bg-navy-950 text-white" : "bg-mist")}>
+    <section className={cn("relative -mt-[4rem] overflow-hidden pt-[4rem]", dark ? "bg-navy-950 text-white" : "bg-mist")}>
       <div aria-hidden className={cn("absolute inset-0 mask-radial", dark ? "bg-grid-dark" : "bg-grid")} />
       <div
         aria-hidden

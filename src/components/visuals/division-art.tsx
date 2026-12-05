@@ -6,7 +6,7 @@ import { makeIso } from "./iso";
 ------------------------------------------------------------------- */
 
 /** Technologies — a processor at the centre of an engineered system. */
-export function TechnologiesArt({ className }: { className?: string }) {
+export function TechnologiesArt({ className, slice }: { className?: string; slice?: boolean }) {
   const { p, poly, box } = makeIso(200, 70, 26);
   const chip = box(2.2, 2.2, 2.6, 2.6, 0.45);
   const core = box(2.9, 2.9, 1.2, 1.2, 0.2, 0.45);
@@ -25,7 +25,7 @@ export function TechnologiesArt({ className }: { className?: string }) {
   ].map((pts) => "M" + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L"));
 
   return (
-    <svg viewBox="0 0 400 260" className={className} aria-hidden>
+    <svg viewBox="0 0 400 260" className={className} aria-hidden preserveAspectRatio={slice ? "xMidYMid slice" : undefined}>
       <polygon points={poly([p(0, 0), p(7, 0), p(7, 7), p(0, 7)])} fill="#17254a" stroke="#2a3a66" />
       <g stroke="#22325f" strokeWidth="0.75">
         {Array.from({ length: 6 }, (_, i) => i + 1).map((i) => (
@@ -65,7 +65,7 @@ export function TechnologiesArt({ className }: { className?: string }) {
 }
 
 /** Academy — a code workspace with a learning path of milestones. */
-export function AcademyArt({ className }: { className?: string }) {
+export function AcademyArt({ className, slice }: { className?: string; slice?: boolean }) {
   const lines = [
     { w: 120, c: "#315bdb", i: 0 },
     { w: 160, c: "#697386", i: 1 },
@@ -80,7 +80,7 @@ export function AcademyArt({ className }: { className?: string }) {
     { x: 318, y: 100, label: "Portfolio" },
   ];
   return (
-    <svg viewBox="0 0 400 260" className={className} aria-hidden>
+    <svg viewBox="0 0 400 260" className={className} aria-hidden preserveAspectRatio={slice ? "xMidYMid slice" : undefined}>
       <defs>
         <linearGradient id="aa-path" x1="0" y1="1" x2="1" y2="0">
           <stop offset="0" stopColor="#0b2fb0" />
@@ -123,7 +123,7 @@ export function AcademyArt({ className }: { className?: string }) {
 }
 
 /** Innovations — an exploded product assembly with blueprint annotations. */
-export function InnovationsArt({ className }: { className?: string }) {
+export function InnovationsArt({ className, slice }: { className?: string; slice?: boolean }) {
   const { p, box } = makeIso(200, 64, 30);
   const parts = [
     { b: box(1.5, 1.5, 3, 3, 0.5, 0), c: ["#0b2fb0", "#1a40c8", "#315bdb"] },
@@ -133,7 +133,7 @@ export function InnovationsArt({ className }: { className?: string }) {
   const [ax, ay] = p(4.5, 1.5, 0);
   const [bx, by] = p(4.5, 1.5, 2.85);
   return (
-    <svg viewBox="0 0 400 260" className={className} aria-hidden>
+    <svg viewBox="0 0 400 260" className={className} aria-hidden preserveAspectRatio={slice ? "xMidYMid slice" : undefined}>
       <g stroke="#ffffff" strokeOpacity="0.14">
         {Array.from({ length: 13 }, (_, i) => (
           <line key={`v${i}`} x1={i * 32} y1="0" x2={i * 32} y2="260" />
