@@ -9,9 +9,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-navy-900 text-white shadow-[0_1px_0_rgb(255_255_255/0.12)_inset,0_10px_24px_-12px_rgb(16_27_53/0.6)] hover:bg-cobalt hover:shadow-glow active:scale-[0.98]",
+          "bg-navy-900 text-white shadow-[0_1px_0_rgb(255_255_255/0.12)_inset,0_10px_24px_-12px_rgb(16_27_53/0.6)] hover:bg-cobalt active:scale-[0.98]",
         brand:
-          "bg-royal text-white shadow-[0_1px_0_rgb(255_255_255/0.2)_inset] hover:bg-cobalt hover:shadow-glow active:scale-[0.98]",
+          "bg-royal text-white shadow-[0_1px_0_rgb(255_255_255/0.2)_inset] hover:bg-cobalt active:scale-[0.98]",
         secondary:
           "border border-line-strong bg-white text-navy-900 hover:border-navy-900 active:scale-[0.98]",
         ghost: "text-navy-900 hover:bg-cloud",

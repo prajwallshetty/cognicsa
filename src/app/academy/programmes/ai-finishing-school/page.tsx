@@ -104,7 +104,7 @@ export default function FinishingSchoolPage() {
         <div aria-hidden className="bg-grid-dark mask-radial absolute inset-0" />
         <div className="container-x relative">
           <SectionHeading tone="dark" eyebrow="Curriculum" title="Five phases. One complete journey." />
-          <ol className="relative mt-16 space-y-4 before:absolute before:top-2 before:bottom-2 before:left-[1.375rem] before:w-px before:bg-gradient-to-b before:from-sky/60 before:to-royal/0 lg:before:hidden">
+          <ol className="relative mt-16 space-y-4 before:absolute before:top-2 before:bottom-2 before:left-[1.375rem] before:w-px before:bg-white/20 lg:before:hidden">
             {finishingSchool.phases.map((p, i) => (
               <Reveal as="li" key={p.phase} delay={i * 0.06} className="relative grid gap-6 rounded-[var(--radius-lg)] border border-white/10 bg-white/[0.03] p-6 pl-16 sm:p-8 sm:pl-20 lg:grid-cols-12 lg:pl-8">
                 <span className="absolute top-6 left-0 flex size-11 items-center justify-center rounded-full border border-sky/40 bg-navy-900 font-mono text-sm text-sky sm:top-8 lg:static lg:col-span-1">

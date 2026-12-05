@@ -19,13 +19,6 @@ export function PageHero({ crumbs, eyebrow, title, intro, actions, visual, tone 
   return (
     <section className={cn("relative -mt-[4rem] overflow-hidden pt-[4rem]", dark ? "bg-navy-950 text-white" : "bg-mist")}>
       <div aria-hidden className={cn("absolute inset-0 mask-radial", dark ? "bg-grid-dark" : "bg-grid")} />
-      <div
-        aria-hidden
-        className={cn(
-          "absolute -top-32 right-[-10%] h-[36rem] w-[36rem] rounded-full blur-[120px]",
-          dark ? "bg-royal/30" : "bg-electric/15",
-        )}
-      />
       <div className="container-x relative grid items-center gap-12 pt-14 pb-20 lg:grid-cols-12 lg:gap-10 lg:pt-20 lg:pb-28">
         <div className={cn(visual ? "lg:col-span-7" : "lg:col-span-10")}>
           <div className="animate-fade-up">
@@ -37,6 +30,7 @@ export function PageHero({ crumbs, eyebrow, title, intro, actions, visual, tone 
           <CssWordReveal
             text={title}
             highlight={highlight}
+            highlightClassName={dark ? "text-sky" : undefined}
             delay={0.1}
             className={cn(
               "mt-5 font-display text-[2.5rem] leading-[1.04] font-semibold tracking-[-0.035em] sm:text-6xl lg:text-[4.25rem]",

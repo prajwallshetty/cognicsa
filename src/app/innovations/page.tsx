@@ -47,7 +47,7 @@ export default function InnovationsPage() {
           </>
         }
         visual={
-          <div className="overflow-hidden rounded-[var(--radius-xl)] bg-[linear-gradient(150deg,#315bdb,#0b2fb0_55%,#101b35)] shadow-lift">
+          <div className="overflow-hidden rounded-[var(--radius-xl)] bg-cobalt shadow-lift">
             <InnovationsArt className="w-full" />
           </div>
         }

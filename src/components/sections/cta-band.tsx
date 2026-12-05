@@ -21,8 +21,6 @@ export function CtaBand({
     <section className="container-x py-20 lg:py-28">
       <div className="relative isolate overflow-hidden rounded-[var(--radius-xl)] bg-navy-900 px-6 py-16 text-center sm:px-12 lg:py-24">
         <div aria-hidden className="bg-grid-dark mask-radial absolute inset-0 -z-10" />
-        <div aria-hidden className="absolute -bottom-40 left-1/2 -z-10 h-80 w-[48rem] -translate-x-1/2 rounded-full bg-royal/40 blur-[100px]" />
-        <div aria-hidden className="absolute -top-24 -right-24 -z-10 h-64 w-64 rounded-full bg-sky/25 blur-[90px]" />
         <TextReveal
           text={title}
           className="mx-auto max-w-3xl font-display text-[2.125rem] leading-[1.08] font-semibold tracking-[-0.03em] text-white sm:text-5xl lg:text-6xl"

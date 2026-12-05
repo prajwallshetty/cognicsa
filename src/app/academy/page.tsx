@@ -56,7 +56,7 @@ export default function AcademyPage() {
           </>
         }
         visual={
-          <div className="rounded-[var(--radius-xl)] bg-[linear-gradient(160deg,#eaf0ff,#e6f4ff_60%,#ffffff)] p-2 shadow-lift ring-1 ring-line">
+          <div className="rounded-[var(--radius-xl)] bg-mist p-2 shadow-lift ring-1 ring-line">
             <AcademyArt className="w-full" />
           </div>
         }
@@ -137,7 +137,7 @@ export default function AcademyPage() {
                 <li key={p} className="flex items-center gap-4 rounded-[var(--radius-md)] bg-white p-4 shadow-soft">
                   <span className="flex size-10 items-center justify-center rounded-full bg-navy-900 font-mono text-xs text-sky">{String(i + 1).padStart(2, "0")}</span>
                   <span className="font-display font-semibold text-navy-900">{p}</span>
-                  <span aria-hidden className="ml-auto h-1.5 rounded-full bg-gradient-to-r from-cobalt to-sky" style={{ width: `${(i + 1) * 12}%` }} />
+                  <span aria-hidden className="ml-auto h-1.5 rounded-full bg-cobalt" style={{ width: `${(i + 1) * 12}%` }} />
                 </li>
               ))}
             </ol>

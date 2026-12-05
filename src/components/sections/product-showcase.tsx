@@ -83,7 +83,7 @@ export function ProductShowcase({ compact = false }: { compact?: boolean }) {
                   <p className="mt-1 text-sm text-muted">{s.note}</p>
                   <span
                     aria-hidden
-                    className="absolute top-6 right-6 h-1.5 w-10 rounded-full bg-gradient-to-r from-cobalt to-sky"
+                    className="absolute top-6 right-6 h-1.5 w-10 rounded-full bg-cobalt"
                     style={{ opacity: 0.25 + i * 0.25 }}
                   />
                 </li>

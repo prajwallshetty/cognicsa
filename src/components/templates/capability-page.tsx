@@ -21,7 +21,7 @@ function CapabilityEmblem({ c }: { c: Capability }) {
         <div className="relative">
           <div aria-hidden className="absolute -inset-10 rounded-full border border-dashed border-royal/25" />
           <div aria-hidden className="absolute -inset-20 rounded-full border border-line" />
-          <span className="relative flex size-28 items-center justify-center rounded-[var(--radius-xl)] bg-[linear-gradient(145deg,#315bdb,#0b2fb0)] text-white shadow-glow">
+          <span className="relative flex size-28 items-center justify-center rounded-[var(--radius-xl)] bg-cobalt text-white">
             <c.icon className="size-12" strokeWidth={1.4} aria-hidden />
           </span>
         </div>

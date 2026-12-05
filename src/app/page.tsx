@@ -88,7 +88,6 @@ export default function HomePage() {
       {/* =============================================================== HERO */}
       <section className="relative overflow-hidden bg-white">
         <div aria-hidden className="bg-grid absolute inset-y-0 right-0 w-[60%] [mask-image:linear-gradient(to_left,black,transparent)]" />
-        <div aria-hidden className="absolute top-[-10rem] right-[-8rem] h-[36rem] w-[36rem] rounded-full bg-electric/10 blur-[120px]" />
 
         <div className="container-x relative grid items-center gap-12 pt-10 pb-14 lg:grid-cols-12 lg:gap-12 lg:pt-14 lg:pb-16 xl:gap-16">
           <div className="lg:col-span-5">
@@ -208,7 +207,6 @@ export default function HomePage() {
       {/* ================================================= TECHNOLOGIES (dark) */}
       <section className="relative overflow-hidden bg-navy-900 py-24 text-white lg:py-32">
         <div aria-hidden className="bg-grid-dark absolute inset-0 [mask-image:radial-gradient(ellipse_at_70%_50%,black,transparent_70%)]" />
-        <div aria-hidden className="absolute top-1/2 right-[-10%] h-[36rem] w-[36rem] -translate-y-1/2 rounded-full bg-royal/25 blur-[130px]" />
         <div className="container-x relative">
           <div className="grid items-end gap-8 lg:grid-cols-12">
             <SectionHeading tone="dark" eyebrow="Cognicsa Technologies" title="Engineering depth across the full technology stack." className="lg:col-span-7" />
@@ -306,7 +304,7 @@ export default function HomePage() {
                     <span className="text-[0.8125rem] font-medium text-navy-900">{p.name}</span>
                     <span className="grid h-8 grid-cols-6 rounded-[8px] bg-white ring-1 ring-line">
                       <span
-                        className="m-1 rounded-[5px] bg-gradient-to-r from-cobalt to-electric transition-opacity duration-500"
+                        className="m-1 rounded-[5px] bg-cobalt transition-opacity duration-500"
                         style={{ gridColumn: `${p.start} / span ${p.span}`, opacity: 0.55 + i * 0.1 }}
                       />
                     </span>
@@ -341,7 +339,7 @@ export default function HomePage() {
 
           <div className="mt-14 grid gap-5 lg:grid-cols-12">
             <Reveal className="lg:col-span-7">
-              <div className="relative flex h-full min-h-[28rem] flex-col overflow-hidden rounded-[var(--radius-xl)] bg-[linear-gradient(155deg,#2a55e0_0%,#0b2fb0_50%,#101b35_100%)] text-white">
+              <div className="relative flex h-full min-h-[28rem] flex-col overflow-hidden rounded-[var(--radius-xl)] bg-cobalt text-white">
                 <InnovationsArt slice className="absolute inset-x-0 top-0 h-[70%] w-full" />
                 <div className="relative mt-auto bg-gradient-to-t from-navy-950/85 via-navy-950/50 to-transparent p-7 pt-24 sm:p-9 sm:pt-28">
                   <p className="font-mono text-[0.6875rem] tracking-[0.14em] text-sky uppercase">Product pipeline</p>
@@ -426,7 +424,6 @@ export default function HomePage() {
         <Reveal>
           <div className="relative isolate grid gap-10 overflow-hidden rounded-[var(--radius-xl)] bg-navy-900 px-7 py-14 sm:px-12 lg:grid-cols-12 lg:items-end lg:px-16 lg:py-20">
             <div aria-hidden className="bg-grid-dark absolute inset-0 -z-10 [mask-image:linear-gradient(to_right,black,transparent)]" />
-            <div aria-hidden className="absolute -right-24 -bottom-32 -z-10 h-[28rem] w-[28rem] rounded-full bg-royal/40 blur-[110px]" />
             <svg aria-hidden viewBox="0 0 400 200" className="absolute top-0 right-0 -z-10 hidden w-[34rem] opacity-40 lg:block">
               <path d="M0 160 H120 V80 H260 V20 H400" fill="none" stroke="#3d75f5" strokeWidth="1.5" />
               <path d="M60 200 V120 H200 V60 H400" fill="none" stroke="#0a9dfc" strokeWidth="1.5" strokeDasharray="3 6" className="animate-dash" />

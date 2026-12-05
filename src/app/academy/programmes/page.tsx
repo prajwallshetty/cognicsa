@@ -50,7 +50,6 @@ export default function ProgrammesPage() {
             className="group relative grid items-center gap-8 overflow-hidden rounded-[var(--radius-xl)] bg-navy-900 p-8 text-white sm:p-12 lg:grid-cols-[1.3fr_1fr]"
           >
             <div aria-hidden className="bg-grid-dark mask-radial absolute inset-0" />
-            <div aria-hidden className="absolute -right-20 -bottom-32 h-80 w-80 rounded-full bg-royal/40 blur-[90px]" />
             <div className="relative">
               <span className="rounded-full bg-sky/15 px-3 py-1 font-mono text-[0.6875rem] tracking-[0.12em] text-sky uppercase">Flagship · {finishingSchool.duration}</span>
               <h2 className="mt-6 font-display text-3xl font-semibold text-white sm:text-4xl">AI Finishing School</h2>

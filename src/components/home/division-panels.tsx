@@ -29,7 +29,7 @@ const panels = [
     href: "/academy",
     Art: AcademyArt,
     theme: "light" as const,
-    bg: "bg-[linear-gradient(165deg,#eef3ff_0%,#e6f4ff_55%,#f4f6fa_100%)]",
+    bg: "bg-mist",
   },
   {
     index: "03",
@@ -41,7 +41,7 @@ const panels = [
     href: "/innovations",
     Art: InnovationsArt,
     theme: "dark" as const,
-    bg: "bg-[linear-gradient(155deg,#2a55e0_0%,#0b2fb0_50%,#101b35_100%)]",
+    bg: "bg-cobalt",
   },
 ];
 

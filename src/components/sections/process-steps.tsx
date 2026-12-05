@@ -6,7 +6,7 @@ type Step = { step: string; title: string; description: string };
 export function ProcessSteps({ steps }: { steps: Step[] }) {
   return (
     <div className="relative">
-      <div aria-hidden className="absolute top-[1.375rem] right-0 left-0 hidden h-px bg-gradient-to-r from-sky/0 via-sky/50 to-sky/0 lg:block" />
+      <div aria-hidden className="absolute top-[1.375rem] right-0 left-0 hidden h-px bg-line-strong lg:block" />
       <ol className="relative grid gap-0 md:grid-cols-2 lg:grid-cols-4">
       {steps.map((s, i) => (
         <Reveal as="li" key={s.step} delay={i * 0.12} className="relative border-l border-white/10 pb-10 pl-6 md:pr-6 lg:border-l-0 lg:pb-0 lg:pl-0">

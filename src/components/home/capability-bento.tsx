@@ -30,7 +30,7 @@ function AiVignette() {
           {bars.map((b, i) => (
             <span
               key={i}
-              className="flex-1 origin-bottom rounded-t-[3px] bg-gradient-to-t from-royal to-electric transition-transform duration-700 group-hover:scale-y-105"
+              className="flex-1 origin-bottom rounded-t-[3px] bg-cobalt transition-transform duration-700 group-hover:scale-y-105"
               style={{ height: `${b}%`, opacity: 0.45 + i * 0.1 }}
             />
           ))}
