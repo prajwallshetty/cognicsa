@@ -16,7 +16,12 @@ export const credentialLabels: Record<CredentialProvider, string> = {
 };
 
 /** Decrypted secret, server-side only. Never pass this to a client component. */
+/** Keys that may also be supplied through the environment instead of the admin panel (the environment wins). */
+const envKeys: Partial<Record<CredentialProvider, string>> = { groq: "GROQ_API_KEY", gemini: "GEMINI_API_KEY" };
+
 export async function getSecret(provider: CredentialProvider): Promise<string | null> {
+  const fromEnv = envKeys[provider] && process.env[envKeys[provider]!]?.trim();
+  if (fromEnv) return fromEnv;
   const row = await db().credential.findUnique({ where: { provider } });
   if (!row) return null;
   try {
