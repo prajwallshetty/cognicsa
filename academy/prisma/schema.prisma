@@ -59,6 +59,17 @@ model Session {
   @@index([userId])
 }
 
+/// Every sign-in attempt, used for durable rate limiting and for the admin login history. Holds no passwords.
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  email     String
+  ip        String
+  success   Boolean
+  createdAt DateTime @default(now())
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+}
+
 model AuditLog {
   id        String   @id @default(cuid())
   userId    String?
