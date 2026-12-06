@@ -5,7 +5,7 @@ set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE/../.."
 . "$HERE/env.sh"
 [ "${1:-}" = admin ] && unset GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET
-pkill -f "next start" || true; pkill -f "node tests/e2e/mock.js" || true; sleep 1
+pkill -f "next start" || true; pkill -f next-server || true; pkill -f "node tests/e2e/mock.js" || true; sleep 1
 (nohup node "$HERE/mock.js" > /tmp/mock.log 2>&1 &)
 psql -h localhost -p 5433 -U postgres -d cognicsa_e2e -q -c 'TRUNCATE "User","Session","AuditLog","Credential","Setting","AiUsage","Article","Keyword","ContentPlan","PageOverride","SeoProposal","LinkSuggestion","AuditRun","GscDaily","GscRow","Ga4Daily","Integration","Automation","Job","Notification","Report","SeoAction","SeoPlan","Experiment","OverrideRevision","Competitor","CompetitorPage","ArticleReview","Lead","Ga4Page","Ga4Dim","GscDim","LoginAttempt" CASCADE'
 npx prisma migrate deploy >/dev/null
