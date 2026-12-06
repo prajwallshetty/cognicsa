@@ -42,7 +42,7 @@ export function OutcomeBox({ o }: { o: Eff }) {
 }
 
 export async function RefreshDiff({ path, revised }: { path: string | null; revised: { title: string; intro: string; sections: never; changes?: string[] } }) {
-  const slug = path?.startsWith("/blog/") ? path.slice(7) : null;
+  const slug = path?.startsWith("/blog/") ? path.slice(6) : null;
   const post = slug ? (await allPosts()).find((p) => p.slug === slug) : null;
   if (!post) return null;
   const a = `# ${post.title}\n${post.intro}\n\n${sectionsToText(post.sections)}`, b = `# ${revised.title}\n${revised.intro}\n\n${sectionsToText(revised.sections)}`;

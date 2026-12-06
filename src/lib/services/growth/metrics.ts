@@ -135,7 +135,7 @@ export async function measureEffect(args: { metric: Metric; scope: Scope; start:
     for (const o of others) confounders.push(`Another action ran on this page: ${o.title}`);
     const exps = await db().experiment.findMany({ where: { path: scope.path, startedAt: { gte: overlapFrom, lt: overlapTo }, ...(args.ignoreExperimentId ? { id: { not: args.ignoreExperimentId } } : {}), ...(args.ignoreActionId ? { OR: [{ actionId: null }, { actionId: { not: args.ignoreActionId } }] } : {}) }, select: { name: true } });
     for (const e of exps) confounders.push(`Another experiment ran on this page: ${e.name}`);
-    const art = scope.path.startsWith("/blog/") ? await db().article.findFirst({ where: { slug: scope.path.slice(7), publishedAt: { gte: overlapFrom, lt: overlapTo } } }) : null;
+    const art = scope.path.startsWith("/blog/") ? await db().article.findFirst({ where: { slug: scope.path.slice(6), publishedAt: { gte: overlapFrom, lt: overlapTo } } }) : null;
     if (art) confounders.push("The article was first published inside this window.");
   }
   if (confounders.length) notes.push("Other changes overlap this window, so the result cannot be attributed to a single change.");

@@ -121,7 +121,7 @@ Return JSON {"topic":"working title","angle":"what makes it useful","category":"
     const plan = await db().contentPlan.create({ data: { topic: r.topic.slice(0, 200), angle: r.angle, category: r.category, courseSlug: r.courseSlug, keywordId: kw.id } });
     p.planId = plan.id; p.topic = r.topic;
   } else if (REFRESH_KINDS.has(a.kind) && isArticlePath(a.path)) {
-    const slug = a.path!.slice(7);
+    const slug = a.path!.slice(6);
     const queries = ((a.evidence as { queries?: ({ query: string } | string)[]; query?: string }).queries ?? []).map((q) => (typeof q === "string" ? q : q.query)).concat(a.evidence && (a.evidence as { query?: string }).query ? [(a.evidence as { query: string }).query] : []);
     const r = await proposeRefresh(slug, [...new Set(queries)].slice(0, 8));
     p.revised = r.revised; p.revisedValidation = r.validation;
@@ -197,7 +197,7 @@ export async function executeAction(id: string, by: Actor): Promise<string> {
       const art = await generateArticle(String(p.planId));
       p.articleId = art.id; info = `Draft “${art.title}” created and queued for review (not published).`;
     } else if (p.revised) {
-      const slug = a.path!.slice(7);
+      const slug = a.path!.slice(6);
       const r = await applyRefresh(slug, p.revised as Revised, by.email);
       p.refreshed = r; info = `Article updated (revision v${r.after}). Roll back to v${r.before} at any time.`;
     } else if (MANUAL_KINDS.has(a.kind)) {
