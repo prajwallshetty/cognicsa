@@ -3,7 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  experimental: { serverActions: { allowedOrigins: ["cognicsa.com", "www.cognicsa.com"] } },
+  experimental: {
+    serverActions: { allowedOrigins: ["cognicsa.com", "www.cognicsa.com"] },
+    // The website and the admin panel have separate root layouts; app/global-not-found.tsx renders unmatched URLs.
+    globalNotFound: true,
+  },
   // Prisma talks to Postgres through node-postgres; keep it out of the server bundle.
   serverExternalPackages: ["pg"],
   turbopack: {

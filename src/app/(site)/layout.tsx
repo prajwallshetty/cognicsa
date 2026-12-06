@@ -9,7 +9,6 @@ import { MotionProvider } from "@/components/motion/motion-provider";
 import { IntroScreen } from "@/components/layout/intro-screen";
 import { Analytics } from "@/components/analytics/analytics";
 import { WhatsAppFloatingButton } from "@/components/whatsapp/whatsapp-floating-button";
-import { PublicOnly } from "@/components/layout/public-only";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
@@ -86,21 +85,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </noscript>
         <JsonLd data={organizationLd} />
         <JsonLd data={websiteLd} />
-        <PublicOnly>
-          <IntroScreen />
-        </PublicOnly>
+        <IntroScreen />
         <MotionProvider>
-          <PublicOnly>
-            <SiteHeader logo={<Logo priority />} />
-          </PublicOnly>
+          <SiteHeader logo={<Logo priority />} />
           <main id="main" className="flex-1">
             {children}
           </main>
-          <PublicOnly>
-            <SiteFooter />
-            <WhatsAppFloatingButton />
-            <Analytics />
-          </PublicOnly>
+          <SiteFooter />
+          <WhatsAppFloatingButton />
+          <Analytics />
         </MotionProvider>
       </body>
     </html>
