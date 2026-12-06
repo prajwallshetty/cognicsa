@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 export type Crumb = { name: string; path: string };
 
 export function Breadcrumbs({ items, tone = "light" }: { items: Crumb[]; tone?: "light" | "dark" }) {
-  const all = [{ name: "Home", path: "/company" }, ...items];
+  const all = [{ name: "Home", path: "/" }, ...items];
   return (
     <>
       <JsonLd data={breadcrumbLd(all)} />

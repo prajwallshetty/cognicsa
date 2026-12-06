@@ -45,7 +45,7 @@ export type NavChild = { label: string; href: string; description?: string };
 export type NavItem = { label: string; href: string; intro?: string; children?: NavChild[] };
 
 export const mainNav: NavItem[] = [
-  { label: "Home", href: "/company" },
+  { label: "Home", href: "/" },
   {
     label: "Technologies",
     href: "/technologies",
@@ -71,8 +71,8 @@ export const mainNav: NavItem[] = [
     ],
   },
   { label: "Innovations", href: "/innovations" },
-  { label: "About Us", href: "/company/about" },
-  { label: "Contact", href: "/company/contact" },
+  { label: "About Us", href: "/about" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export type DivisionKey = "technologies" | "academy" | "innovations";

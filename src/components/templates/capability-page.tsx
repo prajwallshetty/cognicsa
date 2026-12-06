@@ -64,7 +64,7 @@ export function CapabilityPage({ c }: { c: Capability }) {
         actions={
           <>
             <Button asChild size="lg">
-              <Link href="/company/contact?type=technologies">
+              <Link href="/contact?type=technologies">
                 Discuss Your Project <ArrowRight />
               </Link>
             </Button>
@@ -173,7 +173,7 @@ export function CapabilityPage({ c }: { c: Capability }) {
       <CtaBand
         title="Discuss your project with our engineers."
         text="Share the challenge, the constraints and the outcome you need. We'll respond with clear next steps."
-        primary={{ label: "Request a Consultation", href: "/company/contact?type=technologies" }}
+        primary={{ label: "Request a Consultation", href: "/contact?type=technologies" }}
         whatsapp={{ context: "technologies", label: "Discuss Your Project" }}
         secondary={{ label: "Explore Our Capabilities", href: "/technologies" }}
       />

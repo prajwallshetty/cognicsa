@@ -123,7 +123,7 @@ export function MobileNav() {
 
           <div className="space-y-3 border-t border-line p-5">
             <Button asChild className="w-full" size="lg">
-              <Link href="/company/contact">
+              <Link href="/contact">
                 Let&apos;s Talk <ArrowRight />
               </Link>
             </Button>

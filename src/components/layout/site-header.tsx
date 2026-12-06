@@ -28,7 +28,7 @@ export function SiteHeader({ logo }: { logo: React.ReactNode }) {
     setOpen(null);
   }
 
-  const isActive = (href: string) => (href === "/company" ? pathname === "/company" : pathname.startsWith(href));
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
     <header
@@ -137,7 +137,7 @@ export function SiteHeader({ logo }: { logo: React.ReactNode }) {
 
         <div className="flex items-center gap-2">
           <Button asChild size="sm" className="hidden h-10 px-5 sm:inline-flex">
-            <Link href="/company/contact">
+            <Link href="/contact">
               Let&apos;s Talk
               <ArrowRight className="transition-transform group-hover/btn:translate-x-0.5" />
             </Link>

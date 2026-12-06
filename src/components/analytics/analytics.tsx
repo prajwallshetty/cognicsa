@@ -83,7 +83,7 @@ function ConsentBanner() {
     >
       <p className="text-sm leading-relaxed text-ink">
         We use analytics cookies to understand which pages help visitors and to measure our campaigns. They are only set if you accept.{" "}
-        <Link href="/company/privacy" className="text-royal underline underline-offset-2">
+        <Link href="/privacy" className="text-royal underline underline-offset-2">
           Privacy Policy
         </Link>
       </p>

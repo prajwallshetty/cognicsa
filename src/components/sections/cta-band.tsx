@@ -18,7 +18,7 @@ type Props = {
 export function CtaBand({
   title = "Have a Challenge Worth Solving?",
   text = "Let's explore how technology, engineering and intelligent systems can help move your ideas forward.",
-  primary = { label: "Start a Conversation", href: "/company/contact" },
+  primary = { label: "Start a Conversation", href: "/contact" },
   secondary,
   whatsapp,
 }: Props) {

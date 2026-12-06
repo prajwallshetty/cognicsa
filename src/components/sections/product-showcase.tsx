@@ -97,7 +97,7 @@ export function ProductShowcase({ compact = false }: { compact?: boolean }) {
               <p className="mt-4 leading-relaxed text-muted">
                 Have a problem that could become a product, or want to co-develop with us? Early partners help shape what we build.
               </p>
-              <Link href="/company/contact?type=partnership" className="group mt-7 inline-flex items-center gap-2 font-semibold text-royal hover:text-cobalt">
+              <Link href="/contact?type=partnership" className="group mt-7 inline-flex items-center gap-2 font-semibold text-royal hover:text-cobalt">
                 Partner With Us
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
               </Link>
