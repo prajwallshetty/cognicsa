@@ -61,7 +61,7 @@ After launch: review Search Console queries after 4–8 weeks, then refine title
 ## F. SEO Engine (admin)
 - [ ] PostgreSQL provisioned; `DATABASE_URL`, `CREDENTIALS_ENCRYPTION_KEY` (backed up securely), `ADMIN_SETUP_TOKEN`, `CRON_SECRET` set; `npm run db:migrate` run
 - [ ] First Super Admin created at `/academy/admin/setup`; `ADMIN_SETUP_TOKEN` then removed; strong unique passwords for every user
-- [ ] Groq API key added (AI control centre → Groq) and *Test connection* passes; models chosen for research/writing/audit; monthly limit and model prices entered
+- [ ] Groq API key added (Settings → Integrations → Groq) and *Test connection* passes; models chosen for research/writing/audit; monthly limit and model prices entered
 - [ ] Optional: DataForSEO (keyword volume/difficulty) and Tavily (sources for articles) connected
 - [ ] Google OAuth client created; redirect URI `https://cognicsa.com/academy/api/google/callback`; account connected; Search Console and GA4 properties selected; first syncs succeed
 - [ ] Cron calling `/academy/api/cron/tick` every 5–15 minutes returns 200
@@ -91,3 +91,10 @@ After launch: review Search Console queries after 4–8 weeks, then refine title
 - [ ] Only SEO Managers/Super Admins have `analytics.manage` (exports, sync, status changes); login history is Super Admin only
 - [ ] Campaign links use `utm_source`, `utm_medium`, `utm_campaign`
 - [ ] `CREDENTIALS_ENCRYPTION_KEY` is set and stays stable: it also keys the repeat-enquiry hash (changing it makes older submissions look unique)
+
+## I. Admin access and configuration
+- [ ] `https://<host>/academy/admin` (or `/admin` if `NEXT_PUBLIC_BASE_PATH=""`) shows the sign-in page; unauthenticated `/admin/dashboard`, `/admin/seo`, `/admin/analytics`, `/admin/settings/*` all redirect to it
+- [ ] If the site is served from a subdomain root (e.g. academy.cognicsa.com), `NEXT_PUBLIC_BASE_PATH` is set to an empty value **at build time** and `NEXT_PUBLIC_SITE_URL` is that origin; otherwise the app lives under `/academy`
+- [ ] `/admin/settings/environment` shows no *Required and missing* variables and *Run validation* passes
+- [ ] Dashboard shows PostgreSQL and Prisma connected and no pending migrations
+- [ ] Google OAuth client saved (or env vars set), redirect URI from the Integrations page registered in Google Cloud

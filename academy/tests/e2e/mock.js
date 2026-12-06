@@ -65,6 +65,8 @@ http.createServer((req, res) => {
     const p = url.pathname;
     if (p === "/hook" && req.method === "POST") { global.__hooks = (global.__hooks || []).concat([body]); return send(res, 200, { ok: true }); }
     if (p === "/__hooks") return send(res, 200, global.__hooks || []);
+    if (p === "/anthropic/v1/models") return req.headers["x-api-key"] === "sk-ant-valid-key-1234" ? send(res, 200, { data: [{ id: "claude-test-1" }] }) : send(res, 401, { error: { message: "invalid x-api-key" } });
+    if (p === "/gemini/v1beta/models") return req.headers["x-goog-api-key"] === "gem-valid-key-1234" ? send(res, 200, { models: [{ name: "models/gemini-test-1" }] }) : send(res, 400, { error: { message: "API key not valid" } });
     if (p === "/__set") { for (const [k, v] of url.searchParams) global[k] = v === "1"; return send(res, 200, { ok: true }); }
     if (p === "/__calls") return send(res, 200, calls);
     if (p === "/v1/models") return send(res, req.headers.authorization === "Bearer sk-test-valid-key-1234" ? 200 : 401, req.headers.authorization === "Bearer sk-test-valid-key-1234" ? { data: [{ id: "gpt-test-mini" }, { id: "gpt-test-large" }] } : { error: { message: "Incorrect API key provided" } });

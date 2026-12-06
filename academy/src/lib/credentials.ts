@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { decrypt, encrypt } from "@/lib/crypto";
 
-export type CredentialProvider = "groq" | "openai" | "anthropic" | "gemini" | "google" | "dataforseo" | "tavily";
+export type CredentialProvider = "groq" | "openai" | "anthropic" | "gemini" | "google" | "google_client" | "dataforseo" | "tavily";
 
 export const credentialLabels: Record<CredentialProvider, string> = {
   groq: "Groq",
@@ -10,6 +10,7 @@ export const credentialLabels: Record<CredentialProvider, string> = {
   anthropic: "Claude (Anthropic)",
   gemini: "Gemini (Google AI)",
   google: "Google (Search Console + GA4)",
+  google_client: "Google OAuth client (ID + secret)",
   dataforseo: "DataForSEO (keyword volume & difficulty)",
   tavily: "Tavily (web research)",
 };
@@ -27,7 +28,7 @@ export async function getSecret(provider: CredentialProvider): Promise<string | 
 
 export async function setSecret(provider: CredentialProvider, secret: string, meta?: object) {
   const existing = await db().credential.findUnique({ where: { provider } });
-  const merged = { ...((existing?.meta as object) ?? {}), ...(meta ?? {}), last4: secret.slice(-4) };
+  const merged = { ...((existing?.meta as object) ?? {}), ...(meta ?? {}), last4: secret.slice(-4), savedAt: new Date().toISOString() };
   await db().credential.upsert({
     where: { provider },
     create: { provider, ciphertext: encrypt(secret), meta: merged },

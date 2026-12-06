@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { Activity, BarChart3, LineChart, Bot, FileText, Gauge, KeyRound, Link2, LogOut, PlugZap, ScanSearch, Search, Timer, TrendingUp, Users, Wand2 } from "lucide-react";
+import { Activity, BarChart3, LayoutDashboard, LineChart, Settings, SlidersHorizontal, Bot, FileText, Gauge, KeyRound, Link2, LogOut, PlugZap, ScanSearch, Search, Timer, TrendingUp, Users, Wand2 } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { can, roleLabels, type Capability, type Role } from "@/lib/auth/permissions";
 import { logout } from "./actions";
 import { MobileMenu } from "./mobile-menu";
 
 const nav: { href: string; label: string; icon: typeof Gauge; cap: Capability }[] = [
-  { href: "/admin/seo", label: "Overview", icon: Gauge, cap: "seo.view" },
+  { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard, cap: "seo.view" },
+  { href: "/admin/seo", label: "SEO Engine", icon: Gauge, cap: "seo.view" },
   { href: "/admin/analytics", label: "Analytics", icon: LineChart, cap: "analytics.view" },
   { href: "/admin/seo/growth", label: "Growth engine", icon: TrendingUp, cap: "growth.view" },
   { href: "/admin/seo/keywords", label: "Keywords", icon: Search, cap: "seo.keywords" },
@@ -15,8 +16,9 @@ const nav: { href: string; label: string; icon: typeof Gauge; cap: Capability }[
   { href: "/admin/seo/optimizer", label: "Page optimizer", icon: Wand2, cap: "seo.optimizer" },
   { href: "/admin/seo/links", label: "Internal links", icon: Link2, cap: "seo.links" },
   { href: "/admin/seo/reports", label: "Reports", icon: BarChart3, cap: "seo.reports" },
-  { href: "/admin/seo/ai", label: "AI control centre", icon: Bot, cap: "settings.credentials" },
-  { href: "/admin/seo/integrations", label: "Integrations", icon: PlugZap, cap: "seo.view" },
+  { href: "/admin/settings/integrations", label: "Integrations", icon: PlugZap, cap: "seo.view" },
+  { href: "/admin/settings/environment", label: "Environment", icon: SlidersHorizontal, cap: "settings.credentials" },
+  { href: "/admin/settings", label: "Settings", icon: Settings, cap: "seo.view" },
   { href: "/admin/seo/automation", label: "Automation", icon: Timer, cap: "seo.view" },
   { href: "/admin/seo/activity", label: "Activity", icon: Activity, cap: "seo.view" },
   { href: "/admin/users", label: "Users", icon: Users, cap: "settings.users" },

@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   basePath: basePath || undefined,
   cacheComponents: true,
   partialPrefetching: true,
-  experimental: { serverActions: { allowedOrigins: ["cognicsa.com", "www.cognicsa.com"] } },
+  experimental: { serverActions: { allowedOrigins: ["cognicsa.com", "www.cognicsa.com", "academy.cognicsa.com"] } },
   serverExternalPackages: ["pg"],
   turbopack: {
     rules: {
@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  // The app is mounted at `basePath`, so a bare /admin (e.g. https://academy.cognicsa.com/admin) would otherwise be a 404.
+  async redirects() {
+    return basePath ? [{ source: "/admin/:path*", destination: `${basePath}/admin/:path*`, basePath: false as const, permanent: false }] : [];
   },
   async headers() {
     return [{ source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "no-store" }] }];

@@ -11,7 +11,14 @@ import { absoluteUrl, basePath, site } from "@/lib/site";
 const TEST_BASE = process.env.GOOGLE_API_BASE_URL?.replace(/\/$/, "");
 const host = (h: string, path: string) => (TEST_BASE ? `${TEST_BASE}/${h}${path}` : `https://${h}${path}`);
 
-export const googleConfigured = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+/** OAuth client: environment variables win; otherwise the client saved (encrypted) in Settings → Integrations. */
+export async function googleClient(): Promise<{ id: string; secret: string; source: "environment" | "settings" } | null> {
+  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) return { id: process.env.GOOGLE_CLIENT_ID, secret: process.env.GOOGLE_CLIENT_SECRET, source: "environment" };
+  const raw = await getSecret("google_client");
+  if (!raw) return null;
+  try { const j = JSON.parse(raw) as { id?: string; secret?: string }; return j.id && j.secret ? { id: j.id, secret: j.secret, source: "settings" } : null; } catch { return null; }
+}
+export const googleConfigured = async () => Boolean(await googleClient());
 export const redirectUri = () => process.env.GOOGLE_REDIRECT_URI ?? absoluteUrl("/api/google/callback");
 
 export const SCOPES = [
@@ -21,9 +28,9 @@ export const SCOPES = [
   "https://www.googleapis.com/auth/analytics.readonly",
 ];
 
-export function authUrl(state: string) {
+export async function authUrl(state: string) {
   const p = new URLSearchParams({
-    client_id: process.env.GOOGLE_CLIENT_ID ?? "",
+    client_id: (await googleClient())?.id ?? "",
     redirect_uri: redirectUri(),
     response_type: "code",
     scope: SCOPES.join(" "),
@@ -35,10 +42,12 @@ export function authUrl(state: string) {
 }
 
 async function tokenRequest(body: Record<string, string>) {
+  const client = await googleClient();
+  if (!client) throw new Error("Google OAuth client is not configured.");
   const res = await fetch(host("oauth2.googleapis.com", "/token"), {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID ?? "", client_secret: process.env.GOOGLE_CLIENT_SECRET ?? "", ...body }),
+    body: new URLSearchParams({ client_id: client.id, client_secret: client.secret, ...body }),
     signal: AbortSignal.timeout(20_000),
   });
   const j = await res.json();

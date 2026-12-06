@@ -63,12 +63,12 @@ Metadata API on every page (unique title ≤ 65 chars and description, canonical
 
 # SEO Engine (admin control centre)
 
-Log in at **`/academy/admin`** → *SEO Engine*. Everything below is real: figures come from your connected accounts, and anything not connected is labelled *unavailable* — nothing is estimated or demo data.
+Log in at **`/academy/admin`** (a bare `/admin` redirects there; the app is mounted at `/academy` unless `NEXT_PUBLIC_BASE_PATH=""`). You land on **`/admin/dashboard`**, with the SEO Engine at `/admin/seo`, analytics at `/admin/analytics`, and settings at `/admin/settings` (Integrations and Environment). Everything below is real: figures come from your connected accounts, and anything not connected is labelled *unavailable* — nothing is estimated or demo data.
 
 | Area | What it does | Needs |
 |---|---|---|
 | **Overview** | Clicks, impressions, CTR, position, organic sessions, key events, top queries/pages, declining pages, audit health, pending approvals, AI spend, integration status | Search Console / GA4 for traffic figures |
-| **AI control centre** | Groq (recommended) / OpenAI / Claude / Gemini keys (encrypted), default provider, model per task (research · writing · audit), max tokens, monthly spend/token limits, usage and cost, connection tests | A provider key. Cost is calculated only for models whose price you enter |
+| **Settings → Integrations** (was “AI control centre”) | Groq (recommended) / OpenAI / Claude / Gemini keys (encrypted), default provider, model per task (research · writing · audit), max tokens, monthly spend/token limits, usage and cost, connection tests | A provider key. Cost is calculated only for models whose price you enter |
 | **Keywords** | Seeds → AI-expanded related terms, intent, clusters, coverage vs. existing pages, cannibalisation, target-page mapping, planned blog topics, Search Console performance per keyword | LLM key. **Volume/difficulty only if DataForSEO is connected** — otherwise “not available” |
 | **Content** | AI pipeline: research → outline → write → titles/meta → FAQs → structured data → internal links → image prompt/alt → quality checks → *review queue*. Edit with revisions, assign editors, approve, publish, unpublish. **Never auto-publishes.** Weekly draft count is configurable (0 pauses) | LLM key. Tavily for sources (without it drafts are flagged *unsourced*) |
 | **Site audit** | Crawler: metadata, duplicate titles/descriptions, H1, broken links, redirect chains, canonicals, indexability, alt text, sitemap, robots, structured data, slow pages, orphan pages. Each issue has URL, severity, explanation, fix; title/description fixes are proposed for approval | Nothing (crawls your site) |
@@ -90,7 +90,7 @@ Log in at **`/academy/admin`** → *SEO Engine*. Everything below is real: figur
    ```
    Keep `CREDENTIALS_ENCRYPTION_KEY` safe and **never change it** once keys are saved.
 2. **Create the Super Admin** — open `/academy/admin`; you are sent to `/admin/setup` (needs `ADMIN_SETUP_TOKEN`). Afterwards remove that variable.
-3. **Connect an LLM** — *AI control centre* → paste a key → *Save & test*; choose models for research/writing/audit; set a monthly limit; enter model prices for cost tracking.
+3. **Connect an LLM** — *Settings → Integrations* → paste a key → *Save & test*; choose models for research/writing/audit; set a monthly limit; enter model prices for cost tracking.
 4. **Connect Google** — Google Cloud Console → create an OAuth client (*Web application*), enable *Search Console API*, *Google Analytics Data API*, *Google Analytics Admin API*; add redirect URI `https://cognicsa.com/academy/api/google/callback`; set `GOOGLE_CLIENT_ID/SECRET`. In *Integrations* click **Connect Google account** (use an account with access to the Search Console property and GA4 property), pick the properties, run the first syncs. Search Console data is filtered to `cognicsa.com/academy/` pages.
 5. **Scheduler** — call the tick endpoint every 5–15 minutes (system cron, GitHub Actions, your host's cron):
    ```bash
@@ -101,7 +101,7 @@ Log in at **`/academy/admin`** → *SEO Engine*. Everything below is real: figur
 
 ## Using Groq
 
-Groq is the primary LLM provider. Create a key at console.groq.com → API Keys, then paste it under **AI control centre → Groq → Save & test**. The test lists your available models; speech and safety models are hidden. If no provider was configured yet, Groq becomes the default and every task (research, writing, audit) uses the first available of `llama-3.3-70b-versatile`, `openai/gpt-oss-120b`, `moonshotai/kimi-k2-instruct`, `openai/gpt-oss-20b`, `llama-3.1-8b-instant`. You can choose a different model per task afterwards. Groq uses the OpenAI-compatible endpoint `https://api.groq.com/openai/v1` (override with `GROQ_BASE_URL`), with JSON mode for structured outputs. To track cost, enter Groq's per-model prices under *Model prices*. Long-article writing benefits from a larger model and a higher *max output tokens* (e.g. 6000+); check your Groq plan's rate limits, because the daily SEO Brain run makes up to *AI calls per daily run* requests.
+Groq is the primary LLM provider. Create a key at console.groq.com → API Keys, then paste it under **Settings → Integrations → Groq → Save & test**. The test lists your available models; speech and safety models are hidden. If no provider was configured yet, Groq becomes the default and every task (research, writing, audit) uses the first available of `llama-3.3-70b-versatile`, `openai/gpt-oss-120b`, `moonshotai/kimi-k2-instruct`, `openai/gpt-oss-20b`, `llama-3.1-8b-instant`. You can choose a different model per task afterwards. Groq uses the OpenAI-compatible endpoint `https://api.groq.com/openai/v1` (override with `GROQ_BASE_URL`), with JSON mode for structured outputs. To track cost, enter Groq's per-model prices under *Model prices*. Long-article writing benefits from a larger model and a higher *max output tokens* (e.g. 6000+); check your Groq plan's rate limits, because the daily SEO Brain run makes up to *AI calls per daily run* requests.
 
 ## How changes reach the public site
 
@@ -189,6 +189,23 @@ All scheduling is server-side via `/academy/api/cron/tick` (no browser timers). 
 - At most one job per type runs at a time. This is enforced by a partial unique index in Postgres.
 - Retries use exponential backoff. After the last attempt the job becomes DEAD and a notification is sent.
 - Execution logs are kept per job.
+
+## Admin routes, configuration and health
+
+| Route | Purpose |
+|---|---|
+| `/admin` | Sign-in (first run: sends you to `/admin/setup`). Signed-in administrators go to the dashboard. `/admin/login` redirects here. |
+| `/admin/dashboard` | Database health, integration status cards, headline figures, recent activity |
+| `/admin/seo`, `/admin/analytics` | SEO Engine and Analytics |
+| `/admin/settings` | Settings hub |
+| `/admin/settings/integrations` | Database test, LLM providers and models, Google OAuth client + properties, keyword/research APIs, other services |
+| `/admin/settings/environment` | Every environment variable the app reads: set/missing, valid/invalid, where, how to fix |
+
+All admin pages and actions check the session server-side; visitors without one are redirected to `/admin`. The public site has only a small “Admin login” link in the footer.
+
+**What can and cannot be changed from the UI.** API keys (OpenAI, Claude, Gemini, Groq, DataForSEO, Tavily) and the Google OAuth client ID/secret are saved encrypted in PostgreSQL (AES-256-GCM, last 4 characters shown, audit-logged, rate-limited tests, revocable). **Environment variables, including `DATABASE_URL`, cannot be changed from the UI**: they are read when the server starts, and the app would need the database to find the database. The Integrations page lets a Super Admin *test* a candidate URL from the server (never stored, logged or shown again), and the Environment page reports each variable. To switch databases set `DATABASE_URL` in your host and restart, then run `npm run db:migrate` (applies only new migrations; the app never runs migrations or resets data itself). There is no hosting-provider API integration.
+
+Status cards are real checks: PostgreSQL (direct `pg` connection) and Prisma (a query) are probed on every load; provider cards show the stored result of the last real connection test, with its time, and **Re-test all connections** runs them again. Variable names such as `AUTH_SECRET`, `ADMIN_ACCESS_CODE_HASH`, `OPENAI_API_KEY`, `GA4_PROPERTY_ID` and `DIRECT_URL` are *not used* by this application (see the Environment page for the equivalents).
 
 ## Analytics dashboard (`/admin/analytics`)
 

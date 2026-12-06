@@ -59,6 +59,7 @@ export function SiteFooter() {
             ))}
             <li><Link href="/privacy" className="hover:text-white">Privacy Policy</Link></li>
             <li><Link href="/terms" className="hover:text-white">Terms</Link></li>
+            <li><Link href="/admin" prefetch={false} rel="nofollow" className="hover:text-white">Admin login</Link></li>
           </ul>
         </div>
       </div>

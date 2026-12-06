@@ -60,7 +60,7 @@ export type AdminUser = NonNullable<Awaited<ReturnType<typeof currentUser>>>;
 /** Gate for pages and server actions. Redirects to login when signed out; throws when the role lacks the capability. */
 export async function requireUser(cap?: Capability): Promise<AdminUser> {
   const u = await currentUser();
-  if (!u) redirect("/admin/login");
+  if (!u) redirect("/admin");
   if (cap && !can(u.role as Role, cap)) throw new Error("You do not have permission to do this.");
   return u;
 }
@@ -68,7 +68,7 @@ export async function requireUser(cap?: Capability): Promise<AdminUser> {
 /** Page-level gate: sends users without the capability back to the overview with a notice instead of an error page. */
 export async function requirePage(cap: Capability): Promise<AdminUser> {
   const u = await requireUser();
-  if (!can(u.role as Role, cap)) redirect(`/admin/seo?denied=1`);
+  if (!can(u.role as Role, cap)) redirect(`/admin/dashboard?denied=1`);
   return u;
 }
 

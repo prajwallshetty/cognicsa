@@ -11,7 +11,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:dev": "prisma migrate dev",
     "test": "node --test --experimental-strip-types tests/unit/*.test.ts",
-    "test:e2e": "bash tests/e2e/run.sh e2e && bash tests/e2e/run.sh growth && bash tests/e2e/run.sh analytics"
+    "test:e2e": "bash tests/e2e/run.sh e2e && bash tests/e2e/run.sh growth && bash tests/e2e/run.sh analytics && bash tests/e2e/run.sh admin"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

@@ -6,12 +6,12 @@ import { absoluteUrl, basePath } from "@/lib/site";
 
 export async function GET(req: NextRequest) {
   const back = (q: string) => {
-    const r = NextResponse.redirect(absoluteUrl(`/admin/seo/integrations?${q}`));
+    const r = NextResponse.redirect(absoluteUrl(`/admin/settings/integrations?${q}`));
     r.cookies.set("academy_google_state", "", { path: basePath || "/", maxAge: 0 });
     return r;
   };
   const u = await currentUser();
-  if (!u || !can(u.role as Role, "settings.credentials")) return NextResponse.redirect(absoluteUrl("/admin/login"));
+  if (!u || !can(u.role as Role, "settings.credentials")) return NextResponse.redirect(absoluteUrl("/admin"));
   const p = req.nextUrl.searchParams;
   if (p.get("error")) return back(`error=${encodeURIComponent(p.get("error")!)}`);
   const expected = req.cookies.get("academy_google_state")?.value;

@@ -7,7 +7,7 @@ import { removeSecret } from "@/lib/credentials";
 import { saveSelection } from "@/lib/google/google";
 import { runNow } from "@/lib/jobs/run-now";
 
-const done = () => revalidatePath("/admin/seo/integrations");
+const done = () => { revalidatePath("/admin/settings/integrations"); revalidatePath("/admin/dashboard"); };
 
 export async function selectProperties(_p: Res, fd: FormData): Promise<Res> {
   return guard("settings.credentials", async (u) => {

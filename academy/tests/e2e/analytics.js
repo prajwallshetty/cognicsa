@@ -15,8 +15,8 @@ const mock = (q) => fetch("http://localhost:3200/__set?" + q);
   // ---- setup
   await go("/admin/setup");
   await page.fill("#name", "Test Owner"); await page.fill("#email", "owner@example.com"); await page.fill("#password", "correct-horse-battery"); await page.fill("#token", "setup-token-1234567890");
-  await submit(page, /Create Super Admin/); await page.waitForURL(/admin\/seo/, { timeout: 15000 }).catch(() => {});
-  const ap = await br.newPage(); await ap.goto(B + "/admin/analytics", { waitUntil: "networkidle" }); ok("anonymous visitors cannot open /admin/analytics", /admin\/(login|setup)/.test(ap.url()) && !/Total visitors/.test(await ap.locator("body").innerText()), ap.url()); await ap.close();
+  await submit(page, /Create Super Admin/); await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {});
+  const ap = await br.newPage(); await ap.goto(B + "/admin/analytics", { waitUntil: "networkidle" }); ok("anonymous visitors cannot open /admin/analytics", /admin\/?(setup)?$/.test(ap.url()) && !/Total visitors/.test(await ap.locator("body").innerText()), ap.url()); await ap.close();
   const anonApi = await fetch(B + "/api/admin/analytics/report?kind=enquiry&format=csv"); ok("report API refuses anonymous requests", anonApi.status === 403, anonApi.status);
 
   // ---- before Google is connected: honest empty state
@@ -28,7 +28,7 @@ const mock = (q) => fetch("http://localhost:3200/__set?" + q);
   ok("live tab shows an error, never fake visitors", await (async () => { await go("/admin/analytics?tab=live"); await page.waitForSelector("[data-live-error]", { timeout: 15000 }).catch(() => {}); return (await page.locator("[data-live-error]").count()) > 0 && (await page.locator("[data-live-active]").count()) === 0; })());
 
   // ---- connect Google, sync through the UI
-  await go("/admin/seo/integrations"); await page.getByRole("link", { name: /Connect Google account/ }).click(); await page.waitForLoadState("networkidle");
+  await go("/admin/settings/integrations"); await page.getByRole("link", { name: /Connect Google account/ }).click(); await page.waitForLoadState("networkidle");
   await page.selectOption("#gsc", "sc-domain:cognicsa.com"); await page.selectOption("#ga4", "properties/123456"); await submit(page, /Save properties/);
   await go("/admin/analytics");
   await submit(page, /Sync now/);
@@ -186,7 +186,7 @@ const mock = (q) => fetch("http://localhost:3200/__set?" + q);
   await mock("GA_BREAKDOWN_FAIL=1"); await go("/admin/analytics"); await submit(page, /Sync now/); ok("breakdown failure does not hide the base sync result", /GA4:/.test(await text())); await mock("GA_BREAKDOWN_FAIL=0");
 
   // ---- login throttling is durable (stored in Postgres, per e-mail)
-  { const lp = await (await br.newContext()).newPage(); await lp.goto(B + "/admin/login", { waitUntil: "networkidle" }); let last = "";
+  { const lp = await (await br.newContext()).newPage(); await lp.goto(B + "/admin", { waitUntil: "networkidle" }); let last = "";
     for (let i = 0; i < 9; i++) { await lp.fill("#email", "nobody@example.com"); await lp.fill("#password", "wrong-password-" + i); await lp.getByRole("button", { name: /Sign in/ }).click(); await lp.waitForTimeout(700); last = await lp.locator("body").innerText(); }
     ok("9 failed sign-ins lock that e-mail (stored in the database)", /Too many attempts/.test(last) && Number(sql(`SELECT count(*) FROM "LoginAttempt" WHERE email='nobody@example.com' AND success=false`)) === 8, sql(`SELECT count(*) FROM "LoginAttempt" WHERE email='nobody@example.com'`));
     await lp.close(); }
@@ -195,7 +195,7 @@ const mock = (q) => fetch("http://localhost:3200/__set?" + q);
   await go("/admin/users");
   await page.fill("#n", "Ed Itor"); await page.fill("#e", "editor@example.com"); await page.selectOption("#r", "EDITOR"); await page.fill("#p", "editor-password-123"); await submit(page, /^Add$/);
   await page.fill("#n", "Con Tent"); await page.fill("#e", "content@example.com"); await page.selectOption("#r", "CONTENT_MANAGER"); await page.fill("#p", "content-password-123"); await submit(page, /^Add$/);
-  const login = async (e, p) => { await submit(page, /Sign out/); await go("/admin/login"); await page.fill("#email", e); await page.fill("#password", p); await submit(page, /Sign in/); await page.waitForLoadState("networkidle"); };
+  const login = async (e, p) => { await submit(page, /Sign out/); await go("/admin"); await page.fill("#email", e); await page.fill("#password", p); await submit(page, /Sign in/); await page.waitForLoadState("networkidle"); };
   await login("editor@example.com", "editor-password-123"); await go("/admin/analytics");
   ok("Editor cannot open analytics", /does not have access/.test(await text()));
   ok("Editor has no Analytics nav entry", (await page.getByRole("link", { name: "Analytics" }).count()) === 0);

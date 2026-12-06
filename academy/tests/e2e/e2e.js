@@ -10,39 +10,39 @@ const ok = (name, cond, extra = "") => { results.push([cond ? "PASS" : "FAIL", n
   const text = async () => (await page.locator("body").innerText());
 
   // Auth gate
-  await go("/admin/seo"); ok("unauthenticated is redirected to login/setup", /\/admin\/(login|setup)/.test(page.url()), page.url());
+  await go("/admin/seo"); ok("unauthenticated is redirected to login/setup", /\/admin\/?(setup)?$/.test(page.url()), page.url());
   // Setup
   await go("/admin/setup");
   await page.fill("#name", "Test Owner"); await page.fill("#email", "owner@example.com"); await page.fill("#password", "correct-horse-battery"); await page.fill("#token", "wrong-token-000000000");
   await submit(page, /Create Super Admin/); ok("setup rejects wrong token", (await text()).includes("Setup token is incorrect"));
   await page.fill("#name", "Test Owner"); await page.fill("#email", "owner@example.com"); await page.fill("#token", "setup-token-1234567890"); await page.fill("#password", "correct-horse-battery"); await submit(page, /Create Super Admin/);
-  await page.waitForURL(/admin\/seo/, { timeout: 15000 }).catch(() => {}); await page.waitForLoadState("networkidle"); ok("setup creates Super Admin and signs in", /admin\/seo/.test(page.url()), page.url());
-  ok("overview shows unconnected labels (no fabricated metrics)", /Search Console not connected/.test(await text()));
+  await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {}); await page.waitForLoadState("networkidle"); ok("setup creates Super Admin and signs in", /admin\/dashboard/.test(page.url()), page.url());
+  await go("/admin/seo"); ok("overview shows unconnected labels (no fabricated metrics)", /Search Console not connected/.test(await text()));
   // Logout / login
-  await submit(page, /Sign out/); ok("sign out", /admin\/login/.test(page.url()));
+  await submit(page, /Sign out/); ok("sign out", /admin$/.test(page.url()));
   await page.fill("#email", "owner@example.com"); await page.fill("#password", "bad-password-zzzz"); await submit(page, /Sign in/); ok("bad password rejected", (await text()).includes("Incorrect email or password"));
-  await page.fill("#password", "correct-horse-battery"); await submit(page, /Sign in/); await page.waitForURL(/admin\/seo/).catch(() => {}); await page.waitForLoadState("networkidle"); ok("login works", /admin\/seo/.test(page.url()));
+  await page.fill("#password", "correct-horse-battery"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/).catch(() => {}); await page.waitForLoadState("networkidle"); ok("login works", /admin\/dashboard/.test(page.url()));
 
   // AI control centre
-  await go("/admin/seo/ai");
-  const openai = page.locator("div.rounded-\\[var\\(--radius-md\\)\\]", { hasText: "OpenAI" }).first();
+  await go("/admin/settings/integrations");
+  const openai = page.locator("div.rounded-\\[var\\(--radius-md\\)\\]", { hasText: "OpenAI" }).filter({ has: page.locator('input[name="key"]') }).first();
   await openai.locator('input[name="key"]').fill("sk-bad-key-xxxxxxxx"); await submit(openai, /Save & test/);
   ok("bad OpenAI key: saved but test fails with provider message", /Connection test FAILED.*Incorrect API key/.test(await text()), "");
-  await go("/admin/seo/ai");
-  const o2 = page.locator("div.rounded-\\[var\\(--radius-md\\)\\]", { hasText: "OpenAI" }).first();
+  await go("/admin/settings/integrations");
+  const o2 = page.locator("div.rounded-\\[var\\(--radius-md\\)\\]", { hasText: "OpenAI" }).filter({ has: page.locator('input[name="key"]') }).first();
   await o2.locator('input[name="key"]').fill("sk-test-valid-key-1234"); await submit(o2, /Save & test/);
   ok("valid OpenAI key passes test", /Connection test passed — 2 models/.test(await text()));
   const html = await page.content(); ok("secret never rendered to the page", !html.includes("sk-test-valid-key-1234") && /…<!-- -->1234|…1234/.test(html));
-  await go("/admin/seo/ai");
+  await go("/admin/settings/integrations");
   await page.selectOption("#dp", "openai");
   for (const r of ["research", "writing", "audit"]) { await page.fill(`input[name="${r}Model"]`, "gpt-test-mini"); await page.selectOption(`select[name="${r}Provider"]`, "openai"); }
   await page.fill("#pr", "gpt-test-mini 0.5 1.5"); await page.fill("#ml", "50");
   await submit(page, /Save settings/); ok("AI settings saved", /AI settings saved/.test(await text()));
-  const tav = page.locator("div.rounded-\\[var\\(--radius-md\\)\\]", { hasText: "Tavily" }).first();
+  const tav = page.locator("div.rounded-\\[var\\(--radius-md\\)\\]", { hasText: "Tavily" }).filter({ has: page.locator('input[name="key"]') }).first();
   await tav.locator('input[name="key"]').fill("tvly-test-key-12345"); await submit(tav, /Save & test/); ok("Tavily connected", /Connection test passed/.test(await text()));
 
   // Integrations: Google OAuth
-  await go("/admin/seo/integrations");
+  await go("/admin/settings/integrations");
   await page.getByRole("link", { name: /Connect Google account/ }).click(); await page.waitForLoadState("networkidle");
   ok("Google OAuth round trip connects (state verified)", /Google account connected/.test(await text()), page.url());
   await page.selectOption("#gsc", "sc-domain:cognicsa.com"); await page.selectOption("#ga4", "properties/123456"); await submit(page, /Save properties/);
@@ -119,9 +119,9 @@ const ok = (name, cond, extra = "") => { results.push([cond ? "PASS" : "FAIL", n
   await page.fill("#n", "Ed Itor"); await page.fill("#e", "editor@example.com"); await page.selectOption("#r", "EDITOR"); await page.fill("#p", "editor-password-123"); await submit(page, /^Add$/);
   ok("create Editor", /User created/.test(await text()));
   await submit(page, /Sign out/);
-  await page.fill("#email", "editor@example.com"); await page.fill("#password", "editor-password-123"); await submit(page, /Sign in/); await page.waitForURL(/admin\/seo/).catch(() => {});
+  await page.fill("#email", "editor@example.com"); await page.fill("#password", "editor-password-123"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/).catch(() => {});
   const nav = await page.locator("nav[aria-label='Admin']").innerText().catch(() => ""); ok("Editor nav hides admin-only sections", /Content/.test(nav) && !/Users/.test(nav) && !/AI control centre/.test(nav) && !/Keywords/.test(nav), nav.replace(/\n/g, ","));
-  for (const p of ["/admin/users", "/admin/seo/ai", "/admin/seo/keywords"]) { await page.goto(B + p, { waitUntil: "networkidle" }); const t = await text(); ok(`Editor blocked from ${p}`, /does not have access/.test(t));}
+  for (const p of ["/admin/users", "/admin/settings/environment", "/admin/seo/keywords"]) { await page.goto(B + p, { waitUntil: "networkidle" }); const t = await text(); ok(`Editor blocked from ${p}`, /does not have access/.test(t));}
   await page.goto(B + "/admin/seo/content", { waitUntil: "networkidle" });
   ok("Editor can open content", /Articles/.test(await text()));
   // Encryption at rest

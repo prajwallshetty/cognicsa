@@ -2,12 +2,12 @@ import { redirect } from "next/navigation";
 import { db, hasDb } from "@/lib/db";
 import { ActionForm, Submit } from "@/components/admin/forms";
 import { fieldCls, labelCls } from "@/components/admin/ui";
-import { Shell } from "../login/page";
+import { Shell } from "../shell";
 import { createFirstAdmin } from "./actions";
 
 export default async function SetupPage() {
-  if (!hasDb) redirect("/admin/login");
-  if ((await db().user.count()) > 0) redirect("/admin/login");
+  if (!hasDb) redirect("/admin");
+  if ((await db().user.count()) > 0) redirect("/admin");
   return (
     <Shell>
       <h1 className="font-display text-2xl font-semibold">Create the Super Admin</h1>

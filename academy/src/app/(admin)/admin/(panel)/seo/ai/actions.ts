@@ -7,14 +7,16 @@ import { credentialLabels, getSecret, recordTest, removeSecret, setSecret, type 
 import { getAiSettings, isProvider, saveAiSettings, type AiRole } from "@/lib/ai/run";
 import { testProvider, llmProviders, groqPreferred } from "@/lib/ai/providers";
 import { testProviderKey } from "@/lib/seo/providers";
+import { throttle } from "@/lib/system/throttle";
 
 const PROVIDERS = Object.keys(credentialLabels) as CredentialProvider[];
 const asProvider = (v: string) => { if (!PROVIDERS.includes(v as CredentialProvider)) throw new Error("Unknown provider."); return v as CredentialProvider; };
 
 export async function saveKey(_p: Res, fd: FormData): Promise<Res> {
   return guard("settings.credentials", async (u) => {
+    throttle(`key:${u.id}`, 12, 60_000);
     const provider = asProvider(str(fd, "provider"));
-    if (provider === "google") throw new Error("Use the Connect Google button under Integrations.");
+    if (provider === "google" || provider === "google_client") throw new Error("Use the Connect Google button under Integrations.");
     const key = str(fd, "key");
     if (key.length < 8) throw new Error("Enter the API key.");
     if (provider === "dataforseo" && !key.includes(":")) throw new Error("Enter DataForSEO credentials as login:password.");
@@ -42,26 +44,27 @@ export async function saveKey(_p: Res, fd: FormData): Promise<Res> {
       await recordTest(provider, t.ok, t.ok ? undefined : t.error);
       result += t.ok ? " Connection test passed." : ` Connection test FAILED: ${t.error}`;
     }
-    revalidatePath("/admin/seo/ai");
+    revalidatePath("/admin/settings/integrations"); revalidatePath("/admin/dashboard");
     return result;
   });
 }
 
 export async function testKey(_p: Res, fd: FormData): Promise<Res> {
-  return guard("settings.credentials", async () => {
+  return guard("settings.credentials", async (u) => {
+    throttle(`key:${u.id}`, 12, 60_000);
     const provider = asProvider(str(fd, "provider"));
     const key = await getSecret(provider);
     if (!key) throw new Error("No key saved for this provider (or it cannot be decrypted — has CREDENTIALS_ENCRYPTION_KEY changed?).");
     if (isProvider(provider)) {
       const t = await testProvider(provider, key);
       await recordTest(provider, t.ok, t.ok ? undefined : t.error, t.ok ? { models: t.models } : undefined);
-      revalidatePath("/admin/seo/ai");
+      revalidatePath("/admin/settings/integrations"); revalidatePath("/admin/dashboard");
       if (!t.ok) throw new Error(t.error);
       return `Connected. ${t.models.length} models available.`;
     }
     const t = await testProviderKey(provider as "dataforseo" | "tavily");
     await recordTest(provider, t.ok, t.ok ? undefined : t.error);
-    revalidatePath("/admin/seo/ai");
+    revalidatePath("/admin/settings/integrations"); revalidatePath("/admin/dashboard");
     if (!t.ok) throw new Error(t.error);
     return "Connected.";
   });
@@ -72,7 +75,7 @@ export async function removeKey(_p: Res, fd: FormData): Promise<Res> {
     const provider = asProvider(str(fd, "provider"));
     await removeSecret(provider);
     await audit(u, "credential.remove", "Credential", provider);
-    revalidatePath("/admin/seo/ai");
+    revalidatePath("/admin/settings/integrations"); revalidatePath("/admin/dashboard");
     return "Key removed.";
   });
 }
@@ -100,7 +103,7 @@ export async function saveSettings(_p: Res, fd: FormData): Promise<Res> {
     s.prices = prices;
     await saveAiSettings(s);
     await audit(u, "ai.settings");
-    revalidatePath("/admin/seo/ai");
+    revalidatePath("/admin/settings/integrations"); revalidatePath("/admin/dashboard");
     return "AI settings saved.";
   });
 }

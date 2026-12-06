@@ -16,6 +16,17 @@ Last updated 2026-12-06. This file separates what was **verified by running it**
 | Automation | Server-side scheduler (`/api/cron/tick`), atomic claim, dedupe keys, per-type lock, retries with backoff, DEAD + notification, logs | Needs an external caller (cron) hitting the tick route | Documented in README |
 | Tests | Were Playwright + SQL scripts outside the repo | Not in version control | **Fixed this stage**: scripts now in `tests/` |
 
+## Admin routes and configuration (this stage)
+
+- `/admin` (sign-in / redirect), `/admin/dashboard`, `/admin/seo`, `/admin/analytics`, `/admin/settings`, `/admin/settings/integrations`, `/admin/settings/environment` exist and are verified (62-check suite `tests/e2e/admin.js`).
+- Bare `/admin` (no `/academy` prefix) now redirects to the mounted admin; `academy.cognicsa.com` added to the server-action allowed origins.
+- Real health checks: PostgreSQL via `pg`, Prisma via a query, migration state from `_prisma_migrations`, last-successful-check timestamp.
+- Google OAuth client ID/secret can be saved encrypted in the UI (environment variables still win).
+- Environment page with required/optional, set/missing, validity, where configured and last validation; secrets never shown.
+- Candidate `DATABASE_URL` test workflow (never stored). **Changing the live `DATABASE_URL` still requires the hosting environment**; no hosting-API integration exists.
+- Old `/admin/seo/ai` and `/admin/seo/integrations` redirect to the new settings page.
+- Not supported (labelled as such in the UI): image generation, error monitoring, WhatsApp API.
+
 ## Done and verified
 
 - Everything in the Admin/SEO/Growth/Analytics list above (suites: 51 + 92 + 95 checks, all passing on the final build; 5 unit tests).

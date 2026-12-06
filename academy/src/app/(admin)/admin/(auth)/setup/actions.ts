@@ -19,5 +19,5 @@ export async function createFirstAdmin(_prev: Res, fd: FormData): Promise<Res> {
   const user = await db().user.create({ data: { name, email, role: "SUPER_ADMIN", passwordHash: await hashPassword(password) } });
   await createSession(user.id);
   await audit(user, "auth.setup", "User", user.id);
-  redirect("/admin/seo");
+  redirect("/admin/dashboard");
 }

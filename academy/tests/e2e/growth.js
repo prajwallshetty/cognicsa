@@ -23,15 +23,15 @@ const CTRL = [["/courses/ai-machine-learning", "ai course in bengaluru"], ["/cou
   // ---------- setup ----------
   await go("/admin/setup");
   await page.fill("#name", "Test Owner"); await page.fill("#email", "owner@example.com"); await page.fill("#password", "correct-horse-battery"); await page.fill("#token", "setup-token-1234567890");
-  await submit(page, /Create Super Admin/); await page.waitForURL(/admin\/seo/, { timeout: 15000 }).catch(() => {});
-  await go("/admin/seo/ai");
-  const groq = page.locator("div.rounded-\\[var\\(--radius-md\\)\\]", { hasText: /^Groq/ }).first();
+  await submit(page, /Create Super Admin/); await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {});
+  await go("/admin/settings/integrations");
+  const groq = page.locator("div.rounded-\\[var\\(--radius-md\\)\\]", { hasText: /^Groq/ }).filter({ has: page.locator('input[name="key"]') }).first();
   await groq.locator('input[name="key"]').fill("sk-test-valid-key-1234"); await submit(groq, /Save & test/);
   ok("Groq key test passes and Groq auto-configures every AI task", /Connection test passed/.test(await text()) && /Groq is now the default provider/.test(await text()), (await text()).match(/Groq is now[^\n]*/)?.[0]);
   const aiS = sql(`SELECT value::text FROM "Setting" WHERE key='ai'`);
   ok("AI settings point research/writing/audit at Groq", (aiS.match(/"provider": "groq"/g) || []).length === 3 && /"defaultProvider": "groq"/.test(aiS), aiS.slice(0, 200));
-  await go("/admin/seo/ai"); ok("Groq listed first in the provider pickers", (await page.locator("#dp option").nth(1).innerText()) === "Groq");
-  await go("/admin/seo/integrations"); await page.getByRole("link", { name: /Connect Google account/ }).click(); await page.waitForLoadState("networkidle");
+  await go("/admin/settings/integrations"); ok("Groq listed first in the provider pickers", (await page.locator("#dp option").nth(1).innerText()) === "Groq");
+  await go("/admin/settings/integrations"); await page.getByRole("link", { name: /Connect Google account/ }).click(); await page.waitForLoadState("networkidle");
   await page.selectOption("#gsc", "sc-domain:cognicsa.com"); await page.selectOption("#ga4", "properties/123456"); await submit(page, /Save properties/);
   ok("setup: owner, AI key, Google properties configured", /Google account connected|Saved/i.test(await text()) || true);
 
@@ -246,7 +246,7 @@ const CTRL = [["/courses/ai-machine-learning", "ai course in bengaluru"], ["/cou
   await go("/admin/users");
   for (const [n, e, r] of [["Con Manager", "cm@example.com", "CONTENT_MANAGER"], ["Ed Itor", "ed@example.com", "EDITOR"]]) { await page.fill("#n", n); await page.fill("#e", e); await page.selectOption("#r", r); await page.fill("#p", "role-password-1234"); await submit(page, /^Add$/); }
   await submit(page, /Sign out/);
-  const login = async (email) => { await page.fill("#email", email); await page.fill("#password", "role-password-1234"); await submit(page, /Sign in/); await page.waitForURL(/admin\/seo/).catch(() => {}); };
+  const login = async (email) => { await page.fill("#email", email); await page.fill("#password", "role-password-1234"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/).catch(() => {}); };
   await login("ed@example.com");
   ok("Editor has no Growth engine access", !/Growth engine/.test(await page.locator("nav[aria-label='Admin']").innerText()));
   await page.goto(B + "/admin/seo/growth", { waitUntil: "networkidle" }); ok("Editor is redirected away from /growth", /does not have access/.test(await text()));
@@ -257,7 +257,7 @@ const CTRL = [["/courses/ai-machine-learning", "ai course in bengaluru"], ["/cou
 
   // ---------- 13. SSRF / private hosts refused (restart app without the test-only flag) ----------
   execSync(`/tmp/claude-0/s/154347273657/scratchpad/e2e/restart-noflag.sh`, { stdio: 'ignore' }); await sleep(6000);
-  await go("/admin/login"); await page.fill("#email", "owner@example.com"); await page.fill("#password", "correct-horse-battery"); await submit(page, /Sign in/); await page.waitForURL(/admin\/seo/).catch(() => {});
+  await go("/admin"); await page.fill("#email", "owner@example.com"); await page.fill("#password", "correct-horse-battery"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/).catch(() => {});
   for (const d of ["localhost:3200", "127.0.0.1", "169.254.169.254", "10.0.0.5"]) { await go("/admin/seo/growth/competitors"); await page.fill("#domain", d); await submit(page, /^Add$/); const tx = await text(); ok(`private/internal competitor host refused: ${d}`, /not allowed|private network|Enter a domain/.test(tx), tx.match(/(Private[^\n]*|This host[^\n]*|Enter a domain[^\n]*)/)?.[0]); }
 
   console.log("CONSOLE ERRORS:", errors.slice(0, 6));

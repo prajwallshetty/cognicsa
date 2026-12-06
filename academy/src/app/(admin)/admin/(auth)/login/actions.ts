@@ -31,5 +31,5 @@ export async function login(_prev: Res, fd: FormData): Promise<Res> {
   await db().user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await createSession(user.id);
   await audit(user, "auth.login");
-  redirect("/admin/seo");
+  redirect("/admin/dashboard");
 }
