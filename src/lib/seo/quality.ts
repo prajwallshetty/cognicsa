@@ -42,7 +42,7 @@ export async function checkQuality(d: DraftShape, opts: { sourced: boolean; exis
     try {
       llm = await llmJson<{ score: number; issues: string[] }>(
         "audit",
-        `Review this educational article for an AI training academy. Judge factual accuracy risks, clarity, originality, helpfulness, and any unsupported claims. Be strict.
+        `Review this article for the blog of Cognicsa, a technology company that also runs AI and software training. Judge factual accuracy risks, clarity, originality, helpfulness, and any unsupported claims. Be strict.
 Return JSON: {"score": 0-100, "issues": ["short, specific problems"]}
 
 TITLE: ${d.title}

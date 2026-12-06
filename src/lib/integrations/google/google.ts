@@ -1,7 +1,8 @@
 import "server-only";
 import { db } from "@/lib/prisma";
 import { getSecret, recordTest, setSecret } from "@/lib/credentials";
-import { absoluteUrl, site } from "@/lib/academy/site";
+import { site } from "@/lib/site";
+import { absoluteUrl } from "@/lib/seo";
 
 /**
  * Google integration: OAuth 2.0 (offline access), Search Console and GA4.
@@ -112,7 +113,7 @@ export async function googleMeta() {
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
 
-/** Pulls the last `days` of Search Console data for the whole site (Academy and company pages). */
+/** Pulls the last `days` of Search Console data for the whole site . */
 export async function syncSearchConsole(days = 28) {
   const meta = await googleMeta();
   if (!meta.gscSite) throw new Error("No Search Console property selected.");

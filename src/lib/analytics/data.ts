@@ -3,8 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/prisma";
 import { toPath } from "@/lib/services/growth/metrics";
 import { ga4RangeTotals, googleMeta } from "@/lib/integrations/google/google";
-import { courses } from "@/lib/academy/content/courses";
-import { workshops } from "@/lib/academy/content/workshops";
+import { offerings } from "@/lib/seo/catalogue";
 import { inventory } from "@/lib/seo/inventory";
 import { asDate, change, dateList, DAY, type Range } from "./range";
 import { bucketOf, QUALIFIED, REGISTERED } from "./channels";
@@ -234,7 +233,8 @@ export async function seoData(from: string, to: string, prevFrom: string, prevTo
 }
 
 // ------------------------------------------------------------------ enquiries, funnel, courses, sources
-const COURSE_PATH = /^\/(courses|workshops)\//;
+// Programme, workshop and service pages of the website (see src/lib/seo/catalogue.ts).
+const OFFERING_PATHS = new Set(offerings.map((o) => o.path));
 
 export async function enquiryData(from: string, to: string) {
   "use cache";
@@ -252,11 +252,11 @@ export async function enquiryData(from: string, to: string) {
   const count = (f: (l: (typeof leads)[number]) => boolean) => leads.filter(f).length;
   const cnt = (statuses: string[]) => count((l) => statuses.includes(l.status));
   const sessions = sessionsRows._count > 0 ? num(sessionsRows._sum.sessions) : null;
-  const courseSessions = gaPages.length ? sum(gaPages.filter((g) => COURSE_PATH.test(normPath(g.page))).map((g) => num(g._sum.sessions))) : null;
+  const courseSessions = gaPages.length ? sum(gaPages.filter((g) => OFFERING_PATHS.has(normPath(g.page))).map((g) => num(g._sum.sessions))) : null;
   const ev = (k: string) => events.find((e) => e.key === k)?.events ?? null;
   const funnel = [
     { key: "visitors", label: "Website visitors", value: sessions, source: "GA4 sessions (consenting visitors only)", reliable: false },
-    { key: "course", label: "Course page visit", value: courseSessions, source: "GA4 sessions on /courses/* and /workshops/* (a session that views several course pages is counted once per page)", reliable: false },
+    { key: "course", label: "Programme or service page visit", value: courseSessions, source: "GA4 sessions on Academy programme/workshop pages and Technologies capability pages (a session that views several of them is counted once per page)", reliable: false },
     { key: "enquiry", label: "Enquiry", value: unique, source: "Website enquiry records; repeat submissions by the same phone/e-mail counted once", reliable: true },
     { key: "counselling", label: "Counselling", value: cnt(QUALIFIED), source: "Staff mark an enquiry COUNSELLING (or later)", reliable: true },
     { key: "registration", label: "Registration", value: cnt(REGISTERED), source: "Staff mark an enquiry REGISTERED (or later)", reliable: true },
@@ -287,12 +287,12 @@ export async function courseData(from: string, to: string) {
   const organic = new Map<string, number>();
   for (const g of ga) organic.set(normPath(g.page), (organic.get(normPath(g.page)) ?? 0) + g.organicSessions);
   const items = [
-    ...courses.map((c) => ({ slug: c.slug, name: c.name, path: `/courses/${c.slug}`, kind: "course" as const })),
-    ...workshops.map((w) => ({ slug: w.slug, name: w.name, path: `/workshops/${w.slug}`, kind: "workshop" as const })),
+    ...offerings.map((o) => ({ slug: o.slug, name: o.name, path: o.path, kind: o.kind === "programme" ? ("course" as const) : o.kind, enquiryOption: o.enquiryOption })),
   ];
   const attributed = new Set<string>();
   const rows = items.map((it) => {
-    const mine = leads.filter((l) => (it.kind === "course" ? l.course === it.name : l.page === it.path || (l.kind === "workshop" && l.page?.startsWith(it.path))));
+    // An enquiry belongs to an offering when the form's programme choice names it, or when it was sent from its page.
+    const mine = leads.filter((l) => (it.enquiryOption && l.course === it.enquiryOption) || l.page === it.path);
     mine.forEach((l) => attributed.add(l.ref));
     const pg = pageBy.get(it.path);
     const channels: Record<string, number> = {};

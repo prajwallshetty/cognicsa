@@ -1,4 +1,4 @@
-import { normalizePath } from "@/lib/academy/site";
+import { normalizePath } from "@/lib/seo/paths";
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/prisma";

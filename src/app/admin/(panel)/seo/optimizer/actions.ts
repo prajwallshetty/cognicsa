@@ -4,11 +4,11 @@ import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/auth/session";
 import { db } from "@/lib/prisma";
 import { guard, str, type Res } from "@/lib/admin-action";
-import { resolveAcademyUrl } from "@/lib/seo/optimizer";
+import { resolveSiteUrl } from "@/lib/seo/optimizer";
 
 export async function saveProposal(_p: Res, fd: FormData): Promise<Res> {
   return guard("seo.optimizer", async (u) => {
-    const { path } = resolveAcademyUrl(str(fd, "path"));
+    const { path } = resolveSiteUrl(str(fd, "path"));
     let n = 0;
     for (const field of ["title", "description"] as const) {
       const proposed = str(fd, field);

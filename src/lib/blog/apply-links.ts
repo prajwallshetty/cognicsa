@@ -1,4 +1,4 @@
-import type { Block, Section } from "./blog-types";
+import type { Block, Section } from "./types";
 import type { ApprovedLink } from "./live";
 
 /**

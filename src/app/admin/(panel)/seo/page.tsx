@@ -62,7 +62,7 @@ export default async function Overview({ searchParams }: PageProps<"/admin/seo">
             <li><Link className="text-royal hover:underline" href="/admin/seo/links">{o.pendingLinks} internal link suggestion(s)</Link></li>
             <li><Link className="text-royal hover:underline" href="/admin/seo/optimizer">{o.pendingFixes} page fix proposal(s)</Link></li>
             <li><Link className="text-royal hover:underline" href="/admin/seo/keywords">{o.keywordOpportunities} new keyword(s), {o.plannedTopics} planned topic(s)</Link></li>
-            <li className={o.failedJobs7d ? "text-danger" : ""}><Link className="hover:underline" href="/admin/seo/automation">{o.failedJobs7d} failed job(s) in 7 days</Link></li>
+            <li className={o.failedJobs7d ? "text-danger" : ""}><Link className="hover:underline" href="/admin/seo/automations">{o.failedJobs7d} failed job(s) in 7 days</Link></li>
           </ul>
         </Panel>
         <Panel title="Technical health" description={o.audit ? `Last crawl ${o.audit.at.toISOString().slice(0, 16).replace("T", " ")} UTC · ${o.audit.pages} pages` : undefined}>

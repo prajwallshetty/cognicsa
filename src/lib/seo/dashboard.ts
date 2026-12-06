@@ -2,9 +2,9 @@ import "server-only";
 import { db } from "@/lib/prisma";
 import { credentialStatus } from "@/lib/credentials";
 import { usageThisMonth, getAiSettings } from "@/lib/integrations/ai/run";
-import { staticSlugs } from "@/lib/academy/content/blog";
+import { staticSlugs } from "@/lib/blog/posts";
 import { workflows } from "@/lib/services/jobs/scheduler";
-import { site } from "@/lib/academy/site";
+import { site } from "@/lib/site";
 
 const day = 86_400_000;
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);

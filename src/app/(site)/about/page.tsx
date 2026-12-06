@@ -7,8 +7,9 @@ import { DivisionCards } from "@/components/sections/division-cards";
 import { CtaBand } from "@/components/sections/cta-band";
 import { Reveal } from "@/components/motion/reveal";
 import { pageMetadata } from "@/lib/seo";
+import { withSeoOverrides } from "@/lib/seo/page-metadata";
 
-export const metadata: Metadata = pageMetadata({
+const metadata: Metadata = pageMetadata({
   title: "About Us",
   description:
     "Cognicsa is a technology and engineering company combining software, artificial intelligence, connected systems, education and product innovation.",
@@ -108,3 +109,6 @@ export default function AboutPage() {
     </>
   );
 }
+
+// Applies SEO titles/descriptions approved in the admin panel (/admin/seo); unchanged when there are none.
+export const generateMetadata = withSeoOverrides(metadata);

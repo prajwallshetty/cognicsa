@@ -2,7 +2,8 @@ import "server-only";
 import * as cheerio from "cheerio";
 import { db } from "@/lib/prisma";
 import { llmJson } from "@/lib/integrations/ai/run";
-import { normalizePath, site } from "@/lib/academy/site";
+import { site } from "@/lib/site";
+import { normalizePath } from "./paths";
 import { auditBase } from "./audit";
 import { inventory } from "./inventory";
 
@@ -24,8 +25,8 @@ export type Analysis = {
   aiError: string | null;
 };
 
-/** Only Academy pages may be analysed (prevents the tool being used to fetch arbitrary URLs). */
-export function resolveAcademyUrl(input: string): { path: string; fetchUrl: string } {
+/** Only pages of this website may be analysed (prevents the tool being used to fetch arbitrary URLs). */
+export function resolveSiteUrl(input: string): { path: string; fetchUrl: string } {
   const trimmed = input.trim();
   let path: string;
   if (trimmed.startsWith("/")) path = trimmed;
@@ -42,7 +43,7 @@ export function resolveAcademyUrl(input: string): { path: string; fetchUrl: stri
 }
 
 export async function analysePage(input: string): Promise<Analysis> {
-  const { path, fetchUrl } = resolveAcademyUrl(input);
+  const { path, fetchUrl } = resolveSiteUrl(input);
   const res = await fetch(fetchUrl, { headers: { "User-Agent": "CognicsaSeoAudit/1.0" }, redirect: "follow", signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`The page returned HTTP ${res.status}.`);
   const $ = cheerio.load(await res.text());
@@ -81,7 +82,7 @@ export async function analysePage(input: string): Promise<Analysis> {
   try {
     ai = await llmJson<NonNullable<Analysis["ai"]>>(
       "writing",
-      `You are an SEO editor for Cognicsa Academy (AI & software training, Bengaluru). Analyse this page and propose improvements. Be specific, accurate, and never invent facts, statistics or outcomes about the Academy.
+      `You are an SEO editor for Cognicsa (cognicsa.com), a Bengaluru technology company: AI and software engineering services, embedded systems, automation, and Cognicsa Academy training. Analyse this page and propose improvements. Be specific, accurate, and never invent facts, statistics or outcomes about the Academy.
 PAGE PATH: ${path}
 CURRENT TITLE: ${cur.title}
 CURRENT DESCRIPTION: ${cur.description}

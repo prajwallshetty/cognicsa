@@ -1,9 +1,0 @@
-export const homeFaqs = [
-  { q: "Which is the best AI course in Bengaluru for beginners?", a: "It depends on your background and goal. If you are new to programming, start with Python Programming or the four-week AI training. If you already code, AI & Machine Learning or Generative AI is a better fit. The six-month AI Finishing School suits graduates who want a complete, project-based path. Counselling helps you choose — it is free to ask." },
-  { q: "Do I need coding experience to join?", a: "Not for every programme. Python Programming and the four-week AI training start from the basics. Generative AI expects working Python. Eligibility for each programme is listed on its page." },
-  { q: "Are the classes in Bengaluru or online?", a: "Programmes are taught from Bengaluru. Depending on the batch, formats may be classroom, live online or hybrid, so learners across India can apply. Your preferred format can be noted on the admissions form." },
-  { q: "What are the fees and when does the next batch start?", a: "Fees and batch dates vary by programme and are shared in writing during counselling, so you always see current, accurate information. Use the admissions form or WhatsApp to ask." },
-  { q: "Do you guarantee placements?", a: "No. We provide structured career preparation — portfolio and GitHub reviews, technical assessments and mock interviews — and share industry project or internship opportunities where available. We do not guarantee jobs or salaries." },
-  { q: "Do you run AI workshops for colleges?", a: "Yes. We offer a two-day AI workshop and customised college workshops. Use the workshop enquiry form to start a conversation." },
-  { q: "Will I get a certificate?", a: "Participants who meet each programme's attendance and assessment criteria receive a certificate of completion from Cognicsa Academy. The criteria are shared at enrolment." },
-];

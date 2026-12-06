@@ -19,7 +19,7 @@ const nav: { href: string; label: string; icon: typeof Gauge; cap: Capability }[
   { href: "/admin/settings/integrations", label: "Integrations", icon: PlugZap, cap: "seo.view" },
   { href: "/admin/settings/environment", label: "Environment", icon: SlidersHorizontal, cap: "settings.credentials" },
   { href: "/admin/settings", label: "Settings", icon: Settings, cap: "seo.view" },
-  { href: "/admin/seo/automation", label: "Automation", icon: Timer, cap: "seo.view" },
+  { href: "/admin/seo/automations", label: "Automation", icon: Timer, cap: "seo.view" },
   { href: "/admin/seo/activity", label: "Activity", icon: Activity, cap: "seo.view" },
   { href: "/admin/users", label: "Users", icon: Users, cap: "settings.users" },
 ];

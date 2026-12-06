@@ -4,8 +4,8 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { db } from "@/lib/prisma";
 import { llmJson } from "@/lib/integrations/ai/run";
-import { allPosts } from "@/lib/academy/content/blog";
-import { courses } from "@/lib/academy/content/courses";
+import { allPosts } from "@/lib/blog/posts";
+import { offerings } from "@/lib/seo/catalogue";
 import { notify } from "@/lib/services/jobs/notify";
 
 const UA = "CognicsaSeoBot/1.0 (competitive research; respects robots.txt)";
@@ -137,9 +137,9 @@ export async function analyseCompetitors(log: (m: string) => void = () => {}) {
   const comps = await db().competitor.findMany({ where: { active: true }, include: { pages: { where: { title: { not: null } }, orderBy: { firstSeenAt: "desc" }, take: 40 } } });
   const pages = comps.flatMap((c) => c.pages.map((p) => ({ domain: c.domain, url: p.url, title: p.title, headings: (p.headings as string[] | null)?.slice(0, 6) })));
   if (!pages.length) { log("No competitor pages with metadata to analyse"); return 0; }
-  const ours = [...(await allPosts()).map((p) => p.title), ...courses.map((c) => c.name)];
+  const ours = [...(await allPosts()).map((p) => p.title), ...offerings.map((o) => o.name)];
   const res = await llmJson<{ gaps: { topic: string; why: string; urls: string[] }[] }>("research",
-    `You are an SEO analyst for Cognicsa Academy (AI & software training, Bengaluru). Below are the PUBLIC titles and headings of competitor pages (metadata only) and the titles of OUR content.
+    `You are an SEO analyst for Cognicsa (cognicsa.com: AI and software engineering services, embedded systems, automation, and Cognicsa Academy training, Bengaluru). Below are the PUBLIC titles and headings of competitor pages (metadata only) and the titles of OUR content.
 Identify up to 6 topics that competitors cover which we do not cover well and which a learner could plausibly search for. Describe topics in your own words; NEVER reproduce competitor wording or suggest copying their content. Cite the competitor URLs that support each topic. If nothing is clearly missing, return an empty list.
 OUR CONTENT: ${JSON.stringify(ours)}\nCOMPETITOR PAGES: ${JSON.stringify(pages)}
 Return JSON {"gaps":[{"topic":"search-style topic phrase","why":"one sentence","urls":["competitor urls"]}]}`, { purpose: "competitor_analysis" });
@@ -156,7 +156,7 @@ Return JSON {"gaps":[{"topic":"search-style topic phrase","why":"one sentence","
       evidence: { query: topic, competitorUrls: urls, note: "Competitor demand is not measured; this is an AI reading of public titles." } as never,
       impact: { label: "Unknown demand — verify before investing", estimate: null, unit: "", basis: "AI interpretation", note: "No search-volume data." } as never,
       priority: 25, confidence: "LOW", confidenceWhy: "A competitor covering a topic does not prove it is valuable for you.", difficulty: "MEDIUM", risk: "LOW",
-      solution: "Plan an original article that answers the learner question behind this topic, in the Academy's own words and with Academy-specific examples.",
+      solution: "Plan an original article that answers the reader's question behind this topic, in Cognicsa's own words and with Cognicsa-specific examples.",
       payload: { query: topic } as never, successMetric: { metric: "impressions", windowDays: 28, scope: { query: topic } } as never, dedupeKey: `${base}#${Date.now()}`,
     } });
     n++;

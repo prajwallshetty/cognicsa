@@ -28,6 +28,7 @@ const nextConfig: NextConfig = {
       { source: "/academy/admin", destination: "/admin", permanent: true },
       { source: "/academy/admin/:path*", destination: "/admin/:path*", permanent: true },
       { source: "/academy/api/:path*", destination: "/api/:path*", permanent: true },
+      { source: "/admin/seo/automation", destination: "/admin/seo/automations", permanent: true },
     ];
   },
   async headers() {

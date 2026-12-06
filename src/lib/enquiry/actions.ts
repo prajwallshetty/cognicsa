@@ -3,6 +3,8 @@
 import { headers } from "next/headers";
 import { site } from "@/lib/site";
 import { attributionFields, pickAttribution } from "@/lib/attribution";
+import { discardLead, recordLead } from "@/lib/services/growth/leads";
+import { normalizePath } from "@/lib/seo/paths";
 import { deliverEnquiry } from "./deliver";
 import { enquiryLabels, schemas, validateEnquiry, type EnquiryKind, type FormState } from "./schemas";
 
@@ -12,6 +14,17 @@ const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
 // Best-effort, per-instance rate limit. Use a shared store (e.g. Redis) for multi-instance deployments.
 const hits = new Map<string, number[]>();
+
+/** Path of the page the form was sent from, when the request came from this site. */
+function pagePath(referer: string | null) {
+  if (!referer) return undefined;
+  try {
+    const u = new URL(referer);
+    return u.origin === new URL(site.url).origin || u.hostname === "localhost" || u.hostname.endsWith(".vercel.app") ? normalizePath(u.pathname) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function rateLimited(key: string, now: number) {
   const recent = (hits.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
@@ -51,7 +64,20 @@ export async function submitEnquiry(kind: EnquiryKind, _prev: FormState, formDat
     ...(division && (divisionKeys as readonly string[]).includes(division) && { division }),
     ...attribution,
   };
-  const result = await deliverEnquiry(kind, enquiryLabels[kind], { ...parsed.data, ...context });
+
+  // Anonymous lead record for the admin analytics (no name, e-mail or phone is stored). Does nothing without a
+  // database; the enquiry is delivered exactly as before either way.
+  const programme = "programme" in parsed.data ? parsed.data.programme : undefined;
+  const leadRef = await recordLead({
+    kind: kind === "academy" ? (/workshop/i.test(programme ?? "") ? "workshop" : "admissions") : kind,
+    course: programme,
+    page: pagePath(h.get("referer")),
+    utm: { source: attribution.utm_source, medium: attribution.utm_medium, campaign: attribution.utm_campaign },
+    contact: { phone: "phone" in parsed.data ? parsed.data.phone : undefined, email: parsed.data.email },
+  });
+
+  const result = await deliverEnquiry(kind, enquiryLabels[kind], { ...parsed.data, ...context, ...(leadRef && { reference: leadRef }) });
+  if (!result.ok) await discardLead(leadRef);
   if (result.ok) {
     return { status: "success", message: "Thank you — your enquiry has been sent. Our team will be in touch soon." };
   }

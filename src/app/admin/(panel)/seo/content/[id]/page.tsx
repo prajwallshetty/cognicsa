@@ -2,12 +2,12 @@ import { notFound } from "next/navigation";
 import { requirePage } from "@/lib/auth/session";
 import { db } from "@/lib/prisma";
 import { can, type Role } from "@/lib/auth/permissions";
-import { categories } from "@/lib/academy/content/blog-types";
-import { courses } from "@/lib/academy/content/courses";
+import { categories } from "@/lib/blog/types";
+import { offerings } from "@/lib/seo/catalogue";
 import { faqsToText, sectionsToText } from "@/lib/seo/article-text";
-import type { Section } from "@/lib/academy/content/blog-types";
+import type { Section } from "@/lib/blog/types";
 import type { QualityReport } from "@/lib/seo/quality";
-import { absoluteUrl } from "@/lib/academy/site";
+import { absoluteUrl } from "@/lib/seo";
 import { ActionForm, Submit } from "@/components/admin/forms";
 import { Badge, PageTitle, Panel, fieldCls, labelCls } from "@/components/admin/ui";
 import { assign, saveArticle, transition } from "../actions";
@@ -43,10 +43,10 @@ export default async function ArticlePage({ params }: PageProps<"/admin/seo/cont
             <div><label className={labelCls} htmlFor="description">Meta description</label><textarea id="description" name="description" rows={2} maxLength={200} defaultValue={a.description} className={`${fieldCls} h-auto py-2`} /></div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div><label className={labelCls} htmlFor="category">Category</label><select id="category" name="category" defaultValue={a.category} className={fieldCls}>{categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select></div>
-              <div><label className={labelCls} htmlFor="courseSlug">Promoted course</label><select id="courseSlug" name="courseSlug" defaultValue={a.courseSlug} className={fieldCls}>{courses.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select></div>
+              <div><label className={labelCls} htmlFor="courseSlug">Related Cognicsa page</label><select id="courseSlug" name="courseSlug" defaultValue={a.courseSlug} className={fieldCls}>{offerings.map((o) => <option key={o.slug} value={o.slug}>{o.name}</option>)}</select></div>
             </div>
             <div><label className={labelCls} htmlFor="intro">Introduction</label><textarea id="intro" name="intro" rows={4} defaultValue={a.intro} className={`${fieldCls} h-auto py-2`} /></div>
-            <div><label className={labelCls} htmlFor="body">Body — <code>## Heading</code>, blank line between paragraphs, <code>- </code> lists, <code>&gt; </code> notes, <code>```lang</code> code. Internal links: <code>[text](/courses/slug)</code></label><textarea id="body" name="body" rows={22} defaultValue={sectionsToText(a.sections as unknown as Section[])} className={`${fieldCls} h-auto py-2 font-mono text-xs leading-relaxed`} /></div>
+            <div><label className={labelCls} htmlFor="body">Body — <code>## Heading</code>, blank line between paragraphs, <code>- </code> lists, <code>&gt; </code> notes, <code>```lang</code> code. Internal links: <code>[text](/academy/programmes/ai-finishing-school)</code></label><textarea id="body" name="body" rows={22} defaultValue={sectionsToText(a.sections as unknown as Section[])} className={`${fieldCls} h-auto py-2 font-mono text-xs leading-relaxed`} /></div>
             <div><label className={labelCls} htmlFor="faqs">FAQs — <code>Q: …</code> then <code>A: …</code>, blank line between</label><textarea id="faqs" name="faqs" rows={8} defaultValue={faqsToText(a.faqs as { q: string; a: string }[] | null)} className={`${fieldCls} h-auto py-2 font-mono text-xs`} /></div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div><label className={labelCls} htmlFor="imagePrompt">Image prompt (for designer / image tool)</label><textarea id="imagePrompt" name="imagePrompt" rows={2} defaultValue={a.imagePrompt ?? ""} className={`${fieldCls} h-auto py-2`} /></div>

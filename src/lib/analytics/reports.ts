@@ -82,7 +82,7 @@ export async function analyticsPdf(r: AnalyticsReport): Promise<Uint8Array> {
     for (const w of words) { const next = cur ? `${cur} ${w}` : w; if (f.widthOfTextAtSize(next, size) > W - 2 * M) { need(size + 3); page.drawText(cur, { x: M, y: y - size, size, font: f, color }); y -= size + 3; cur = w; } else cur = next; }
     if (cur) { need(size + 3); page.drawText(cur, { x: M, y: y - size, size, font: f, color }); y -= size + 3; }
   };
-  line("Cognicsa Academy", 10, bold, rgb(0.14, 0.3, 0.85)); line(r.title, 20, bold, navy); y -= 2;
+  line("Cognicsa", 10, bold, rgb(0.14, 0.3, 0.85)); line(r.title, 20, bold, navy); y -= 2;
   line(`Period: ${r.period}   |   Compared with: ${r.compared}   |   Generated: ${r.generatedAt.slice(0, 16).replace("T", " ")} UTC`, 9); y -= 8;
   for (const s of r.sections) {
     need(60); line(s.title, 12, bold, navy); y -= 2;

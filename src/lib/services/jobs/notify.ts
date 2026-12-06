@@ -14,7 +14,7 @@ export async function notify(level: "info" | "warning" | "error", title: string,
       await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: NOTIFY_EMAIL_FROM ?? "Cognicsa Academy <no-reply@cognicsa.com>", to: NOTIFY_EMAIL_TO.split(",").map((s) => s.trim()), subject: `[SEO Engine] ${title}`, text: body ?? title }),
+        body: JSON.stringify({ from: NOTIFY_EMAIL_FROM ?? "Cognicsa <no-reply@cognicsa.com>", to: NOTIFY_EMAIL_TO.split(",").map((s) => s.trim()), subject: `[SEO Engine] ${title}`, text: body ?? title }),
         signal: AbortSignal.timeout(15_000),
       });
     }

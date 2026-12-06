@@ -2,10 +2,9 @@ import "server-only";
 import { updateTag } from "next/cache";
 import { db } from "@/lib/prisma";
 import { llmJson } from "@/lib/integrations/ai/run";
-import { categories } from "@/lib/academy/content/blog-types";
-import { courses } from "@/lib/academy/content/courses";
-import { allPosts, slugify } from "@/lib/academy/content/blog";
-import { absoluteUrl } from "@/lib/academy/site";
+import { allPosts, categories, slugify } from "@/lib/blog/posts";
+import { absoluteUrl } from "@/lib/seo";
+import { offerings } from "./catalogue";
 import { searchSources, type Source } from "./providers";
 import { checkQuality, existingTitles, type DraftShape } from "./quality";
 import { generateLinkSuggestions } from "./links";
@@ -13,8 +12,8 @@ import { generateLinkSuggestions } from "./links";
 type Outline = { title: string; sections: { h: string; points: string[] }[]; faqs?: string[] };
 type Written = DraftShape & { category?: string; courseSlug?: string; imagePrompt?: string; imageAlt?: string };
 
-const SYSTEM = `You write original educational articles for Cognicsa Academy (Bengaluru, India), which teaches AI, machine learning, generative AI, Python and software development.
-Rules: be accurate and practical; never invent statistics, quotes, studies, company claims, salaries or placement outcomes; never promise jobs or guarantees; cite or mention only sources you were given; mention Bengaluru/India only where natural; no keyword stuffing; write for learners, in clear British/Indian English.`;
+const SYSTEM = `You write original articles for the blog of Cognicsa (Bengaluru, India), a technology and engineering company: Cognicsa Technologies (AI, software engineering, embedded systems and IoT, industrial automation, digital transformation), Cognicsa Academy (AI and software training programmes and workshops) and Cognicsa Innovations.
+Rules: be accurate and practical; never invent statistics, quotes, studies, company claims, salaries or placement outcomes; never promise jobs or guarantees; cite or mention only sources you were given; mention Bengaluru/India only where natural; no keyword stuffing; write for students, professionals and business readers, in clear British/Indian English.`;
 
 export function readMinutes(d: DraftShape) {
   const words = [d.intro, ...d.sections.flatMap((s) => s.body.map((b) => (typeof b === "string" ? b : "list" in b ? b.list.join(" ") : "")))].join(" ").split(/\s+/).length;
@@ -61,7 +60,7 @@ export async function generateArticle(planId: string, log: (m: string) => void =
   const plan = await db().contentPlan.findUnique({ where: { id: planId }, include: { keyword: true } });
   if (!plan) throw new Error("Content plan not found.");
   if (plan.status === "DRAFTED") throw new Error("This plan has already been drafted.");
-  const course = courses.find((c) => c.slug === plan.courseSlug) ?? courses[0];
+  const course = offerings.find((o) => o.slug === plan.courseSlug) ?? offerings[0];
   const category = categories.find((c) => c.slug === plan.category)?.slug ?? categories[0].slug;
   const keyword = plan.keyword?.term ?? null;
 
@@ -77,7 +76,7 @@ export async function generateArticle(planId: string, log: (m: string) => void =
   log("Creating outline");
   const outline = await llmJson<Outline>(
     "research",
-    `${SYSTEM}\n\nTopic: ${plan.topic}\nAngle: ${plan.angle ?? "practical and beginner-friendly"}\nPrimary keyword: ${keyword ?? "none"}\nRelated course: ${course.name}\n${sources.length ? `Sources:\n${sources.map((s, i) => `[${i + 1}] ${s.title} (${s.url}): ${s.snippet}`).join("\n")}` : "No web sources are available; stick to well-established fundamentals."}\n\nProduce a detailed outline of 5–7 sections with key points, plus 3 FAQ questions. Return JSON: {"title":"...","sections":[{"h":"...","points":["..."]}],"faqs":["question"]}`,
+    `${SYSTEM}\n\nTopic: ${plan.topic}\nAngle: ${plan.angle ?? "practical and beginner-friendly"}\nPrimary keyword: ${keyword ?? "none"}\nRelated Cognicsa page: ${course.name} (${course.path})\n${sources.length ? `Sources:\n${sources.map((s, i) => `[${i + 1}] ${s.title} (${s.url}): ${s.snippet}`).join("\n")}` : "No web sources are available; stick to well-established fundamentals."}\n\nProduce a detailed outline of 5–7 sections with key points, plus 3 FAQ questions. Return JSON: {"title":"...","sections":[{"h":"...","points":["..."]}],"faqs":["question"]}`,
     { purpose: "outline" },
   );
 
@@ -115,7 +114,7 @@ Return JSON exactly: {"title":"...","metaTitle":"≤60 chars","description":"120
       imageAlt: written.imageAlt,
       sources: sources as never,
       qualityReport: quality as never,
-      structuredData: structuredDataFor(slug, written, "Cognicsa Academy Editorial Team", new Date()) as never,
+      structuredData: structuredDataFor(slug, written, "Cognicsa Team", new Date()) as never,
       revisions: { create: { version: 1, snapshot: written as never, note: "AI draft" } },
     },
   });

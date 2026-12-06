@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { PageHero } from "@/components/sections/page-hero";
 import { pageMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
+import { withSeoOverrides } from "@/lib/seo/page-metadata";
 
-export const metadata: Metadata = pageMetadata({ title: "Terms & Conditions", description: "Terms governing the use of the Cognicsa website.", path: "/terms" });
+const metadata: Metadata = pageMetadata({ title: "Terms & Conditions", description: "Terms governing the use of the Cognicsa website.", path: "/terms" });
 
 export default function TermsPage() {
   return (
@@ -29,3 +30,6 @@ export default function TermsPage() {
     </>
   );
 }
+
+// Applies SEO titles/descriptions approved in the admin panel (/admin/seo); unchanged when there are none.
+export const generateMetadata = withSeoOverrides(metadata);

@@ -13,8 +13,9 @@ import { academyFaqs, testimonials, tracks } from "@/lib/content/academy";
 import { JsonLd, ORG_ID, breadcrumbLd, locality, pageMetadata, webPageLd } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { WhatsAppAside } from "@/components/whatsapp/whatsapp-cta";
+import { withSeoOverrides } from "@/lib/seo/page-metadata";
 
-export const metadata: Metadata = pageMetadata({
+const metadata: Metadata = pageMetadata({
   title: "Cognicsa Academy | AI Training, Software Courses & Finishing School",
   absolute: true,
   description:
@@ -205,3 +206,6 @@ export default function AcademyPage() {
     </>
   );
 }
+
+// Applies SEO titles/descriptions approved in the admin panel (/admin/seo); unchanged when there are none.
+export const generateMetadata = withSeoOverrides(metadata);

@@ -6,8 +6,9 @@ import { ContactTabs, ContactTabsFallback } from "@/components/forms/contact-tab
 import { Reveal } from "@/components/motion/reveal";
 import { divisions, site } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
+import { withSeoOverrides } from "@/lib/seo/page-metadata";
 
-export const metadata: Metadata = pageMetadata({
+const metadata: Metadata = pageMetadata({
   title: "Contact",
   description:
     "Contact Cognicsa in Bengaluru about AI and software projects, Academy courses and admissions, or product and research partnerships with Cognicsa Innovations.",
@@ -86,3 +87,6 @@ export default function ContactPage() {
     </>
   );
 }
+
+// Applies SEO titles/descriptions approved in the admin panel (/admin/seo); unchanged when there are none.
+export const generateMetadata = withSeoOverrides(metadata);

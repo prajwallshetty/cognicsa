@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { PageHero } from "@/components/sections/page-hero";
 import { pageMetadata } from "@/lib/seo";
 import { site } from "@/lib/site";
+import { withSeoOverrides } from "@/lib/seo/page-metadata";
 
-export const metadata: Metadata = pageMetadata({ title: "Privacy Policy", description: "How Cognicsa collects, uses and protects personal information.", path: "/privacy" });
+const metadata: Metadata = pageMetadata({ title: "Privacy Policy", description: "How Cognicsa collects, uses and protects personal information.", path: "/privacy" });
 
 export default function PrivacyPage() {
   return (
@@ -34,3 +35,6 @@ export default function PrivacyPage() {
     </>
   );
 }
+
+// Applies SEO titles/descriptions approved in the admin panel (/admin/seo); unchanged when there are none.
+export const generateMetadata = withSeoOverrides(metadata);

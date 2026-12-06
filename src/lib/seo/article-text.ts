@@ -1,4 +1,4 @@
-import type { Block, Section } from "@/lib/academy/content/blog-types";
+import type { Block, Section } from "@/lib/blog/types";
 
 /** Editable plain-text form of an article body. "## Heading", blank-line separated paragraphs, "- " lists, "> " notes, ``` code fences. */
 export function sectionsToText(sections: Section[]): string {

@@ -5,9 +5,8 @@ import { redirect } from "next/navigation";
 import { audit, type AdminUser } from "@/lib/auth/session";
 import { db } from "@/lib/prisma";
 import { guard, str, type Res } from "@/lib/admin-action";
-import { categories } from "@/lib/academy/content/blog-types";
-import { courses } from "@/lib/academy/content/courses";
-import { slugify } from "@/lib/academy/content/blog";
+import { categories, slugify } from "@/lib/blog/types";
+import { offerings } from "@/lib/seo/catalogue";
 import { generateArticle, publishArticle, readMinutes, structuredDataFor } from "@/lib/seo/content";
 import { faqsToText, textToFaqs, textToSections } from "@/lib/seo/article-text";
 
@@ -37,7 +36,7 @@ export async function createManual(_p: Res, fd: FormData): Promise<Res> {
     if (title.length < 8) throw new Error("Enter a title.");
     let slug = slugify(title), n = 1;
     while (await db().article.findUnique({ where: { slug } })) slug = `${slugify(title)}-${++n}`;
-    const a = await db().article.create({ data: { slug, title, description: "", category: categories[0].slug, intro: "", sections: [], courseSlug: courses[0].slug, status: "DRAFT", source: "MANUAL", assigneeId: u.id } });
+    const a = await db().article.create({ data: { slug, title, description: "", category: categories[0].slug, intro: "", sections: [], courseSlug: offerings[0].slug, status: "DRAFT", source: "MANUAL", assigneeId: u.id } });
     await snapshot(a.id, u, "Created");
     await audit(u, "article.create", "Article", a.id);
     redirect(`/admin/seo/content/${a.id}`);
@@ -57,13 +56,13 @@ export async function saveArticle(_p: Res, fd: FormData): Promise<Res> {
     if (description.length > 200) throw new Error("Description must be 200 characters or fewer.");
     const category = str(fd, "category"), courseSlug = str(fd, "courseSlug");
     if (!categories.some((c) => c.slug === category)) throw new Error("Choose a category.");
-    if (!courses.some((c) => c.slug === courseSlug)) throw new Error("Choose a course.");
+    if (!offerings.some((o) => o.slug === courseSlug)) throw new Error("Choose a related page.");
     const shape = { title, description, intro: str(fd, "intro"), sections, faqs };
     const a = await db().article.update({
       where: { id },
       data: { title, metaTitle: metaTitle || null, description, intro: shape.intro, sections: sections as never, faqs: faqs as never, category, courseSlug, targetKeyword: str(fd, "targetKeyword") || null, imagePrompt: str(fd, "imagePrompt") || null, imageAlt: str(fd, "imageAlt") || null, readMinutes: readMinutes(shape) },
     });
-    await db().article.update({ where: { id }, data: { structuredData: structuredDataFor(a.slug, shape, "Cognicsa Academy Editorial Team", a.publishedAt ?? new Date()) as never } });
+    await db().article.update({ where: { id }, data: { structuredData: structuredDataFor(a.slug, shape, "Cognicsa Team", a.publishedAt ?? new Date()) as never } });
     await snapshot(id, u, str(fd, "note") || "Edited");
     await audit(u, "article.edit", "Article", id);
     if (a.status === "PUBLISHED") { updateTag("posts"); updateTag("links"); }

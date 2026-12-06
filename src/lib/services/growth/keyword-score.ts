@@ -29,7 +29,7 @@ export async function scoreKeywords(log: (m: string) => void = () => {}) {
     const kt = tokens(k.term);
     const comps: Component[] = [];
     const rel = Math.max(0, ...heads.map((h) => overlap(kt, h)));
-    comps.push({ name: "Relevance to Academy topics", value: Math.min(1, rel * 1.5), weight: W.relevance, source: "rule", detail: `${Math.round(rel * 100)}% word overlap with the closest course/article title` });
+    comps.push({ name: "Relevance to website topics", value: Math.min(1, rel * 1.5), weight: W.relevance, source: "rule", detail: `${Math.round(rel * 100)}% word overlap with the closest page or article title` });
     const m = q.get(k.term);
     if (m && m.impressions > 0) {
       comps.push({ name: "Search demand (your impressions)", value: Math.min(1, Math.log10(1 + m.impressions) / 3), weight: W.demand, source: "measured", detail: `${m.impressions} impressions, ${m.clicks} clicks in 28 days (Search Console)` });

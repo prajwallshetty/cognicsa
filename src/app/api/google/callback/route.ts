@@ -2,19 +2,19 @@ import { NextResponse, type NextRequest } from "next/server";
 import { audit, currentUser } from "@/lib/auth/session";
 import { can, type Role } from "@/lib/auth/permissions";
 import { connectWithCode } from "@/lib/integrations/google/google";
-import { absoluteUrl } from "@/lib/academy/site";
+import { absoluteUrl } from "@/lib/seo";
 
 export async function GET(req: NextRequest) {
   const back = (q: string) => {
     const r = NextResponse.redirect(absoluteUrl(`/admin/settings/integrations?${q}`));
-    r.cookies.set("academy_google_state", "", { path: "/", maxAge: 0 });
+    r.cookies.set("google_oauth_state", "", { path: "/", maxAge: 0 });
     return r;
   };
   const u = await currentUser();
   if (!u || !can(u.role as Role, "settings.credentials")) return NextResponse.redirect(absoluteUrl("/admin"));
   const p = req.nextUrl.searchParams;
   if (p.get("error")) return back(`error=${encodeURIComponent(p.get("error")!)}`);
-  const expected = req.cookies.get("academy_google_state")?.value;
+  const expected = req.cookies.get("google_oauth_state")?.value;
   if (!expected || p.get("state") !== expected) return back("error=state-mismatch");
   const code = p.get("code");
   if (!code) return back("error=missing-code");

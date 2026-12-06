@@ -18,7 +18,7 @@ export default async function OptimizerPage({ searchParams }: PageProps<"/admin/
   const overrides = await db().pageOverride.findMany({ orderBy: { updatedAt: "desc" }, take: 50 });
   return (
     <>
-      <PageTitle title="Page optimizer" description="Paste an Academy page URL. The page is fetched live, scored on-page, and the AI proposes improvements. Nothing changes until you approve it." />
+      <PageTitle title="Page optimizer" description="Paste a page URL from the website. The page is fetched live, scored on-page, and the AI proposes improvements. Nothing changes until you approve it." />
       <Panel>
         <form className="flex flex-wrap items-end gap-3" method="get">
           <div className="min-w-72 flex-1"><label className={labelCls} htmlFor="url">Page URL or path</label><input id="url" name="url" defaultValue={url} placeholder="https://cognicsa.com/academy/courses/python-programming" className={fieldCls} /></div>

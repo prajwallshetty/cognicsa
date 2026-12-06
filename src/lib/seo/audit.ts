@@ -2,7 +2,7 @@ import "server-only";
 import * as cheerio from "cheerio";
 import { db } from "@/lib/prisma";
 import { llmJson, AiNotConfigured } from "@/lib/integrations/ai/run";
-import { site } from "@/lib/academy/site";
+import { site } from "@/lib/site";
 import { inventory } from "./inventory";
 
 type Sev = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
@@ -84,8 +84,8 @@ async function checkRobots(issues: Issue[]) {
     const t = await r.text();
     if (/^\s*disallow:\s*\/\s*$/im.test(t) && /user-agent:\s*\*/i.test(t)) issues.push({ code: "ROBOTS_BLOCKS_ALL", severity: "CRITICAL", url: u, message: "robots.txt disallows the entire site for all crawlers.", recommendation: "Remove 'Disallow: /' for production." });
     if (!/sitemap:/i.test(t)) issues.push({ code: "ROBOTS_NO_SITEMAP", severity: "LOW", url: u, message: "robots.txt does not reference a sitemap.", recommendation: `Add 'Sitemap: ${site.url}/sitemap.xml'.` });
-    else if (!t.includes(`/sitemap.xml`)) issues.push({ code: "ROBOTS_SITEMAP_MISSING_ACADEMY", severity: "MEDIUM", url: u, message: "robots.txt does not reference the Academy sitemap.", recommendation: `Add 'Sitemap: ${site.url}/sitemap.xml'.` });
-    if (/^\s*disallow:\s*\/(courses|workshops|blog|admissions)\/?\s*$/im.test(t)) issues.push({ code: "ROBOTS_BLOCKS_ACADEMY", severity: "CRITICAL", url: u, message: "robots.txt blocks the Academy section.", recommendation: "Allow /courses, /workshops and /blog." });
+    else if (!t.includes(`/sitemap.xml`)) issues.push({ code: "ROBOTS_SITEMAP_WRONG", severity: "MEDIUM", url: u, message: "robots.txt does not reference the website sitemap.", recommendation: `Add 'Sitemap: ${site.url}/sitemap.xml'.` });
+    if (/^\s*disallow:\s*\/(technologies|academy|innovations|blog|about|contact)\/?\s*$/im.test(t)) issues.push({ code: "ROBOTS_BLOCKS_SECTION", severity: "CRITICAL", url: u, message: "robots.txt blocks a public section of the website.", recommendation: "Disallow only /admin and /api." });
   } catch (e) {
     issues.push({ code: "ROBOTS_UNREACHABLE", severity: "MEDIUM", url: u, message: `robots.txt could not be fetched: ${e instanceof Error ? e.message : e}`, recommendation: "Check the root site's robots.txt." });
   }
@@ -229,7 +229,7 @@ async function proposeFixes(runId: string, log: (m: string) => void) {
     const current = (i.details as { title?: string; description?: string } | null)?.[field] ?? null;
     let proposed: string | null = null;
     try {
-      const r = await llmJson<{ value: string }>("audit", `Write a new SEO ${field} for this page of Cognicsa Academy (Bengaluru AI training). ${field === "title" ? "Max 60 characters, unique, include the main topic." : "120–155 characters, compelling, accurate, no hype."}\nPage: ${page.title}\nSummary: ${page.description}\nProblem: ${i.message}\nReturn JSON {"value":"..."}`, { purpose: "seo_fix" });
+      const r = await llmJson<{ value: string }>("audit", `Write a new SEO ${field} for this page of the Cognicsa website (Bengaluru technology company: AI and software engineering, embedded systems, automation, and Cognicsa Academy training). ${field === "title" ? "Max 60 characters, unique, include the main topic." : "120–155 characters, compelling, accurate, no hype."}\nPage: ${page.title}\nSummary: ${page.description}\nProblem: ${i.message}\nReturn JSON {"value":"..."}`, { purpose: "seo_fix" });
       proposed = r.value?.trim() || null;
     } catch (e) {
       if (!(e instanceof AiNotConfigured)) log(`LLM fix failed for ${path}: ${e instanceof Error ? e.message : e}`);

@@ -5,7 +5,7 @@ import { fieldCls, labelCls } from "@/components/admin/ui";
 
 /** Builds a tagged link so campaign traffic and the enquiries it produces can be attributed. Runs entirely in the browser. */
 export function UtmBuilder({ origin }: { origin: string }) {
-  const [v, setV] = useState({ path: "/academy/courses/ai-machine-learning", source: "", medium: "", campaign: "" });
+  const [v, setV] = useState({ path: "/academy/programmes/ai-finishing-school", source: "", medium: "", campaign: "" });
   const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").slice(0, 60);
   const q = new URLSearchParams(); if (v.source) q.set("utm_source", slug(v.source)); if (v.medium) q.set("utm_medium", slug(v.medium)); if (v.campaign) q.set("utm_campaign", slug(v.campaign));
   const url = `${origin}${v.path.startsWith("/") ? v.path : `/${v.path}`}${q.size ? `?${q}` : ""}`;

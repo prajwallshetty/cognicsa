@@ -7,7 +7,7 @@ import { guard, str, type Res } from "@/lib/admin-action";
 import { nextRun, workflows } from "@/lib/services/jobs/scheduler";
 import { runJob, enqueue } from "@/lib/services/jobs/queue";
 
-const done = () => revalidatePath("/admin/seo/automation");
+const done = () => revalidatePath("/admin/seo/automations");
 const known = (k: string) => { if (!workflows.some((w) => w.key === k)) throw new Error("Unknown workflow."); return k; };
 
 export async function saveAutomation(_p: Res, fd: FormData): Promise<Res> {

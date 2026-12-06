@@ -11,8 +11,9 @@ import { Reveal } from "@/components/motion/reveal";
 import { TechnologiesArt } from "@/components/visuals/division-art";
 import { capabilities, homeCapabilities } from "@/lib/content/technologies";
 import { pageMetadata } from "@/lib/seo";
+import { withSeoOverrides } from "@/lib/seo/page-metadata";
 
-export const metadata: Metadata = pageMetadata({
+const metadata: Metadata = pageMetadata({
   title: "Cognicsa Technologies | AI, Software & Engineering Solutions",
   absolute: true,
   description:
@@ -157,3 +158,6 @@ export default function TechnologiesPage() {
     </>
   );
 }
+
+// Applies SEO titles/descriptions approved in the admin panel (/admin/seo); unchanged when there are none.
+export const generateMetadata = withSeoOverrides(metadata);

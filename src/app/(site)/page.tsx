@@ -14,6 +14,7 @@ import {
   RadioTower,
   Workflow,
 } from "lucide-react";
+import { withSeoOverrides } from "@/lib/seo/page-metadata";
 import { Button } from "@/components/ui/button";
 import { CssWordReveal } from "@/components/motion/css-word-reveal";
 import { Reveal } from "@/components/motion/reveal";
@@ -32,7 +33,7 @@ import { WhatsAppCta } from "@/components/whatsapp/whatsapp-cta";
 const description =
   "Cognicsa delivers intelligent software, AI applications, embedded systems, industrial automation and professional technology education through its Technologies, Academy and Innovations divisions.";
 
-export const metadata: Metadata = pageMetadata({
+const metadata: Metadata = pageMetadata({
   title: `${site.name} | AI, Software Engineering & Technology Solutions`,
   description,
   path: "/",
@@ -467,3 +468,6 @@ export default function HomePage() {
     </>
   );
 }
+
+// Applies SEO titles/descriptions approved in the admin panel (/admin/seo); unchanged when there are none.
+export const generateMetadata = withSeoOverrides(metadata);

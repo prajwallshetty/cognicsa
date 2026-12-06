@@ -1,9 +1,8 @@
 import "server-only";
 import { db } from "@/lib/prisma";
 import { llmJson } from "@/lib/integrations/ai/run";
-import { allPosts } from "@/lib/academy/content/blog";
-import type { Post, Section } from "@/lib/academy/content/blog-types";
-import { courses } from "@/lib/academy/content/courses";
+import { allPosts, type Post, type Section } from "@/lib/blog/posts";
+import { durationWeeks, getOffering, offerings } from "@/lib/seo/catalogue";
 import { inventory, overlap, tokens } from "@/lib/seo/inventory";
 import { sectionsToText } from "@/lib/seo/article-text";
 import { checkQuality, existingTitles, type DraftShape } from "@/lib/seo/quality";
@@ -48,17 +47,19 @@ export async function inspectArticle(p: Post): Promise<{ score: number; findings
   const weak = p.sections.filter((s) => s.h.trim().split(/\s+/).length <= 1 || GENERIC.has(s.h.trim().toLowerCase()));
   const dup = p.sections.map((s) => s.h.toLowerCase()).filter((h, i, a) => a.indexOf(h) !== i);
   if (weak.length || dup.length) f.push({ code: "WEAK_HEADINGS", severity: "LOW", message: "Some headings are generic, one word or duplicated.", detail: [...weak.map((s) => s.h), ...dup] });
-  const practical = ["python", "machine-learning", "generative-ai", "software-development"].includes(p.category);
+  const practical = ["artificial-intelligence", "software-engineering", "embedded-systems", "industrial-automation"].includes(p.category);
   const hasExample = p.sections.some((s) => s.body.some((b) => typeof b === "object" && "code" in b)) || /\b(for example|for instance|e\.g\.|such as)\b/i.test(text);
   if (practical && !hasExample) f.push({ code: "NO_EXAMPLES", severity: "MEDIUM", message: "No worked example, code block or “for example” found in a practical topic." });
 
-  const course = courses.find((c) => c.slug === p.courseSlug);
-  if (course && !text.includes(`/courses/${course.slug}`) && !new RegExp(course.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(text)) f.push({ code: "NO_COURSE_LINK", severity: "LOW", message: `Never mentions or links the related course (${course.name}) in the body.` });
-  for (const c of courses) {
+  const course = getOffering(p.courseSlug);
+  if (course && !text.includes(course.path) && !new RegExp(course.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(text)) f.push({ code: "NO_COURSE_LINK", severity: "LOW", message: `Never mentions or links the related page (${course.name}) in the body.` });
+  for (const c of offerings) {
+    const total = durationWeeks(c.duration);
+    if (total === null) continue;
     const m = new RegExp(`${c.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[^.]{0,80}?(\\d+)[- ](week|month)s?`, "i").exec(text);
     if (m) {
       const weeks = Number(m[1]) * (m[2].toLowerCase() === "month" ? 4.345 : 1);
-      if (Math.abs(weeks - c.weeksTotal) > 1.5) f.push({ code: "COURSE_INFO_MISMATCH", severity: "HIGH", message: `States ${m[1]} ${m[2]}s for ${c.name}, but the course page says ${c.duration}.`, detail: [m[0]] });
+      if (Math.abs(weeks - total) > 1.5) f.push({ code: "COURSE_INFO_MISMATCH", severity: "HIGH", message: `States ${m[1]} ${m[2]}s for ${c.name}, but its page says ${c.duration}.`, detail: [m[0]] });
     }
   }
 
@@ -93,14 +94,14 @@ export async function proposeRefresh(slug: string, queries: string[] = []): Prom
   const p = (await allPosts()).find((x) => x.slug === slug);
   if (!p) throw new Error("Article not found.");
   const review = await inspectArticle(p);
-  const course = courses.find((c) => c.slug === p.courseSlug);
+  const course = getOffering(p.courseSlug);
   const res = await llmJson<Revised>(
     "writing",
-    `You are refreshing an existing educational article for Cognicsa Academy (Bengaluru). PRESERVE all accurate, valuable existing information, structure and voice. Change only what the findings require; add what is missing. Never invent statistics, studies, quotes, salaries, fees, dates or outcomes. Do not remove content unless it is wrong or duplicated. Where you cannot verify a fact, leave the original wording unchanged.
-Link naturally to relevant Academy pages using markdown [text](/courses/slug) only for these courses: ${JSON.stringify(courses.map((c) => ({ slug: c.slug, name: c.name, duration: c.duration })))}.
+    `You are refreshing an existing article on the blog of Cognicsa (Bengaluru technology company: AI and software engineering services, embedded systems, automation, and Cognicsa Academy training). PRESERVE all accurate, valuable existing information, structure and voice. Change only what the findings require; add what is missing. Never invent statistics, studies, quotes, salaries, fees, dates or outcomes. Do not remove content unless it is wrong or duplicated. Where you cannot verify a fact, leave the original wording unchanged.
+Link naturally to relevant Cognicsa pages using markdown [text](path) only for these pages: ${JSON.stringify(offerings.map((o) => ({ path: o.path, name: o.name, duration: o.duration })))}.
 FINDINGS: ${JSON.stringify(review.findings.map((f) => ({ code: f.code, message: f.message, detail: f.detail })))}
 REAL SEARCH QUERIES TO ANSWER (from Search Console): ${JSON.stringify(queries)}
-RELATED COURSE: ${course ? JSON.stringify({ name: course.name, duration: course.duration, slug: course.slug }) : "none"}
+RELATED PAGE: ${course ? JSON.stringify({ name: course.name, duration: course.duration, path: course.path }) : "none"}
 
 CURRENT ARTICLE
 Title: ${p.title}

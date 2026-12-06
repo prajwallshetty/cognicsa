@@ -10,8 +10,9 @@ import { Reveal } from "@/components/motion/reveal";
 import { finishingSchool, tracks } from "@/lib/content/academy";
 import { programmes } from "@/lib/content/programmes";
 import { pageMetadata } from "@/lib/seo";
+import { withSeoOverrides } from "@/lib/seo/page-metadata";
 
-export const metadata: Metadata = pageMetadata({
+const metadata: Metadata = pageMetadata({
   title: "AI & Software Development Courses in Bengaluru | Cognicsa Academy",
   absolute: true,
   description:
@@ -132,3 +133,6 @@ export default function ProgrammesPage() {
     </>
   );
 }
+
+// Applies SEO titles/descriptions approved in the admin panel (/admin/seo); unchanged when there are none.
+export const generateMetadata = withSeoOverrides(metadata);

@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { currentUser } from "@/lib/auth/session";
 import { can, type Role } from "@/lib/auth/permissions";
 import { authUrl, googleConfigured } from "@/lib/integrations/google/google";
-import { absoluteUrl } from "@/lib/academy/site";
+import { absoluteUrl } from "@/lib/seo";
 
 export async function GET() {
   const u = await currentUser();
@@ -11,6 +11,6 @@ export async function GET() {
   if (!(await googleConfigured())) return NextResponse.redirect(absoluteUrl("/admin/settings/integrations?error=not-configured"));
   const state = randomBytes(24).toString("base64url");
   const res = NextResponse.redirect(await authUrl(state));
-  res.cookies.set("academy_google_state", state, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 600 });
+  res.cookies.set("google_oauth_state", state, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 600 });
   return res;
 }

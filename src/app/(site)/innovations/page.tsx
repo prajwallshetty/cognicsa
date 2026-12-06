@@ -12,8 +12,9 @@ import { InnovationsArt } from "@/components/visuals/division-art";
 import { innovationAreas, innovationProcess } from "@/lib/content/innovations";
 import { pageMetadata } from "@/lib/seo";
 import { WhatsAppAside } from "@/components/whatsapp/whatsapp-cta";
+import { withSeoOverrides } from "@/lib/seo/page-metadata";
 
-export const metadata: Metadata = pageMetadata({
+const metadata: Metadata = pageMetadata({
   title: "Cognicsa Innovations | AI Products, Research & Technology Development",
   absolute: true,
   description:
@@ -126,3 +127,6 @@ export default function InnovationsPage() {
     </>
   );
 }
+
+// Applies SEO titles/descriptions approved in the admin panel (/admin/seo); unchanged when there are none.
+export const generateMetadata = withSeoOverrides(metadata);

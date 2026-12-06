@@ -11,10 +11,11 @@ import { finishingSchool } from "@/lib/content/academy";
 import { JsonLd, ORG_ID, pageMetadata } from "@/lib/seo";
 import { WhatsAppAside } from "@/components/whatsapp/whatsapp-cta";
 import { site } from "@/lib/site";
+import { withSeoOverrides } from "@/lib/seo/page-metadata";
 
 const path = "/academy/programmes/ai-finishing-school";
 
-export const metadata: Metadata = pageMetadata({
+const metadata: Metadata = pageMetadata({
   title: "AI Finishing School in Bengaluru | Cognicsa Academy",
   absolute: true,
   description:
@@ -165,3 +166,6 @@ export default function FinishingSchoolPage() {
     </>
   );
 }
+
+// Applies SEO titles/descriptions approved in the admin panel (/admin/seo); unchanged when there are none.
+export const generateMetadata = withSeoOverrides(metadata);

@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { db, hasDb } from "@/lib/prisma";
+import { databaseStatus, db } from "@/lib/prisma";
 import { ActionForm, Submit } from "@/components/admin/forms";
 import { fieldCls, labelCls } from "@/components/admin/ui";
 import { Shell } from "../shell";
 import { createFirstAdmin } from "./actions";
 
 export default async function SetupPage() {
-  if (!hasDb) redirect("/admin");
+  if ((await databaseStatus()).state !== "ok") redirect("/admin");
   if ((await db().user.count()) > 0) redirect("/admin");
   return (
     <Shell>

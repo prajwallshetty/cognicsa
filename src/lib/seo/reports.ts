@@ -1,8 +1,8 @@
 import "server-only";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { db } from "@/lib/prisma";
-import { site } from "@/lib/academy/site";
-import { allPosts } from "@/lib/academy/content/blog";
+import { site } from "@/lib/site";
+import { allPosts } from "@/lib/blog/posts";
 
 export type ReportData = {
   generatedAt: string;
@@ -84,7 +84,7 @@ const row = (...c: unknown[]) => c.map(csvCell).join(",");
 
 export function reportCsv(r: ReportData): string {
   const L: string[] = [];
-  L.push(row("Cognicsa Academy SEO report"), row("Period", r.period.from, r.period.to), row("Generated", r.generatedAt), "");
+  L.push(row("Cognicsa SEO report"), row("Period", r.period.from, r.period.to), row("Generated", r.generatedAt), "");
   L.push(row("ORGANIC SEARCH"));
   if (r.organic) L.push(row("Clicks", "Impressions", "CTR", "Avg position"), row(r.organic.clicks, r.organic.impressions, r.organic.ctr.toFixed(4), r.organic.position.toFixed(1)));
   else L.push(row("Search Console not connected — no data"));
@@ -115,7 +115,7 @@ export async function reportPdf(r: ReportData): Promise<Uint8Array> {
     for (const l of lines) { need(size + 4); page.drawText(l, { x: M + (o.indent ?? 0), y: y - size, size, font: f, color: rgb(...(o.color ?? [0.09, 0.13, 0.22])) }); y -= size + 4; }
   };
   const h = (s: string) => { y -= 10; need(30); text(s, { size: 13, b: true, color: [0.14, 0.3, 0.85] }); };
-  text("Cognicsa Academy — SEO report", { size: 20, b: true });
+  text("Cognicsa — SEO report", { size: 20, b: true });
   text(`${r.period.from} to ${r.period.to}  ·  generated ${r.generatedAt.slice(0, 10)}`, { color: [0.4, 0.45, 0.52] });
   h("Organic search");
   if (r.organic) { text(`Clicks ${r.organic.clicks}  ·  Impressions ${r.organic.impressions}  ·  CTR ${(r.organic.ctr * 100).toFixed(2)}%  ·  Avg position ${r.organic.position.toFixed(1)}`); if (r.organic.previous) text(`Previous period: ${r.organic.previous.clicks} clicks, ${r.organic.previous.impressions} impressions`, { color: [0.4, 0.45, 0.52] }); }

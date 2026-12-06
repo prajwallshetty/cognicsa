@@ -2,9 +2,8 @@ import "server-only";
 import { db } from "@/lib/prisma";
 import type { SeoAction } from "@/generated/prisma/client";
 import { llmJson } from "@/lib/integrations/ai/run";
-import { categories } from "@/lib/academy/content/blog-types";
-import { courses } from "@/lib/academy/content/courses";
-import { allPosts } from "@/lib/academy/content/blog";
+import { allPosts, categories } from "@/lib/blog/posts";
+import { offerings } from "@/lib/seo/catalogue";
 import { inventory, overlap, tokens } from "@/lib/seo/inventory";
 import { generateArticle } from "@/lib/seo/content";
 import { generateLinkSuggestions } from "@/lib/seo/links";
@@ -106,17 +105,17 @@ export async function prepareAction(id: string): Promise<SeoAction> {
   if (a.kind === "ctr_fix") {
     const queries = [String(p.query)];
     const r = await llmJson<{ title: string; description: string; rationale: string }>("writing",
-      `Rewrite the SEO title and meta description for this page of Cognicsa Academy (AI & software training, Bengaluru) to earn more clicks for the search query, WITHOUT misleading and without inventing facts, prices, placements or guarantees.
+      `Rewrite the SEO title and meta description for this page of Cognicsa (cognicsa.com: AI and software engineering services, embedded systems, automation, and Cognicsa Academy training, Bengaluru) to earn more clicks for the search query, WITHOUT misleading and without inventing facts, prices, placements or guarantees.
 Page: ${a.path}\nCurrent title: ${page?.title}\nCurrent description: ${page?.description}\nSearch queries it ranks for: ${JSON.stringify(queries)}\nPage summary: ${(page?.text ?? "").slice(0, 600)}
 Rules: title ≤ 60 characters and includes the query's key words naturally; description 120–155 characters, specific, with a clear benefit/next step. Return JSON {"title":"...","description":"...","rationale":"one sentence"}`, { purpose: "ctr_fix" });
     p.proposedTitle = r.title?.trim(); p.proposedDescription = r.description?.trim(); p.rationale = r.rationale;
   } else if (a.kind === "content_gap") {
     const query = String(p.query);
     const r = await llmJson<{ topic: string; angle: string; category: string; courseSlug: string }>("research",
-      `Plan ONE useful article for Cognicsa Academy (AI & software training, Bengaluru) that answers this real search query: "${query}". It must serve a learner's real question.
-Categories: ${JSON.stringify(categories.map((c) => c.slug))}\nCourses: ${JSON.stringify(courses.map((c) => c.slug))}\nExisting titles (avoid duplicates): ${JSON.stringify((await allPosts()).map((x) => x.title))}
+      `Plan ONE useful blog article for Cognicsa (cognicsa.com: AI and software engineering services, embedded systems, automation, and Cognicsa Academy training, Bengaluru) that answers this real search query: "${query}". It must serve the searcher's real question.
+Categories: ${JSON.stringify(categories.map((c) => c.slug))}\nRelated pages (courseSlug): ${JSON.stringify(offerings.map((o) => ({ slug: o.slug, name: o.name })))}\nExisting titles (avoid duplicates): ${JSON.stringify((await allPosts()).map((x) => x.title))}
 Return JSON {"topic":"working title","angle":"what makes it useful","category":"slug","courseSlug":"slug"}`, { purpose: "gap_topic" });
-    if (!categories.some((c) => c.slug === r.category) || !courses.some((c) => c.slug === r.courseSlug)) throw new Error("The model chose an unknown category or course.");
+    if (!categories.some((c) => c.slug === r.category) || !offerings.some((o) => o.slug === r.courseSlug)) throw new Error("The model chose an unknown category or related page.");
     const kw = await db().keyword.upsert({ where: { term: query.toLowerCase() }, create: { term: query.toLowerCase() }, update: {} });
     const plan = await db().contentPlan.create({ data: { topic: r.topic.slice(0, 200), angle: r.angle, category: r.category, courseSlug: r.courseSlug, keywordId: kw.id } });
     p.planId = plan.id; p.topic = r.topic;
@@ -127,7 +126,7 @@ Return JSON {"topic":"working title","angle":"what makes it useful","category":"
     p.revised = r.revised; p.revisedValidation = r.validation;
   } else if (["growing_query", "content_depth", "declining_page", "declining_visibility", "low_conversion"].includes(a.kind)) {
     const r = await llmJson<{ recommendations: string[] }>("research",
-      `Give 3–5 specific, practical on-page recommendations for this page of Cognicsa Academy. Base them ONLY on the data below; do not invent causes or numbers.\nPage: ${a.path}\nProblem: ${a.reason}\nData: ${JSON.stringify(a.evidence)}\nPage title: ${page?.title}\nReturn JSON {"recommendations":["..."]}`, { purpose: "page_recommendations" });
+      `Give 3–5 specific, practical on-page recommendations for this page of the Cognicsa website. Base them ONLY on the data below; do not invent causes or numbers.\nPage: ${a.path}\nProblem: ${a.reason}\nData: ${JSON.stringify(a.evidence)}\nPage title: ${page?.title}\nReturn JSON {"recommendations":["..."]}`, { purpose: "page_recommendations" });
     p.recommendation = r.recommendations;
   } else return a;
   await db().seoAction.update({ where: { id }, data: { payload: p as never } });

@@ -194,7 +194,7 @@ export async function detect(): Promise<DetectionReport> {
         basis: "measured",
         impact: { label: `${c.impressions} impressions/28 days to capture`, estimate: null, unit: "impressions", basis: "measured impressions", note: "Not a forecast." },
         weight: c.impressions / 12,
-        confidence: level(c.impressions, 40, 150), confidenceWhy: "Query demand is measured; whether it suits the Academy still needs your judgement.",
+        confidence: level(c.impressions, 40, 150), confidenceWhy: "Query demand is measured; whether it suits the website still needs your judgement.",
         difficulty: "MEDIUM", risk: "LOW",
         solution: "Plan a focused article (or add a section to the most relevant page) that answers this query.",
         payload: { query: q }, requiresApproval: true,

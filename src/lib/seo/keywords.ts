@@ -1,8 +1,8 @@
 import "server-only";
 import { db } from "@/lib/prisma";
 import { llmJson } from "@/lib/integrations/ai/run";
-import { categories } from "@/lib/academy/content/blog-types";
-import { courses } from "@/lib/academy/content/courses";
+import { categories } from "@/lib/blog/types";
+import { offerings } from "./catalogue";
 import { inventory, overlap, tokens } from "./inventory";
 import { fetchKeywordMetrics } from "./providers";
 
@@ -37,10 +37,10 @@ export async function discoverKeywords(seedTerms?: string[]) {
   const existing = (await db().keyword.findMany({ select: { term: true }, take: 300 })).map((k) => k.term);
   const res = await llmJson<{ keywords: Expanded }>(
     "research",
-    `You are an SEO researcher for Cognicsa Academy, an AI and software training academy in Bengaluru, India.
+    `You are an SEO researcher for Cognicsa (cognicsa.com), a Bengaluru technology and engineering company offering AI and software engineering services, embedded systems and IoT, industrial automation and digital transformation, plus Cognicsa Academy training programmes and workshops.
 Seed keywords: ${JSON.stringify(seeds)}
 Already tracked (do not repeat): ${JSON.stringify(existing.slice(0, 150))}
-Suggest up to 40 related search queries real learners in India might type (course, comparison, how-to, career and local-intent queries). Prefer specific, natural phrases. Do NOT estimate search volume or difficulty.
+Suggest up to 40 related search queries real people in India might type (service, training, comparison, how-to, career and local-intent queries). Prefer specific, natural phrases. Do NOT estimate search volume or difficulty.
 Return JSON: {"keywords":[{"term":"...","intent":"informational|commercial|transactional|navigational","cluster":"short topical cluster name"}]}`,
     { purpose: "keyword_discovery" },
   );
@@ -65,7 +65,7 @@ export async function clusterKeywords() {
   if (!rows.length) return 0;
   const res = await llmJson<{ keywords: { term: string; intent: string; cluster: string }[] }>(
     "research",
-    `Classify these keywords for an AI training academy. For each give search intent (informational|commercial|transactional|navigational) and a short cluster name; reuse cluster names where topics match.
+    `Classify these keywords for Cognicsa, a technology company (AI and software engineering services, embedded systems, automation) that also runs AI and software training. For each give search intent (informational|commercial|transactional|navigational) and a short cluster name; reuse cluster names where topics match.
 Keywords: ${JSON.stringify(rows.map((r) => r.term))}
 Return JSON: {"keywords":[{"term":"...","intent":"...","cluster":"..."}]}`,
     { purpose: "keyword_clustering" },
@@ -121,21 +121,23 @@ export async function cannibalisation(): Promise<{ items: Cannibal[]; hasGsc: bo
   return { items: items.slice(0, 60), hasGsc };
 }
 
-/** Suggests which existing course page each untargeted keyword belongs on. */
+/** Suggests which existing website page each untargeted keyword belongs on. */
 export async function suggestForPages() {
   const kws = await db().keyword.findMany({ where: { status: "NEW", targetPath: null }, take: 60 });
   if (!kws.length) return 0;
+  const pages = (await inventory()).filter((p) => p.type !== "article").map((p) => ({ path: p.path, name: p.title }));
+  const known = new Set(pages.map((p) => p.path));
   const res = await llmJson<{ map: { term: string; path: string }[] }>(
     "research",
     `Map each keyword to the single best existing page, or null if none fits.
-Pages: ${JSON.stringify(courses.map((c) => ({ path: `/courses/${c.slug}`, name: c.name })).concat([{ path: "/workshops/two-day-ai-workshop", name: "Two-Day AI Workshop" }, { path: "/workshops/college-ai-workshops", name: "College AI Workshops" }]))}
+Pages: ${JSON.stringify(pages)}
 Keywords: ${JSON.stringify(kws.map((k) => k.term))}
-Return JSON: {"map":[{"term":"...","path":"/courses/... or null"}]}`,
+Return JSON: {"map":[{"term":"...","path":"/one/of/the/paths or null"}]}`,
     { purpose: "keyword_page_mapping" },
   );
   let n = 0;
   for (const m of res.map ?? []) {
-    if (!m.path || !/^\/(courses|workshops)\//.test(m.path)) continue;
+    if (!m.path || !known.has(m.path)) continue;
     const r = await db().keyword.updateMany({ where: { term: norm(m.term) }, data: { targetPath: m.path } });
     n += r.count;
   }
@@ -150,16 +152,16 @@ export async function recommendTopics(max = 8) {
   const plans = await db().contentPlan.findMany({ select: { topic: true }, take: 200 });
   const res = await llmJson<{ topics: { topic: string; keyword: string; angle: string; category: string; courseSlug: string }[] }>(
     "research",
-    `Plan up to ${max} blog articles for Cognicsa Academy that would close these keyword gaps. Each must serve a learner's real question, not stuff keywords.
+    `Plan up to ${max} articles for the Cognicsa website blog (Cognicsa is a Bengaluru technology company: AI and software engineering services, embedded systems, automation, and the Cognicsa Academy training programmes) that would close these keyword gaps. Each must serve a reader's real question, not stuff keywords.
 Gap keywords: ${JSON.stringify(gaps)}
 Existing/planned topics (avoid duplicates): ${JSON.stringify(plans.map((p) => p.topic))}
 Categories: ${JSON.stringify(categories.map((c) => c.slug))}
-Courses (courseSlug): ${JSON.stringify(courses.map((c) => c.slug))}
-Return JSON: {"topics":[{"topic":"working title","keyword":"primary keyword","angle":"what makes it useful and original","category":"one category slug","courseSlug":"one course slug"}]}`,
+Related pages (courseSlug): ${JSON.stringify(offerings.map((o) => ({ slug: o.slug, name: o.name })))}
+Return JSON: {"topics":[{"topic":"working title","keyword":"primary keyword","angle":"what makes it useful and original","category":"one category slug","courseSlug":"one related page slug"}]}`,
     { purpose: "topic_planning" },
   );
   let n = 0;
-  const slugs = new Set(courses.map((c) => c.slug)), cats = new Set(categories.map((c) => c.slug));
+  const slugs = new Set(offerings.map((o) => o.slug)), cats = new Set(categories.map((c) => c.slug));
   for (const t of res.topics ?? []) {
     if (!t.topic || !cats.has(t.category as never) || !slugs.has(t.courseSlug)) continue;
     const kw = await db().keyword.findUnique({ where: { term: norm(t.keyword ?? "") } });

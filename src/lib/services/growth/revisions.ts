@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/prisma";
-import { allPosts } from "@/lib/academy/content/blog";
+import { allPosts } from "@/lib/blog/posts";
 import { bust } from "./cache";
 
 export async function snapshotArticle(id: string, by: string, note: string) {

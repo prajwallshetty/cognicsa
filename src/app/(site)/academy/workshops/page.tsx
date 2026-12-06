@@ -10,13 +10,14 @@ import { SpotlightCard } from "@/components/motion/spotlight-card";
 import { scheduledWorkshops, workshopFormats } from "@/lib/content/academy";
 import { pageMetadata } from "@/lib/seo";
 import { WhatsAppAside } from "@/components/whatsapp/whatsapp-cta";
+import { withSeoOverrides } from "@/lib/seo/page-metadata";
 
 const detailPages: Record<string, string> = {
   "Two-Day AI Workshop": "/academy/workshops/two-day-ai-workshop",
   "College Technical Workshops": "/academy/workshops/college-workshops",
 };
 
-export const metadata: Metadata = pageMetadata({
+const metadata: Metadata = pageMetadata({
   title: "AI Workshops for Students, Colleges & Teams | Cognicsa Academy",
   absolute: true,
   description:
@@ -143,3 +144,6 @@ export default function WorkshopsPage() {
     </>
   );
 }
+
+// Applies SEO titles/descriptions approved in the admin panel (/admin/seo); unchanged when there are none.
+export const generateMetadata = withSeoOverrides(metadata);

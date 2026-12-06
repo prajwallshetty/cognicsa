@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { SeoAction } from "@/generated/prisma/client";
-import { allPosts } from "@/lib/academy/content/blog";
+import { allPosts } from "@/lib/blog/posts";
 import { sectionsToText } from "@/lib/seo/article-text";
 import { diffLines } from "@/lib/services/growth/diff";
 import { ActionForm, Submit } from "@/components/admin/forms";
