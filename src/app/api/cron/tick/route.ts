@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { hasDb } from "@/lib/prisma";
+import { db, hasDb } from "@/lib/prisma";
+import { automationConfig } from "@/lib/services/system/automation-config";
 import { ensureAutomations, tickScheduler } from "@/lib/services/jobs/scheduler";
 import { processDueJobs } from "@/lib/services/jobs/queue";
 
@@ -13,10 +14,25 @@ async function tick(req: NextRequest) {
   const given = Buffer.from(req.headers.get("authorization")?.replace(/^Bearer /, "") ?? ""), want = Buffer.from(secret);
   if (given.length !== want.length || !timingSafeEqual(given, want)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!hasDb) return NextResponse.json({ error: "DATABASE_URL is not configured" }, { status: 503 });
+  const cfg = automationConfig();
+  // Kill switch: nothing scheduled is queued or run. Jobs started with "Run now" in the admin panel are unaffected.
+  if (!cfg.enabled) return NextResponse.json({ paused: true, reason: "SEO_AUTOMATION_ENABLED=false" });
+  // Minimum interval between ticks that do work, however often the external cron calls (atomic across workers).
+  if (cfg.intervalMinutes && !(await claimTick(cfg.intervalMinutes))) return NextResponse.json({ skipped: true, reason: `SEO_AUTOMATION_INTERVAL_MINUTES=${cfg.intervalMinutes}` });
   await ensureAutomations();
   const queued = await tickScheduler();
-  const ran = await processDueJobs(5);
+  const ran = await processDueJobs(Math.max(5, cfg.maxConcurrentJobs));
   return NextResponse.json({ queued, ran });
 }
+/** True for exactly one caller per interval: the row is only written when the previous tick is old enough. */
+async function claimTick(minutes: number) {
+  const rows = await db().$queryRaw<{ key: string }[]>`
+    INSERT INTO "Setting"(key, value, "updatedAt") VALUES ('scheduler_tick', jsonb_build_object('at', now()), now())
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, "updatedAt" = now()
+      WHERE ("Setting".value->>'at')::timestamptz <= now() - make_interval(mins => ${minutes}::int) + interval '5 seconds'
+    RETURNING key`;
+  return rows.length === 1;
+}
+
 export const GET = tick;
 export const POST = tick;

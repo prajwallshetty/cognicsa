@@ -5,6 +5,7 @@ import { ActionForm, Submit } from "@/components/admin/forms";
 import { Badge, Panel, Stat, Table, fieldCls, labelCls, td, th } from "@/components/admin/ui";
 import { llmProviderLabels, llmProviders } from "@/lib/integrations/ai/providers";
 import { removeKey, saveKey, saveSettings, testKey } from "@/app/admin/(panel)/seo/ai/actions";
+import { ServerLimits } from "@/components/admin/server-limits";
 
 const providerOptions = llmProviders.map((p) => <option key={p} value={p}>{llmProviderLabels[p]}</option>);
 
@@ -18,6 +19,7 @@ export async function AiConfig() {
   const models = Object.fromEntries(creds.map((c) => [c.provider, c.models]));
   return (
     <>
+      <ServerLimits topics={["ai"]} />
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Calls this month" value={usage.calls} />
         <Stat label="Tokens this month" value={usage.tokens.toLocaleString("en-IN")} sub={s.monthlyTokenLimit ? `Limit ${s.monthlyTokenLimit.toLocaleString("en-IN")}` : "No token limit set"} />

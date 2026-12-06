@@ -2,12 +2,13 @@ import "server-only";
 import { db } from "@/lib/prisma";
 import { notify } from "./notify";
 import { handlers } from "./handlers";
+import { automationConfig } from "@/lib/services/system/automation-config";
 
 type EnqueueOpts = { runAt?: Date; automation?: string; maxAttempts?: number; dedupeKey?: string };
 
 export async function enqueue(type: string, payload: object = {}, opts: EnqueueOpts = {}) {
   try {
-    return await db().job.create({ data: { type, payload: payload as never, runAt: opts.runAt ?? new Date(), automation: opts.automation, maxAttempts: opts.maxAttempts ?? 3, dedupeKey: opts.dedupeKey } });
+    return await db().job.create({ data: { type, payload: payload as never, runAt: opts.runAt ?? new Date(), automation: opts.automation, maxAttempts: opts.maxAttempts ?? automationConfig().maxAttempts, dedupeKey: opts.dedupeKey } });
   } catch (e) {
     // Idempotency: the same dedupeKey never creates a second job.
     if ((e as { code?: string }).code === "P2002" && opts.dedupeKey) return db().job.findUniqueOrThrow({ where: { dedupeKey: opts.dedupeKey } });
@@ -28,7 +29,14 @@ export async function runJob(id: string) {
     const h = handlers[job.type];
     if (!h) throw new Error(`No handler registered for job type "${job.type}".`);
     log(`Started (attempt ${job.attempts + 1}/${job.maxAttempts})`);
-    const result = await h((job.payload as Record<string, unknown>) ?? {}, log);
+    // SEO_JOB_TIMEOUT_SECONDS: an attempt that runs too long is failed (and retried). The handler cannot be
+    // interrupted mid-call, but its result is discarded and the job is no longer reported as running.
+    const timeoutMs = automationConfig().jobTimeoutMs;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const result = await Promise.race([
+      h((job.payload as Record<string, unknown>) ?? {}, log),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Timed out after ${Math.round(timeoutMs / 1000)} s (SEO_JOB_TIMEOUT_SECONDS).`)), timeoutMs); }),
+    ]).finally(() => clearTimeout(timer));
     log(`Finished in ${((Date.now() - started) / 1000).toFixed(1)}s${result ? `: ${typeof result === "string" ? result : JSON.stringify(result)}` : ""}`);
     await db().job.update({ where: { id }, data: { status: "SUCCEEDED", finishedAt: new Date(), lastError: null, log: job.log + lines.join("\n") + "\n" } });
   } catch (e) {
@@ -44,28 +52,46 @@ export async function runJob(id: string) {
   }
 }
 
-/** Claims due jobs atomically (safe across concurrent workers) and runs them. Also recovers jobs stuck in RUNNING. */
-export async function processDueJobs(limit = 5) {
-  await db().$executeRaw`UPDATE "Job" SET status = 'QUEUED' WHERE status = 'RUNNING' AND "startedAt" < now() - interval '20 minutes'`;
-  let ran = 0;
-  while (ran < limit) {
-    let claimed: { id: string }[];
-    try {
-      claimed = await db().$queryRaw<{ id: string }[]>`
-        UPDATE "Job" SET status = 'RUNNING', "startedAt" = now()
-        WHERE id = (SELECT j.id FROM "Job" j WHERE j.status = 'QUEUED' AND j."runAt" <= now()
+/**
+ * Claims one due job atomically. Safe across concurrent workers: a transaction-scoped advisory lock serialises
+ * claims, so at most SEO_MAX_CONCURRENT_JOBS jobs run at once and never two of the same type.
+ */
+async function claimOne(maxRunning: number): Promise<string | null> {
+  try {
+    return await db().$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('cognicsa_job_claim'))`;
+      const claimed = await tx.$queryRaw<{ id: string }[]>`
+        UPDATE "Job" SET status = 'RUNNING', "startedAt" = clock_timestamp()
+        WHERE id = (SELECT j.id FROM "Job" j WHERE j.status = 'QUEUED' AND j."runAt" <= clock_timestamp()
           AND NOT EXISTS (SELECT 1 FROM "Job" r WHERE r.status = 'RUNNING' AND r.type = j.type)
+          AND (SELECT count(*) FROM "Job" r WHERE r.status = 'RUNNING') < ${maxRunning}::int
           ORDER BY j."runAt" LIMIT 1 FOR UPDATE SKIP LOCKED)
         RETURNING id`;
-    } catch (e) {
-      // Another worker started a job of the same type at the same instant: the partial unique index
-      // "Job_one_running_per_type" rejected this claim. Leave the job queued for the next tick.
-      if (/Job_one_running_per_type|23505|unique/i.test(String((e as Error).message))) break;
-      throw e;
-    }
-    if (!claimed.length) break;
-    await runJob(claimed[0].id);
-    ran++;
+      return claimed[0]?.id ?? null;
+    });
+  } catch (e) {
+    // The partial unique index "Job_one_running_per_type" is a second guard; leave the job for the next tick.
+    if (/Job_one_running_per_type|23505|unique/i.test(String((e as Error).message))) return null;
+    throw e;
   }
+}
+
+/** Runs up to `limit` due jobs, SEO_MAX_CONCURRENT_JOBS at a time. Also recovers jobs stuck in RUNNING. */
+export async function processDueJobs(limit = 5) {
+  const cfg = automationConfig();
+  // A job still RUNNING well past the timeout belongs to a worker that died: put it back in the queue.
+  const staleSeconds = Math.round(cfg.jobTimeoutMs / 1000) + 300;
+  await db().$executeRaw`UPDATE "Job" SET status = 'QUEUED' WHERE status = 'RUNNING' AND "startedAt" < now() - make_interval(secs => ${staleSeconds}::int)`;
+  let ran = 0, budget = limit;
+  const worker = async () => {
+    while (budget > 0) {
+      budget--;
+      const id = await claimOne(cfg.maxConcurrentJobs);
+      if (!id) return;
+      await runJob(id);
+      ran++;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(cfg.maxConcurrentJobs, limit) }, worker));
   return ran;
 }

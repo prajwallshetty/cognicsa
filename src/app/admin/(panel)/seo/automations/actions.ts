@@ -27,7 +27,7 @@ export async function saveAutomation(_p: Res, fd: FormData): Promise<Res> {
 export async function runWorkflow(_p: Res, fd: FormData): Promise<Res> {
   return guard("settings.automation", async (u) => {
     const key = known(str(fd, "key"));
-    const job = await enqueue(key, {}, { automation: key, maxAttempts: 3 });
+    const job = await enqueue(key, {}, { automation: key });
     await runJob(job.id);
     const j = await db().job.findUniqueOrThrow({ where: { id: job.id } });
     await audit(u, "automation.run", "Job", job.id);

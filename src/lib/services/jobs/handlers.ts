@@ -1,4 +1,5 @@
 import "server-only";
+import { automationConfig } from "@/lib/services/system/automation-config";
 import { db } from "@/lib/prisma";
 import { credentialStatus, getSecret, recordTest, type CredentialProvider } from "@/lib/credentials";
 import { llmJson } from "@/lib/integrations/ai/run";
@@ -26,7 +27,7 @@ export type Handler = (payload: Record<string, unknown>, log: (m: string) => voi
 export async function getWeeklyDrafts(): Promise<number> {
   const s = await db().setting.findUnique({ where: { key: "seo" } });
   const n = Number((s?.value as { weeklyDrafts?: number } | undefined)?.weeklyDrafts ?? 2);
-  return Math.max(0, Math.min(10, n));
+  return Math.max(0, Math.min(10, automationConfig().maxDraftsPerWeek ?? 10, n));
 }
 
 async function declining(log: (m: string) => void) {

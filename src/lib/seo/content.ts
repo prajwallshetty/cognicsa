@@ -2,6 +2,7 @@ import "server-only";
 import { updateTag } from "next/cache";
 import { db } from "@/lib/prisma";
 import { llmJson } from "@/lib/integrations/ai/run";
+import { automationConfig } from "@/lib/services/system/automation-config";
 import { allPosts, categories, slugify } from "@/lib/blog/posts";
 import { absoluteUrl } from "@/lib/seo";
 import { offerings } from "./catalogue";
@@ -60,6 +61,12 @@ export async function generateArticle(planId: string, log: (m: string) => void =
   const plan = await db().contentPlan.findUnique({ where: { id: planId }, include: { keyword: true } });
   if (!plan) throw new Error("Content plan not found.");
   if (plan.status === "DRAFTED") throw new Error("This plan has already been drafted.");
+  // SEO_MAX_DRAFTS_PER_WEEK: AI drafts in any rolling 7 days, whether scheduled or started by hand.
+  const cap = automationConfig().maxDraftsPerWeek;
+  if (cap != null) {
+    const recent = await db().article.count({ where: { source: "AI", createdAt: { gte: new Date(Date.now() - 7 * 86_400_000) } } });
+    if (recent >= cap) throw new Error(`The weekly AI draft limit (${cap}, SEO_MAX_DRAFTS_PER_WEEK) is reached: ${recent} drafts were created in the last 7 days.`);
+  }
   const course = offerings.find((o) => o.slug === plan.courseSlug) ?? offerings[0];
   const category = categories.find((c) => c.slug === plan.category)?.slug ?? categories[0].slug;
   const keyword = plan.keyword?.term ?? null;

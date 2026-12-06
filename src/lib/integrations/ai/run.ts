@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/prisma";
 import { getSecret } from "@/lib/credentials";
 import { callProvider, llmProviders, type LlmProvider } from "./providers";
+import { automationConfig, stricter } from "@/lib/services/system/automation-config";
 
 export type AiRole = "research" | "writing" | "audit";
 export type RoleModel = { provider: LlmProvider; model: string };
@@ -37,6 +38,16 @@ const monthStart = () => {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 };
 
+const dayStart = () => {
+  const d = new Date();
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+};
+
+export async function tokensToday() {
+  const r = await db().aiUsage.aggregate({ where: { createdAt: { gte: dayStart() } }, _sum: { inputTokens: true, outputTokens: true } });
+  return (r._sum.inputTokens ?? 0) + (r._sum.outputTokens ?? 0);
+}
+
 export async function usageThisMonth() {
   const rows = await db().aiUsage.findMany({ where: { createdAt: { gte: monthStart() } } });
   const tokens = rows.reduce((a, r) => a + r.inputTokens + r.outputTokens, 0);
@@ -67,7 +78,11 @@ export async function llm(role: AiRole, prompt: string, opts: { system?: string;
   if (!key) throw new AiNotConfigured(`The ${m.provider} API key is not connected.`);
 
   const used = await usageThisMonth();
-  if (st.monthlyLimitUsd != null && used.cost >= st.monthlyLimitUsd) throw new Error(`Monthly spending limit of $${st.monthlyLimitUsd} reached.`);
+  // Limits from the AI centre, tightened by the server's SEO_MONTHLY_BUDGET_USD / SEO_DAILY_TOKEN_LIMIT.
+  const env = automationConfig();
+  const budget = stricter(st.monthlyLimitUsd, env.monthlyBudgetUsd);
+  if (budget != null && used.cost >= budget) throw new Error(`Monthly spending limit of $${budget} reached.`);
+  if (env.dailyTokenLimit != null && (await tokensToday()) >= env.dailyTokenLimit) throw new Error(`Daily token limit of ${env.dailyTokenLimit} reached (SEO_DAILY_TOKEN_LIMIT).`);
   if (st.monthlyTokenLimit != null && used.tokens >= st.monthlyTokenLimit) throw new Error(`Monthly token limit of ${st.monthlyTokenLimit} reached.`);
 
   const r = await callProvider(m.provider, key, { model: m.model, system: opts.system, prompt, json: opts.json, maxTokens: opts.maxTokens ?? st.maxTokens[role] });

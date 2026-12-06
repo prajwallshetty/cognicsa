@@ -5,6 +5,7 @@ import { DbCard } from "@/components/admin/health";
 import { ActionForm, Submit } from "@/components/admin/forms";
 import { Badge, PageTitle, Panel, Table, td, th } from "@/components/admin/ui";
 import { validateEnvironment } from "../actions";
+import { ServerLimits } from "@/components/admin/server-limits";
 
 export const metadata = { title: "Environment" };
 const when = (iso?: string | null) => (iso ? `${iso.slice(0, 16).replace("T", " ")} UTC` : "never");
@@ -21,6 +22,7 @@ export default async function EnvironmentPage() {
       {r.ready.requiredMissing.length ? <p role="alert" data-env-missing className="mb-4 rounded-[10px] bg-[#fdecec] p-3 text-sm text-danger"><strong>Required and missing:</strong> {r.ready.requiredMissing.join(", ")}</p> : <p className="mb-4 rounded-[10px] bg-[#e7f6ee] p-3 text-sm text-success">All required variables are set.</p>}
       <p className="mb-4 rounded-[10px] bg-royal-soft p-3 text-xs text-royal">Environment variables belong to your hosting environment (or <code>.env</code>). The admin panel cannot change them: saving a value in the database would not update the running process. Variables marked <em>build</em> are read at build time, so rebuild after changing them. API keys are different: they are entered under Settings → Integrations and stored encrypted.</p>
 
+      <ServerLimits topics={["scheduler", "jobs", "mode", "ai", "drafts"]} />
       <Panel title="Database" className="mb-4"><DbCard h={h} detailed /></Panel>
 
       {groups.map((g) => (

@@ -6,6 +6,7 @@ import { getWeeklyDrafts } from "@/lib/services/jobs/handlers";
 import { ActionForm, Submit } from "@/components/admin/forms";
 import { Badge, PageTitle, Panel, Table, fieldCls, labelCls, td, th } from "@/components/admin/ui";
 import { createManual, draftFromPlan, saveWeeklyDrafts } from "./actions";
+import { ServerLimits } from "@/components/admin/server-limits";
 
 const tone = { DRAFT: "muted", IN_REVIEW: "warn", APPROVED: "info", PUBLISHED: "ok", REJECTED: "bad" } as const;
 
@@ -20,6 +21,7 @@ export default async function ContentPage() {
   return (
     <>
       <PageTitle title="Content" description="AI drafts and manual articles. Nothing reaches the public site until a Content Manager or Super Admin publishes it." />
+      <ServerLimits topics={["drafts", "ai"]} />
       <Panel title="Articles">
         {articles.length ? (
           <Table><thead><tr><th className={th}>Title</th><th className={th}>Status</th><th className={th}>Source</th><th className={th}>Quality</th><th className={th}>Assigned</th><th className={th}>Updated</th></tr></thead>

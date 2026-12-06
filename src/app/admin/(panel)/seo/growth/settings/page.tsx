@@ -5,6 +5,7 @@ import { ActionForm, Submit } from "@/components/admin/forms";
 import { Badge, PageTitle, Panel, fieldCls, labelCls } from "@/components/admin/ui";
 import { GrowthTabs } from "../parts";
 import { saveAutonomySettings } from "../actions";
+import { ServerLimits } from "@/components/admin/server-limits";
 
 const modeText: Record<Mode, string> = {
   1: "The Brain monitors data and writes recommendations. It generates nothing and changes nothing.",
@@ -19,6 +20,7 @@ export default async function GrowthSettings() {
   return (
     <>
       <PageTitle title="Autonomy & limits" description="Decide how much the SEO Brain may do on its own. Schedules are on the Automation page; AI spend limits are on the AI control centre." />
+      <ServerLimits topics={["mode", "scheduler"]} />
       <GrowthTabs current="/admin/seo/growth/settings" />
       <Panel title="Autonomy level">
         <ActionForm action={saveAutonomySettings} className="space-y-5">

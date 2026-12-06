@@ -202,6 +202,27 @@ All scheduling is server-side via `/api/cron/tick` (no browser timers). New work
 - At most one job per type runs at a time. This is enforced by a partial unique index in Postgres.
 - Retries use exponential backoff. After the last attempt the job becomes DEAD and a notification is sent.
 - Execution logs are kept per job.
+- Concurrency, retries and timeouts can be capped with `SEO_MAX_CONCURRENT_JOBS`, `SEO_MAX_RETRIES` and `SEO_JOB_TIMEOUT_SECONDS` (see below).
+
+## Server-side guardrails (environment variables)
+
+Administrators choose schedules, the autonomy mode, weekly drafts and AI limits in the admin panel (stored in the database). Whoever runs the server can put hard limits on top of those with the `SEO_*` variables below. They can only make things **stricter**: a cap set here cannot be raised from the UI, and an empty variable leaves the admin setting in charge. They are read on every request or tick, so a restart is enough (no rebuild). The admin pages they affect show a *Server limits* note, and `/admin/settings/environment` validates them and lists any value that was ignored as invalid.
+
+| Variable | Example | Effect |
+|---|---|---|
+| `SEO_AUTOMATION_ENABLED` | `true` | `false` is a kill switch: `/api/cron/tick` answers `{"paused":true}` and queues or runs nothing. *Run now* in the admin still works. Default `true`. |
+| `SEO_AUTOMATION_INTERVAL_MINUTES` | `30` | Minimum minutes between ticks that do work, however often cron calls (claimed atomically in the `Setting` row `scheduler_tick`, so parallel callers cannot both pass). Other calls answer `{"skipped":true}`. Unset: every call does work. |
+| `SEO_AUTOMATION_MODE` | `HYBRID` | Highest autonomy mode allowed: `MANUAL` = mode 1, `HYBRID` = mode 2, `AUTONOMOUS` = mode 3. A higher mode saved in the admin runs as this one. |
+| `SEO_MAX_CONCURRENT_JOBS` | `2` | Jobs in `RUNNING` at once, across all workers and ticks (enforced in Postgres under an advisory lock). Still never two of the same type. Default 2. |
+| `SEO_MAX_RETRIES` | `3` | Retries after a failed attempt, with backoff (attempts = retries + 1). Applies to newly queued jobs. *Run now* never retries. Default 2. |
+| `SEO_JOB_TIMEOUT_SECONDS` | `900` | An attempt running longer is marked failed and retried. A job left `RUNNING` by a worker that died is re-queued after timeout + 5 minutes. Default 900. |
+| `SEO_DAILY_TOKEN_LIMIT` | `100000` | AI tokens (input + output, all providers) per UTC day. Further AI calls are refused; monitoring continues. |
+| `SEO_MONTHLY_BUDGET_USD` | `50` | AI spend per calendar month. The stricter of this and the AI Control Centre limit applies. **Only calls on models with a price entered in the AI Control Centre are counted.** Enter prices, or rely on the token limit as well. |
+| `SEO_MAX_DRAFTS_PER_WEEK` | `3` | AI article drafts in any rolling 7 days, scheduled or started by hand. Also caps the *Drafts per week* setting. `0` = no AI drafts. |
+
+**Timeout and hosting.** `/api/cron/tick` declares `maxDuration = 300`. On serverless hosts the request can be cut off after 5 minutes even though `SEO_JOB_TIMEOUT_SECONDS=900`. The job is then left `RUNNING` and re-queued by the stale-job recovery. On a long-running Node server (`next start`, Docker) the 900-second timeout applies as written. A timed-out handler cannot be interrupted mid-call. Its result is discarded and the attempt counts as failed.
+
+**`DIRECT_URL`** (optional) is used only by the Prisma CLI (`prisma.config.ts`), for `npm run db:migrate`, when `DATABASE_URL` points at a connection pooler (PgBouncer, Supabase/Neon pooling). The running application always connects with `DATABASE_URL`.
 
 ## Admin routes, configuration and health
 
@@ -218,7 +239,7 @@ All admin pages and actions check the session server-side; visitors without one 
 
 **What can and cannot be changed from the UI.** API keys (OpenAI, Claude, Gemini, Groq, DataForSEO, Tavily) and the Google OAuth client ID/secret are saved encrypted in PostgreSQL (AES-256-GCM, last 4 characters shown, audit-logged, rate-limited tests, revocable). **Environment variables, including `DATABASE_URL`, cannot be changed from the UI**: they are read when the server starts, and the app would need the database to find the database. The Integrations page lets a Super Admin *test* a candidate URL from the server (never stored, logged or shown again), and the Environment page reports each variable. To switch databases set `DATABASE_URL` in your host and restart, then run `npm run db:migrate` (applies only new migrations; the app never runs migrations or resets data itself). There is no hosting-provider API integration.
 
-Status cards are real checks: PostgreSQL (direct `pg` connection) and Prisma (a query) are probed on every load; provider cards show the stored result of the last real connection test, with its time, and **Re-test all connections** runs them again. Variable names such as `AUTH_SECRET`, `ADMIN_ACCESS_CODE_HASH`, `OPENAI_API_KEY`, `GA4_PROPERTY_ID` and `DIRECT_URL` are *not used* by this application (see the Environment page for the equivalents).
+Status cards are real checks: PostgreSQL (direct `pg` connection) and Prisma (a query) are probed on every load; provider cards show the stored result of the last real connection test, with its time, and **Re-test all connections** runs them again. Variable names such as `AUTH_SECRET`, `ADMIN_ACCESS_CODE_HASH`, `OPENAI_API_KEY` and `GA4_PROPERTY_ID` are *not used* by this application (see the Environment page for the equivalents).
 
 ## Analytics dashboard (`/admin/analytics`)
 

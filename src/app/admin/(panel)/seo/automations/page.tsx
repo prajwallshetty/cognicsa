@@ -5,6 +5,7 @@ import { ensureAutomations, workflows } from "@/lib/services/jobs/scheduler";
 import { ActionForm, Submit } from "@/components/admin/forms";
 import { Badge, PageTitle, Panel, fieldCls, labelCls } from "@/components/admin/ui";
 import { retryJob, runWorkflow, saveAutomation } from "./actions";
+import { ServerLimits } from "@/components/admin/server-limits";
 
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const tone = { QUEUED: "info", RUNNING: "info", SUCCEEDED: "ok", FAILED: "warn", DEAD: "bad" } as const;
@@ -18,6 +19,7 @@ export default async function AutomationPage() {
   return (
     <>
       <PageTitle title="Automation" description="Scheduled workflows. All start disabled. Times are UTC (IST = UTC + 5:30). The scheduler is driven by calling /api/cron/tick every few minutes — see the README." />
+      <ServerLimits topics={["scheduler", "jobs", "drafts"]} />
       <div className="space-y-3">
         {workflows.map((w) => {
           const a = rows.find((r) => r.key === w.key);

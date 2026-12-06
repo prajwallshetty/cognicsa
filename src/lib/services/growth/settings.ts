@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/prisma";
+import { automationConfig } from "@/lib/services/system/automation-config";
 
 export type Mode = 1 | 2 | 3;
 export type Autonomy = {
@@ -31,6 +32,9 @@ export async function getAutonomy(): Promise<Autonomy> {
   const r = await db().setting.findUnique({ where: { key: "autonomy" } });
   const v = { ...defaultAutonomy, ...((r?.value as Partial<Autonomy>) ?? {}) };
   v.autoKinds = v.autoKinds.filter((k) => !NEVER_AUTO.has(k) && AUTO_ELIGIBLE.some((a) => a.kind === k));
+  // SEO_AUTOMATION_MODE is a ceiling set by whoever runs the server: the admin's choice cannot exceed it.
+  const ceiling = automationConfig().modeCeiling;
+  if (ceiling && v.mode > ceiling) v.mode = ceiling;
   return v;
 }
 export async function saveAutonomy(a: Autonomy) {
