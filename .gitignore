@@ -42,3 +42,6 @@ yarn-error.log*
 next-env.d.ts
 shots/
 academy/src/generated/
+
+# prisma generated client
+/src/generated/prisma

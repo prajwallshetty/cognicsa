@@ -7,7 +7,7 @@ import logoWhite from "../../../public/brand/cognicsa-logo-white.png";
 /** Official Cognicsa logo (supplied asset). `tone="light"` swaps the wordmark to white for dark surfaces. */
 export function Logo({ tone = "dark", className, priority }: { tone?: "dark" | "light"; className?: string; priority?: boolean }) {
   return (
-    <Link href="/" aria-label="Cognicsa — home" className={cn("inline-flex shrink-0 items-center", className)}>
+    <Link href="/company" aria-label="Cognicsa — home" className={cn("inline-flex shrink-0 items-center", className)}>
       <Image
         src={tone === "light" ? logoWhite : logo}
         alt="Cognicsa"

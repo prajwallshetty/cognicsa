@@ -1,18 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
-  /**
-   * Cognicsa Academy (the ./academy app) is served at cognicsa.com/academy.
-   * Set ACADEMY_ORIGIN (e.g. https://academy-app.internal.example.com) to proxy /academy/* to it.
-   * Unset (default) = this app serves its own /academy pages. See academy/README.md → "Hosting at cognicsa.com/academy".
-   */
-  async rewrites() {
-    const origin = process.env.ACADEMY_ORIGIN?.replace(/\/$/, "");
-    return origin ? { beforeFiles: [{ source: "/academy/:path*", destination: `${origin}/academy/:path*` }], afterFiles: [], fallback: [] } : [];
-  },
   partialPrefetching: true,
+  experimental: { serverActions: { allowedOrigins: ["cognicsa.com", "www.cognicsa.com", "academy.cognicsa.com"] } },
+  // Prisma talks to Postgres through node-postgres; keep it out of the server bundle.
+  serverExternalPackages: ["pg"],
   turbopack: {
     rules: {
       "*.css": {
@@ -20,6 +13,28 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  /**
+   * Earlier builds served the Academy under /academy (blog at /learn). These permanent redirects keep every
+   * old link, OAuth redirect URI and bookmark working. /academy/programmes and /academy/workshops are
+   * company-site pages and are intentionally not redirected.
+   */
+  async redirects() {
+    return [
+      { source: "/learn/:path*", destination: "/blog/:path*", permanent: true },
+      { source: "/academy/learn/:path*", destination: "/blog/:path*", permanent: true },
+      { source: "/academy/courses/:path*", destination: "/courses/:path*", permanent: true },
+      { source: "/academy/courses", destination: "/courses", permanent: true },
+      { source: "/academy/admissions", destination: "/admissions", permanent: true },
+      { source: "/academy/faculty", destination: "/faculty", permanent: true },
+      { source: "/academy/projects", destination: "/projects", permanent: true },
+      { source: "/academy/admin/:path*", destination: "/admin/:path*", permanent: true },
+      { source: "/academy/admin", destination: "/admin", permanent: true },
+      { source: "/academy/api/:path*", destination: "/api/:path*", permanent: true },
+    ];
+  },
+  async headers() {
+    return [{ source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "no-store" }] }];
   },
 };
 

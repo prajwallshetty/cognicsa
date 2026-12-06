@@ -11,8 +11,8 @@ async function CopyrightYear() {
 }
 
 const legal = [
-  { label: "Privacy Policy", href: "/privacy" },
-  { label: "Terms & Conditions", href: "/terms" },
+  { label: "Privacy Policy", href: "/company/privacy" },
+  { label: "Terms & Conditions", href: "/company/terms" },
 ];
 
 const divisionCols = [
@@ -65,7 +65,7 @@ export function SiteFooter() {
             </p>
           </div>
           <Link
-            href="/contact"
+            href="/company/contact"
             className="group inline-flex w-fit items-center gap-3 rounded-full border border-white/20 py-2 pr-2 pl-6 font-semibold transition-colors hover:border-white hover:bg-white hover:text-navy-900"
           >
             Let&apos;s Talk
@@ -100,7 +100,7 @@ export function SiteFooter() {
               <h2 className="font-semibold text-white">Company</h2>
               <ul className="mt-5 grid grid-cols-1 gap-3 text-[0.9375rem]">
                 {mainNav
-                  .filter((n) => ["/", "/about", "/contact"].includes(n.href))
+                  .filter((n) => ["/company", "/company/about", "/company/contact"].includes(n.href))
                   .map((n) => (
                     <li key={n.href}>
                       <Link href={n.href} className="text-white/60 transition-colors hover:text-white">

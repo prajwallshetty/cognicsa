@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "academy/**",
+    "tests/e2e/**",
     "next-env.d.ts",
   ]),
 ]);

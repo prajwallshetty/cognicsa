@@ -232,7 +232,7 @@ export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivisi
           />
           <Label htmlFor={`${formId}-consent`} className="leading-relaxed font-normal text-muted">
             I agree that Cognicsa may use these details to respond to my enquiry, as described in the{" "}
-            <Link href="/privacy" className="text-royal underline underline-offset-2 hover:text-cobalt">
+            <Link href="/company/privacy" className="text-royal underline underline-offset-2 hover:text-cobalt">
               Privacy Policy
             </Link>
             .
