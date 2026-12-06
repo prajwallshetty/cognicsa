@@ -69,10 +69,10 @@ const ok = (name, cond, extra = "") => { results.push([cond ? "PASS" : "FAIL", n
   await submit(page, /Approve & publish/); ok("approve & publish", await page.getByRole("button", { name: /Unpublish/ }).count() === 1);
   const slug = (await page.locator("a:has-text('View live page')").getAttribute("href")).split("/").pop();
   let live, liveHtml; for (let i = 0; i < 15; i++) { await page.waitForTimeout(1000); live = await fetch(B + "/blog/" + slug); liveHtml = await live.text(); if (/Edited by a human/.test(liveHtml)) break; } ok("published article is live on the public site", live.status === 200 && /Edited by a human/.test(liveHtml), "status " + live.status);
-  ok("published article has Article JSON-LD + canonical", /"@type":"Article"/.test(liveHtml) && new RegExp(`rel="canonical" href="http://localhost:3100/blog/${slug}"`).test(liveHtml));
+  ok("published article has BlogPosting JSON-LD + canonical", /"@type":"BlogPosting"/.test(liveHtml) && new RegExp(`rel="canonical" href="http://localhost:3100/blog/${slug}"`).test(liveHtml));
   pub = await (await fetch(B + "/blog")).text(); ok("article appears in blog index", pub.includes(slug));
   const sm = await (await fetch(B + "/sitemap.xml")).text(); ok("article in sitemap.xml", sm.includes(`/blog/${slug}`));
-  await submit(page, /Unpublish/); let goneHtml = ""; for (let i = 0; i < 10; i++) { await page.waitForTimeout(800); goneHtml = await (await fetch(B + "/blog/" + slug)).text(); if (/Page not found/.test(goneHtml)) break; } ok("unpublish removes it from the site", /Page not found/.test(goneHtml));
+  await submit(page, /Unpublish/); let goneHtml = ""; for (let i = 0; i < 10; i++) { await page.waitForTimeout(800); goneHtml = await (await fetch(B + "/blog/" + slug)).text(); if (/This page doesn&#x27;t exist|This page doesn't exist/.test(goneHtml)) break; } ok("unpublish removes it from the site", /This page doesn&#x27;t exist|This page doesn't exist/.test(goneHtml));
   await page.goto(aUrl, { waitUntil: "networkidle" }); await submit(page, /^Publish$|Approve & publish|Submit for review/);
 
   // Links
@@ -86,20 +86,20 @@ const ok = (name, cond, extra = "") => { results.push([cond ? "PASS" : "FAIL", n
   console.log("PROPOSALS:", (await text()).match(/Proposed fixes[\s\S]{0,700}/)?.[0].replace(/\n/g, " | "));
 
   // Optimizer
-  await go("/admin/seo/optimizer?url=" + encodeURIComponent("http://localhost:3100/courses/python-programming"));
+  await go("/admin/seo/optimizer?url=" + encodeURIComponent("http://localhost:3100/academy/programmes/software-development-training"));
   await page.waitForLoadState("networkidle");
-  ok("optimizer analyses an Academy URL and proposes edits", /On-page findings/.test(await text()) && await page.locator("#p-title").count() === 1);
-  await page.fill("#p-title", "Python Course in Bengaluru | Cognicsa Academy (edited)"); await submit(page, /Save as proposal`?/.source ? /Save as proposal/ : null);
+  ok("optimizer analyses a website URL and proposes edits", /On-page findings/.test(await text()) && await page.locator("#p-title").count() === 1);
+  await page.fill("#p-title", "Software Development Training in Bengaluru | Cognicsa (edited)"); await submit(page, /Save as proposal`?/.source ? /Save as proposal/ : null);
   ok("proposal saved", /proposal\(s\) saved/.test(await text()));
-  const before = await (await fetch(B + "/courses/python-programming")).text();
+  const before = await (await fetch(B + "/academy/programmes/software-development-training")).text();
   await submit(page, /Approve & apply/);
   await submit(page, /Approve & apply/);
-  await page.waitForTimeout(500); let after = ""; for (let i = 0; i < 10; i++) { await page.waitForTimeout(800); after = await (await fetch(B + "/courses/python-programming")).text(); if (/\(edited\)/.test(after)) break; }
-  ok("approved edit changes the live page <title>", /Python Course in Bengaluru \| Cognicsa Academy \(edited\)/.test((after.match(/<title>[^<]*/) || [""])[0]) && !/\(edited\)/.test(before), (after.match(/<title>[^<]*/) || [""])[0]);
-  const bad = await go("/admin/seo/optimizer?url=" + encodeURIComponent("https://example.com/")); ok("optimizer refuses non-Academy URLs", /Only pages on/.test(await text()));
+  await page.waitForTimeout(500); let after = ""; for (let i = 0; i < 10; i++) { await page.waitForTimeout(800); after = await (await fetch(B + "/academy/programmes/software-development-training")).text(); if (/\(edited\)/.test(after)) break; }
+  ok("approved edit changes the live page <title>", /Software Development Training in Bengaluru \| Cognicsa \(edited\)/.test((after.match(/<title>[^<]*/) || [""])[0]) && !/\(edited\)/.test(before), (after.match(/<title>[^<]*/) || [""])[0]);
+  const bad = await go("/admin/seo/optimizer?url=" + encodeURIComponent("https://example.com/")); ok("optimizer refuses URLs of other sites", /Only pages on/.test(await text()));
 
   // Automation + cron
-  await go("/admin/seo/automation");
+  await go("/admin/seo/automations");
   await page.locator("form", { has: page.locator('input[value="failed_jobs_check"]') }).filter({ hasText: "Run now" }).first().getByRole("button", { name: "Run now" }).click(); await page.waitForResponse((r) => r.request().method() === "POST"); await page.waitForTimeout(2500);
   ok("run workflow now → job history with log", /Finished — see the log/.test(await text()) || /succeeded/.test(await text()));
   const cron0 = await fetch(B + "/api/cron/tick"); ok("cron rejects missing secret", cron0.status === 401);
@@ -111,7 +111,7 @@ const ok = (name, cond, extra = "") => { results.push([cond ? "PASS" : "FAIL", n
   const href = (f) => page.getByRole("link", { name: f }).first().getAttribute("href");
   const cookies = await ctx.cookies(); const ck = cookies.map((c) => `${c.name}=${c.value}`).join("; ");
   const pdf = await fetch("http://localhost:3100" + await href("PDF"), { headers: { cookie: ck } }); const pb = Buffer.from(await pdf.arrayBuffer()); ok("PDF report downloads", pdf.status === 200 && pb.subarray(0, 4).toString() === "%PDF", `${pb.length} bytes`);
-  const csv = await fetch("http://localhost:3100" + await href("CSV"), { headers: { cookie: ck } }); const ct = await csv.text(); ok("CSV report downloads with real data + not-available labels", csv.status === 200 && /Cognicsa Academy SEO report/.test(ct) && /not available/.test(ct));
+  const csv = await fetch("http://localhost:3100" + await href("CSV"), { headers: { cookie: ck } }); const ct = await csv.text(); ok("CSV report downloads with real data + not-available labels", csv.status === 200 && /Cognicsa SEO report/.test(ct) && /not available/.test(ct));
   const anon = await fetch("http://localhost:3100" + await href("PDF")); ok("report download requires login", anon.status === 403);
 
   // Users & roles

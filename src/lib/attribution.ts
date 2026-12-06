@@ -4,7 +4,7 @@
  * They go only to the enquiry itself, never to analytics tools.
  */
 
-export const attributionFields = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "landing_page"] as const;
+export const attributionFields = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "landing_page", "referrer"] as const;
 export type Attribution = Partial<Record<(typeof attributionFields)[number], string>>;
 
 const KEY = "cognicsa-attribution";
@@ -19,11 +19,18 @@ export function captureAttribution() {
       const v = params.get(f);
       if (v) utm[f] = clip(v);
     }
+    // The site that sent the visitor (host only), or "direct"; used to classify the lead's channel.
+    let referrer = "direct";
+    try {
+      const r = document.referrer ? new URL(document.referrer) : null;
+      if (r && r.origin !== window.location.origin) referrer = clip(r.hostname);
+    } catch {}
     if (Object.keys(utm).length > 0) {
       utm.landing_page = clip(window.location.pathname);
+      utm.referrer = referrer;
       sessionStorage.setItem(KEY, JSON.stringify(utm));
     } else if (!sessionStorage.getItem(KEY)) {
-      sessionStorage.setItem(KEY, JSON.stringify({ landing_page: clip(window.location.pathname) }));
+      sessionStorage.setItem(KEY, JSON.stringify({ landing_page: clip(window.location.pathname), referrer }));
     }
   } catch {
     // Storage can be blocked; attribution is then simply missing.

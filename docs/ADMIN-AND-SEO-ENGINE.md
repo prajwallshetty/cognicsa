@@ -1,20 +1,32 @@
-# Cognicsa Academy website, Admin, SEO Engine & Analytics
+# Cognicsa website: Admin panel, SEO Engine, blog & Analytics
 
-One Next.js application (the repository root) serves everything: the public **Cognicsa Academy** website, the corporate **Cognicsa** pages, the **Admin Panel**, the **SEO Engine** and **Analytics**. There is one `package.json`, one Prisma schema/client/migration history, one PostgreSQL database (`DATABASE_URL`), one `.env`, and one deployment.
+One Next.js application (the repository root) serves the **Cognicsa website** and, behind a login, the **Admin Panel**,
+the **SEO Engine** and **Analytics**. There is one `package.json`, one Prisma schema/client/migration history, one
+PostgreSQL database (`DATABASE_URL`), one `.env`, and one deployment.
+
+The public website is the original Cognicsa site (restored from commit `ba75c16`, see `WEBSITE_RECOVERY_REPORT.md`).
+The admin modules manage it; they do not replace or restyle any of its pages.
 
 | Area | URL | Code |
 |---|---|---|
-| Academy website | `/`, `/courses`, `/workshops`, `/blog`, `/admissions`, `/faculty`, `/projects`, `/about`, `/contact`, `/privacy`, `/terms` | `src/app/(website)`, `src/components/website`, `src/lib/academy` |
-| Corporate site | `/company` (+ `/company/about|contact|privacy|terms`), `/technologies/*`, `/innovations`, `/academy/*` | `src/app/(company)` |
-| Admin login / dashboard | `/admin`, `/admin/dashboard` | `src/app/admin`, `src/components/admin` |
-| SEO Engine | `/admin/seo/*` | `src/app/admin/(panel)/seo`, `src/lib/seo`, `src/lib/services/growth` |
+| Website | `/`, `/technologies/*`, `/academy`, `/academy/programmes/*`, `/academy/workshops/*`, `/innovations`, `/about`, `/contact`, `/privacy`, `/terms` | `src/app/(site)` (own root layout), `src/components`, `src/lib/content`, `src/lib/site.ts`, `src/lib/routes.ts` |
+| Blog (articles from the admin panel) | `/blog`, `/blog/{slug}` | `src/app/(site)/blog`, `src/lib/blog`, `src/components/blog` |
+| Admin login / dashboard | `/admin`, `/admin/dashboard` | `src/app/admin` (own root layout), `src/components/admin` |
+| SEO Engine | `/admin/seo`, `/admin/seo/{keywords,content,audit,automations,links,optimizer,reports,growth,…}` | `src/app/admin/(panel)/seo`, `src/lib/seo`, `src/lib/services/growth` |
 | Analytics | `/admin/analytics` | `src/app/admin/(panel)/analytics`, `src/lib/analytics`, `src/components/analytics` |
 | Settings / integrations / environment | `/admin/settings`, `/admin/settings/integrations`, `/admin/settings/environment` | `src/app/admin/(panel)/settings` |
 | API | `/api/admin/*`, `/api/cron/tick`, `/api/google/{connect,callback}` | `src/app/api` |
 
-Shared code: `src/lib/prisma.ts` (the only Prisma client), `src/lib/auth`, `src/lib/credentials.ts`, `src/lib/crypto.ts`, `src/lib/integrations/{google,ai}`, `src/lib/services/{jobs,growth,system}`.
+Shared code: `src/lib/prisma.ts` (the only Prisma client), `src/lib/auth`, `src/lib/credentials.ts`, `src/lib/crypto.ts`,
+`src/lib/integrations/{google,ai}`, `src/lib/services/{jobs,growth,system}`.
 
-**Legacy URLs.** Earlier builds served the Academy under `/academy` with its blog at `/learn`. `next.config.ts` permanently redirects `/learn/*`, `/academy/learn/*`, `/academy/courses*`, `/academy/admissions|faculty|projects`, `/academy/admin*` and `/academy/api/*` to the new paths. `/academy/programmes` and `/academy/workshops` are corporate-site pages and are not redirected. Migration `20261206120000_unify_site_paths` rewrites stored `/learn/…` page paths (overrides, proposals, actions, experiments, link suggestions, keyword targets, lead pages) to `/blog/…`; historical Search Console / GA4 rows are left untouched and normalised when read.
+**Separation.** `src/app/(site)/layout.tsx` and `src/app/admin/layout.tsx` are separate root layouts, so the admin never
+renders the website's header, footer, intro screen or analytics, and the website carries no admin code or links.
+`robots.txt` disallows `/admin` and `/api`; admin responses also send `X-Robots-Tag: noindex` and `Cache-Control: no-store`.
+
+**Legacy URLs.** Some builds mounted the admin under `/academy/admin`; `next.config.ts` permanently redirects
+`/academy/admin*` and `/academy/api/*` to `/admin*` and `/api/*`, and `/admin/seo/automation` to `/admin/seo/automations`.
+The website's own `/academy`, `/academy/programmes/*` and `/academy/workshops/*` pages are untouched.
 
 ## Run
 
@@ -28,45 +40,39 @@ npm test                      # unit tests
 npm run test:e2e              # four Playwright suites (see tests/e2e/run.sh)
 ```
 
-Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · Tailwind v4 · Radix/shadcn-pattern primitives · Framer Motion · Lucide · Zod.
+The website does not need the database. Without one (or with one that is unreachable or not yet migrated), the build
+and every public page work exactly as the original site; there are simply no articles or SEO overrides, and `/admin`
+explains what to configure.
 
-## Structure
+## How the SEO Engine sees the website
 
-```
-src/lib/site.ts            ← ALL contact details, WhatsApp, GBP, social. Unverified values are null and hidden.
-src/lib/content/courses.ts ← 6 programmes: syllabus, weekly outcomes, projects, assessment, FAQs, fees, batches
-src/lib/content/workshops.ts, people.ts (faculty / student projects / testimonials — empty until verified)
-src/lib/content/posts-*.ts ← 12 articles; blog.ts, blog-types.ts (categories, authors)
-src/lib/enquiry/           ← schemas (shared client/server), server action, delivery
-src/lib/analytics.ts       ← consent-gated event tracking
-src/app/                   ← routes, sitemap.ts, robots.ts, opengraph-image.tsx
-```
+- **Pages**: `src/lib/routes.ts` (the sitemap's list) plus published articles. `src/lib/seo/inventory.ts` reads each
+  page's live title, meta description and main text (from `AUDIT_BASE_URL`, default `NEXT_PUBLIC_SITE_URL`), cached for
+  a few hours. **Add a page to `routes.ts` and it is in the sitemap and the SEO Engine.**
+- **Offerings**: `src/lib/seo/catalogue.ts` derives the Academy programmes/workshops and Technologies capability pages
+  from the original content modules (`src/lib/content/{academy,programmes,technologies}.ts`). Articles point readers to
+  one of them; keyword mapping, internal-link suggestions and analytics use them.
+- **Titles and descriptions**: every original page keeps its metadata in code and wraps it with `withSeoOverrides`
+  (`src/lib/seo/page-metadata.ts`). An approved SEO proposal, CTR fix or title experiment stores a `PageOverride`, which
+  replaces only the `<title>`/description (and their Open Graph/Twitter copies). With no override the page's metadata
+  is byte-for-byte the original.
+- **Internal links** are placed in blog articles only; the website's other pages are written in code and are never rewritten.
+- **Sitemap / robots**: `src/app/sitemap.ts` lists `routes.ts` and, once any exist, `/blog` and published articles.
+  `src/app/robots.ts` allows everything except `/admin` and `/api`. The audit crawler checks both.
 
-Routes: `/`, `/courses`, `/courses/{ai-machine-learning,ai-finishing-school,four-week-ai-training,generative-ai,python-programming,software-development}`, `/workshops`, `/workshops/{two-day-ai-workshop,college-ai-workshops}`, `/projects`, `/faculty`, `/learn` (+ `/learn/{slug}`, `/learn/category/{slug}`, `/learn/author/{slug}`), `/about`, `/admissions`, `/contact`, `/privacy`, `/terms`.
+## Blog
 
-## Content rules (nothing invented)
+The original website had no blog. Articles are created, reviewed and published under **SEO Engine → Content**
+(`/admin/seo/content`) and appear at `/blog/{slug}` using the website's own `PageHero`, breadcrumbs, `CtaBand` and type
+styles, with `BlogPosting`/`FAQPage` structured data. `/blog` lists them and is `noindex` while empty. The blog is
+not added to the navigation; link to it from wherever you choose. Publishing or unpublishing refreshes the pages and
+the sitemap immediately (`updateTag("posts")`).
 
-- **Unverified = hidden.** Phone, address, hours, Google Business Profile, map, social links, WhatsApp number, fees and batch dates are `null`/empty until supplied. Structured data includes an address/phone only when set.
-- **Faculty, student projects, testimonials** are empty lists. Pages show honest empty states; `/faculty` is `noindex` and left out of the sitemap until profiles exist.
-- **Fees and batches** show “shared during counselling” until `fees` / `batches` are filled in a course. When batches exist, `CourseInstance` structured data is emitted automatically.
-- **Curricula are drafts** written for Academy review. Durations for the four programmes the brief did not specify (AI & ML 8w, Generative AI 8w, Python 6w, Software Dev 16w) are proposals to confirm.
-- **Articles** are original, attributed to the editorial team, and carry `reviewedBy: null`. Have a subject expert review each one, then set `reviewedBy` (it renders on the page) and `updated`.
-- **Imagery** is code-drawn (hero scene, per-category article art). No stock photos and no invented people. Replace with real classroom, faculty and student photographs (with consent) and add descriptive `alt` text.
+## Enquiries
 
-## SEO implementation
-
-Metadata API on every page (unique title ≤ 65 chars and description, canonical, Open Graph, Twitter), `sitemap.xml` (indexable pages only), `robots.txt` (allows only the canonical host; non-canonical/preview hosts are `Disallow: /`), breadcrumb navigation + `BreadcrumbList`, `EducationalOrganization` + `WebSite` sitewide, `Course` on each programme and workshop, `Article` on posts, `FAQPage` where FAQs appear, `ItemList` on the catalogue, `ContactPage`. All pages are statically prerendered.
-
-## Admissions, WhatsApp and tracking
-
-- **Forms**: admissions (name, phone, email, college, qualification, graduation year, course, batch, consent), quick counselling call-back, workshop enquiry. Zod validation on client and server, honeypot, minimum-fill-time and rate-limit spam protection, accessible errors.
-- **Delivery needs configuration**: set `RESEND_API_KEY` + `ENQUIRY_TO_EMAIL`, **or** `ENQUIRY_WEBHOOK_URL` (CRM, Google Sheets via Apps Script, Zapier/Make/n8n). With neither, the form says submissions are not connected and gives the email address; it never fakes a success.
-- **WhatsApp**: set `NEXT_PUBLIC_WHATSAPP_NUMBER` (digits, international format). Floating button and per-course prefilled messages (`waMessage` in `courses.ts`) use it. Without a number the floating button points to the counselling form instead.
-- **Tracking events** (pushed only after consent): `whatsapp_click`, `generate_lead` (admissions), `counselling_request`, `workshop_enquiry`, each with a `source`.
-
-## Analytics
-
-`NEXT_PUBLIC_GTM_ID` (preferred; configure GA4 and Meta inside GTM) or `NEXT_PUBLIC_GA4_ID`, optional `NEXT_PUBLIC_META_PIXEL_ID`. Nothing loads until the visitor accepts the consent banner; the banner only appears when an ID is configured. Search Console: DNS verification (preferred) or `NEXT_PUBLIC_GSC_VERIFICATION`. No IDs are invented.
+The original forms (`src/lib/enquiry`) are unchanged for visitors. When a database is configured, each delivered
+enquiry also creates an anonymous `Lead` (reference, form kind, programme chosen, page, channel, campaign; no name,
+e-mail or phone), and the reference is included in the delivered enquiry so staff can record outcomes in the admin.
 
 ## 21st.dev
 
@@ -85,7 +91,7 @@ Log in at **`/admin`**. You land on **`/admin/dashboard`**, with the SEO Engine 
 | **Keywords** | Seeds → AI-expanded related terms, intent, clusters, coverage vs. existing pages, cannibalisation, target-page mapping, planned blog topics, Search Console performance per keyword | LLM key. **Volume/difficulty only if DataForSEO is connected** — otherwise “not available” |
 | **Content** | AI pipeline: research → outline → write → titles/meta → FAQs → structured data → internal links → image prompt/alt → quality checks → *review queue*. Edit with revisions, assign editors, approve, publish, unpublish. **Never auto-publishes.** Weekly draft count is configurable (0 pauses) | LLM key. Tavily for sources (without it drafts are flagged *unsourced*) |
 | **Site audit** | Crawler: metadata, duplicate titles/descriptions, H1, broken links, redirect chains, canonicals, indexability, alt text, sitemap, robots, structured data, slow pages, orphan pages. Each issue has URL, severity, explanation, fix; title/description fixes are proposed for approval | Nothing (crawls your site) |
-| **Page optimizer** | Paste an Academy URL → live on-page analysis + AI proposal; edit, then approve to apply the new title/description to the live page. Revert any time | LLM key |
+| **Page optimizer** | Paste a website URL → live on-page analysis + AI proposal; edit, then approve to apply the new title/description to the live page. Revert any time | LLM key |
 | **Internal links** | Contextual link suggestions between pages/articles; edit anchor, approve or reject; approved links appear on the live page | – |
 | **Integrations** | Google OAuth (read-only Search Console + GA4 scopes), property pickers, last sync, errors, DataForSEO/Tavily status | Google OAuth client |
 | **Automation** | 13 workflows (daily/weekly/monthly), enable/disable, hour/day, run now, job history with logs, automatic retries with backoff, failure notifications | `CRON_SECRET` + a cron caller |
@@ -166,7 +172,7 @@ Titles, descriptions and internal links are applied automatically with rollback.
 
 ## Content refresh
 
-The weekly `content_refresh_scan` inspects published articles for: age, broken external references, broken internal links, thin/short sections, weak headings, missing examples, missing course links, course facts that disagree with `courses.ts`, and real search queries the article does not answer. *Generate revision* asks the LLM to **preserve** existing content. The revision is validated (word/paragraph retention plus quality checks) and enters the approval queue with a line diff. Approving and executing changes to a live article need the `content.publish` permission. Built-in articles are copied into the CMS on first change, and before/after revisions are stored. Rollback creates a new revision.
+The weekly `content_refresh_scan` inspects published articles for: age, broken external references, broken internal links, thin/short sections, weak headings, missing examples, missing link to the related programme/service pages, course facts that disagree with `courses.ts`, and real search queries the article does not answer. *Generate revision* asks the LLM to **preserve** existing content. The revision is validated (word/paragraph retention plus quality checks) and enters the approval queue with a line diff. Approving and executing changes to a live article need the `content.publish` permission. Built-in articles are copied into the CMS on first change, and before/after revisions are stored. Rollback creates a new revision.
 
 ## Competitor intelligence
 
@@ -216,7 +222,7 @@ Status cards are real checks: PostgreSQL (direct `pg` connection) and Prisma (a 
 
 ## Analytics dashboard (`/admin/analytics`)
 
-One page that answers: how many visit, from where, which pages and courses perform, how organic SEO is growing, how many enquire, which channels produce enquiries, and how many become admissions. It reuses the existing integrations and tables (`Ga4Daily`, `Ga4Page`, `GscDaily`, `GscRow`, `Lead`, `AuditLog`, `Job`); the only additions are `Ga4Dim` / `GscDim` (aggregate breakdowns by channel, device, country, city, new/returning, campaign, event) and a few columns. There is no second tracking system, and **no personal data is ever sent to GA4**.
+One page that answers: how many visit, from where, which pages, programmes and services perform, how organic SEO is growing, how many enquire, which channels produce enquiries, and how many become admissions. It reuses the existing integrations and tables (`Ga4Daily`, `Ga4Page`, `GscDaily`, `GscRow`, `Lead`, `AuditLog`, `Job`); the only additions are `Ga4Dim` / `GscDim` (aggregate breakdowns by channel, device, country, city, new/returning, campaign, event) and a few columns. There is no second tracking system, and **no personal data is ever sent to GA4**.
 
 Tabs: Overview (11 KPI cards with previous-period comparison and trend) · Live · Traffic · Pages (+ per-page detail) · SEO · Enquiries & admissions · Courses · Sources & campaigns · Admin activity · Reports. Date filters: Today, Yesterday, Last 7/30/90 days, This month, Last month, custom range (UTC days, max ~16 months). The comparison period is the same length immediately before the range.
 
@@ -229,8 +235,8 @@ How to read it honestly:
 - **Search Console is separate.** The SEO tab uses Search Console only; GSC clicks are never added to GA4 sessions. Search Console lags about three days, so Today/Yesterday show “no data”, not zero.
 - **Unique visitors** are asked from GA4 for the whole range (daily users cannot be summed). If that request fails the card says unavailable.
 - **Enquiry counting.** Every submission is one *submission*; *unique enquirers* merge submissions that share a phone/e-mail hash; submissions with neither count individually. Registrations and admissions come from the status staff set, grouped by *enquiry date*. WhatsApp clicks are button taps (GA4 event), not conversations.
-- **Funnel.** Visitors → course page visits → enquiries → counselling → registration → admission. Stage rates are shown only between stages staff record; the first stages come from consent-limited GA4 and are different units, so no rate is computed from them.
-- **Courses** are exactly the courses and workshops in the CMS (`courses.ts`, `workshops.ts`). “Courses created” is *not tracked* because courses live in code.
+- **Funnel.** Visitors → programme/service page visits → enquiries → counselling → registration → admission. Stage rates are shown only between stages staff record; the first stages come from consent-limited GA4 and are different units, so no rate is computed from them.
+- **Programmes & services** are exactly the offerings in `src/lib/seo/catalogue.ts` (Academy programmes/workshops and Technologies capabilities, from the original content modules). An enquiry is attributed to one when its programme choice names it or it was sent from its page.
 - Opportunity lists (rising/declining queries, high-impression/low-CTR) are simple rules with the rule printed beside them, not forecasts.
 
 Data refresh: the daily `gsc_sync` / `ga4_sync` automations (and **Sync now**) also fill the breakdown tables. To back-fill history run **Sync now** with “Back-fill 16 months”, or queue `ga4_sync` / `gsc_sync` with payload `{"days": 480}`. Report exports (PDF and CSV) cover daily traffic, weekly website, monthly SEO, course performance, enquiries, admission conversion and marketing campaigns; every download is audit-logged. Queries are cached for a few minutes (`analytics` tag) and refreshed after each sync or status change.

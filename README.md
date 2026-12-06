@@ -92,12 +92,21 @@ If 21st.dev becomes reachable, components can be swapped in section by section.
 - Content revealed on scroll stays visible when JavaScript is disabled
 - Every page is statically prerendered. Fonts load through `next/font` and the logo through `next/image`.
 
-## Academy website, Admin, SEO Engine & Analytics
+## Admin panel, SEO Engine, blog & Analytics
 
-The public Academy site (`/`, `/courses`, `/workshops`, `/blog`, …), the admin panel (`/admin`), the SEO Engine (`/admin/seo`) and Analytics (`/admin/analytics`) live in this same app and database. The corporate pages are under `/company`, `/technologies`, `/innovations` and `/academy`. Setup, routes, security model and hosting: [`docs/ADMIN-AND-SEO-ENGINE.md`](docs/ADMIN-AND-SEO-ENGINE.md); launch checklist: [`docs/LAUNCH-CHECKLIST.md`](docs/LAUNCH-CHECKLIST.md); status: [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md).
+The admin panel (`/admin`), the SEO Engine (`/admin/seo`) and Analytics (`/admin/analytics`) live in this same app and
+database, behind a login, with their own root layout (`src/app/admin/layout.tsx`). The public website lives in
+`src/app/(site)` and is unchanged by them. The website's pages are listed in `src/lib/routes.ts`, which feeds the
+sitemap and the SEO Engine's page inventory. Articles published from the admin panel appear at `/blog` using the
+website's own components. Setup, routes, security model and hosting:
+[`docs/ADMIN-AND-SEO-ENGINE.md`](docs/ADMIN-AND-SEO-ENGINE.md). Launch checklist:
+[`docs/LAUNCH-CHECKLIST.md`](docs/LAUNCH-CHECKLIST.md). Recovery notes:
+[`WEBSITE_RECOVERY_REPORT.md`](WEBSITE_RECOVERY_REPORT.md).
 
 ```bash
 npm install && npm run db:migrate && npm run dev
 npm test            # unit tests
 npm run test:e2e    # Playwright + Postgres suites (tests/e2e/run.sh)
 ```
+
+The website builds and runs without a database: articles and SEO overrides are then simply absent.

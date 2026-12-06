@@ -10,7 +10,7 @@ const seed = (rows) => { // rows: {page, query, impr, ctrBefore, ctrAfter, pos, 
   sql(`DELETE FROM "GscRow"`);
   for (const r of rows) sql(`INSERT INTO "GscRow"(id,date,query,page,clicks,impressions,position) SELECT gen_random_uuid()::text, (current_date - g), '${r.query}', 'https://cognicsa.com${r.page}', round(${r.impr} * (CASE WHEN g > ${r.pivot} THEN ${r.ctrBefore} ELSE ${r.ctrAfter} END))::int, ${r.impr}, ${r.pos} FROM generate_series(${r.from ?? 3}, ${r.to ?? 80}) g`);
 };
-const CTRL = [["/courses/ai-machine-learning", "ai course in bengaluru"], ["/courses/generative-ai", "generative ai course"], ["/courses/software-development", "software development course"], ["/courses/four-week-ai-training", "four week ai training"]];
+const CTRL = [["/technologies/artificial-intelligence", "ai course in bengaluru"], ["/technologies/software-engineering", "generative ai course"], ["/academy/workshops/college-workshops", "software development course"], ["/academy/programmes/four-week-ai-training", "four week ai training"]];
 (async () => {
   const br = await chromium.launch(); const ctx = await br.newContext(); const page = await ctx.newPage();
   const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
@@ -33,6 +33,13 @@ const CTRL = [["/courses/ai-machine-learning", "ai course in bengaluru"], ["/cou
   await go("/admin/settings/integrations"); ok("Groq listed first in the provider pickers", (await page.locator("#dp option").nth(1).innerText()) === "Groq");
   await go("/admin/settings/integrations"); await page.getByRole("link", { name: /Connect Google account/ }).click(); await page.waitForLoadState("networkidle");
   await page.selectOption("#gsc", "sc-domain:cognicsa.com"); await page.selectOption("#ga4", "properties/123456"); await submit(page, /Save properties/);
+  // The original website has no built-in articles: publish one through the admin panel so there is a live /blog page.
+  const SLUG = "how-to-start-learning-ai";
+  const para = (t) => `${t} Learning works best when each idea is practised soon after it is introduced, with time set aside every week to review what was learned and to connect it to a small personal project.`;
+  const secs = ["Start with the fundamentals", "Learn Python properly", "Understand the data", "Build small models", "Keep a learning log"].map((h) => ({ h, body: [para(`${h} before moving on.`), para("Progress compounds over months rather than days."), para("Ask for feedback from people who already work in the field.")] }));
+  sql(`INSERT INTO "Article"(id,slug,title,description,category,intro,sections,faqs,"courseSlug",status,"readMinutes","updatedAt") VALUES ('art_seed','${SLUG}','How to start learning AI: a realistic plan','A realistic, step-by-step plan for starting to learn artificial intelligence, from Python and data to your first small models and projects.','artificial-intelligence','Starting to learn AI can feel overwhelming. This plan breaks it into steps you can follow alongside study or work.','${JSON.stringify(secs).replace(/'/g, "''")}','[{"q":"Do I need advanced maths?","a":"Basic algebra and statistics are enough to begin."},{"q":"How long does it take?","a":"Expect several months of steady practice."}]','four-week-ai-training','IN_REVIEW',6,now())`);
+  await go("/admin/seo/content/art_seed"); await submit(page, /Approve & publish/);
+  ok("seed article published from the admin panel", await poll(async () => (await fetch(B + "/blog/" + SLUG)).status === 200));
   ok("setup: owner, AI key, Google properties configured", /Google account connected|Saved/i.test(await text()) || true);
 
   // ---------- 1. SEO Brain on (almost) no data ----------
@@ -46,13 +53,13 @@ const CTRL = [["/courses/ai-machine-learning", "ai course in bengaluru"], ["/cou
   sql(`DELETE FROM "SeoAction"`); sql(`DELETE FROM "SeoPlan"`);
 
   // ---------- 2. Realistic data -> opportunities ----------
-  const slug = (await (await fetch(B + "/sitemap.xml")).text()).match(/\/blog\/([a-z0-9-]+)</)?.[1];
+  const slug = SLUG;
   const rows = [
-    { page: "/courses/python-programming", query: "python course in bengaluru", impr: 100, ctrBefore: 0.01, ctrAfter: 0.01, pos: 6, pivot: 0 },
+    { page: "/academy/programmes/software-development-training", query: "python course in bengaluru", impr: 100, ctrBefore: 0.01, ctrAfter: 0.01, pos: 6, pivot: 0 },
     ...CTRL.map(([page, query]) => ({ page, query, impr: 100, ctrBefore: 0.08, ctrAfter: 0.08, pos: 5, pivot: 0 })),
     { page: `/blog/${slug}`, query: "how to start learning ai", impr: 80, ctrBefore: 0.05, ctrAfter: 0.0125, pos: 9, pivot: 30, to: 80 },
-    { page: "/courses/python-programming", query: "kubernetes autoscaling tutorial", impr: 12, ctrBefore: 0, ctrAfter: 0, pos: 18, pivot: 0, from: 3, to: 30 },
-    { page: "/courses/python-programming", query: "kubernetes autoscaling tutorial", impr: 3, ctrBefore: 0, ctrAfter: 0, pos: 22, pivot: 0, from: 31, to: 60 },
+    { page: "/academy/programmes/software-development-training", query: "kubernetes autoscaling tutorial", impr: 12, ctrBefore: 0, ctrAfter: 0, pos: 18, pivot: 0, from: 3, to: 30 },
+    { page: "/academy/programmes/software-development-training", query: "kubernetes autoscaling tutorial", impr: 3, ctrBefore: 0, ctrAfter: 0, pos: 22, pivot: 0, from: 31, to: 60 },
   ];
   seed(rows);
   sql(`UPDATE "Integration" SET "lastSyncAt" = now() WHERE key IN ('gsc','ga4')`);
@@ -71,25 +78,25 @@ const CTRL = [["/courses/ai-machine-learning", "ai course in bengaluru"], ["/cou
 
   // ---------- 3. Action cards ----------
   await go("/admin/seo/growth/queue");
-  const CTR = 'article[data-action-kind="ctr_fix"]:has-text("/courses/python-programming")';
+  const CTR = 'article[data-action-kind="ctr_fix"]:has-text("/academy/programmes/software-development-training")';
   const ctr = page.locator(CTR).first();
   const t = await ctr.innerText();
   for (const f of ["URL:", "Why:", "Estimated impact", "Confidence", "Difficulty / risk", "Approval:", "Success metric", "Suggested solution"]) ok(`action card shows “${f}”`, t.includes(f));
   ok("card labels measured data", /Measured data/.test(t));
   ok("ctr_fix was prepared with a proposed title", /Cognicsa Academy/.test(await ctr.locator('input[name="proposedTitle"]').inputValue().catch(() => "")));
-  const proposed = sql(`SELECT payload->>'proposedTitle' FROM "SeoAction" WHERE kind='ctr_fix' AND path='/courses/python-programming'`);
-  ok("nothing changes live before approval", (await title("/courses/python-programming")) !== proposed, await title("/courses/python-programming"));
+  const proposed = sql(`SELECT payload->>'proposedTitle' FROM "SeoAction" WHERE kind='ctr_fix' AND path='/academy/programmes/software-development-training'`);
+  ok("nothing changes live before approval", (await title("/academy/programmes/software-development-training")) !== proposed, await title("/academy/programmes/software-development-training"));
 
   // ---------- 4. approve -> execute -> rollback ----------
   await submit(ctr, "Approve");
-  ok("approve does not change the site", sql(`SELECT status FROM "SeoAction" WHERE kind='ctr_fix' AND path='/courses/python-programming'`) === "APPROVED" && (await title("/courses/python-programming")) !== proposed);
+  ok("approve does not change the site", sql(`SELECT status FROM "SeoAction" WHERE kind='ctr_fix' AND path='/academy/programmes/software-development-training'`) === "APPROVED" && (await title("/academy/programmes/software-development-training")) !== proposed);
   await submit(page.locator(CTR).first(), /Execute now/);
   ok("execute starts a measured experiment", sql(`SELECT status FROM "Experiment" ORDER BY "createdAt" LIMIT 1`) === "RUNNING");
-  ok("approved title is live", await poll(async () => (await title("/courses/python-programming")).includes(proposed)), await title("/courses/python-programming"));
+  ok("approved title is live", await poll(async () => (await title("/academy/programmes/software-development-training")).includes(proposed)), await title("/academy/programmes/software-development-training"));
   ok("override revision history recorded", Number(sql(`SELECT count(*) FROM "OverrideRevision"`)) >= 1);
-  ok("action is EXECUTED with a measurement date", sql(`SELECT status || ' ' || (measureAt IS NOT NULL) FROM (SELECT status, "measureAt" AS measureAt FROM "SeoAction" WHERE kind='ctr_fix' AND path='/courses/python-programming') x`) === "EXECUTED true");
+  ok("action is EXECUTED with a measurement date", sql(`SELECT status || ' ' || (measureAt IS NOT NULL) FROM (SELECT status, "measureAt" AS measureAt FROM "SeoAction" WHERE kind='ctr_fix' AND path='/academy/programmes/software-development-training') x`) === "EXECUTED true");
   await go("/admin/seo/growth/queue?f=EXECUTED"); await submit(page.locator(CTR).first(), /Roll back/);
-  ok("rollback restores the original title", await poll(async () => !(await title("/courses/python-programming")).includes(proposed)));
+  ok("rollback restores the original title", await poll(async () => !(await title("/academy/programmes/software-development-training")).includes(proposed)));
   ok("experiment marked ROLLED_BACK", sql(`SELECT status FROM "Experiment" ORDER BY "createdAt" LIMIT 1`) === "ROLLED_BACK");
   ok("audit trail records approve/execute/rollback", Number(sql(`SELECT count(*) FROM "AuditLog" WHERE action LIKE 'growth.%'`)) >= 3, sql(`SELECT string_agg(action, ',') FROM "AuditLog" WHERE action LIKE 'growth.%'`));
 
@@ -110,31 +117,31 @@ const CTRL = [["/courses/ai-machine-learning", "ai course in bengaluru"], ["/cou
   // ---------- 5. Experiments + honest measurement ----------
   await go("/admin/seo/growth/experiments");
   const startExp = async (name, path, variant) => { await page.fill("#name", name); await page.selectOption("#type", "TITLE"); await page.selectOption("#path", path); await page.fill("#variant", variant); await submit(page, /Start experiment/); };
-  await startExp("Exp B title", "/courses/four-week-ai-training", "Four-Week AI Training in Bengaluru | Cognicsa Academy");
-  ok("experiment applied the variant to the live page", await poll(async () => (await title("/courses/four-week-ai-training")).includes("Four-Week AI Training in Bengaluru")));
+  await startExp("Exp B title", "/academy/programmes/four-week-ai-training", "Four-Week AI Training in Bengaluru | Cognicsa Academy");
+  ok("experiment applied the variant to the live page", await poll(async () => (await title("/academy/programmes/four-week-ai-training")).includes("Four-Week AI Training in Bengaluru")));
   ok("original and variant are stored", sql(`SELECT count(*) FROM "Experiment" WHERE name='Exp B title' AND original <> '' AND variant LIKE 'Four-Week%'`) === "1");
-  let e = await (async () => { await go("/admin/seo/growth/experiments"); await page.fill("#name", "dup"); await page.selectOption("#path", "/courses/four-week-ai-training"); await page.fill("#variant", "Another title that is different from the first"); await submit(page, /Start experiment/); return text(); })();
+  let e = await (async () => { await go("/admin/seo/growth/experiments"); await page.fill("#name", "dup"); await page.selectOption("#path", "/academy/programmes/four-week-ai-training"); await page.fill("#variant", "Another title that is different from the first"); await submit(page, /Start experiment/); return text(); })();
   ok("only one running experiment per page", /already running/.test(e));
   // back-date: started 40 days ago; the whole site (incl. the page) doubles -> must NOT be called an improvement
   sql(`UPDATE "Experiment" SET "startedAt" = now() - interval '40 days' WHERE name='Exp B title'`);
-  seed([{ page: "/courses/four-week-ai-training", query: "four week ai training", impr: 500, ctrBefore: 0.04, ctrAfter: 0.08, pos: 5, pivot: 40 }, ...CTRL.filter((c) => !/four-week/.test(c[0])).concat([["/courses/python-programming", "python course in bengaluru"]]).map(([p, q]) => ({ page: p, query: q, impr: 500, ctrBefore: 0.04, ctrAfter: 0.08, pos: 5, pivot: 40 }))]);
+  seed([{ page: "/academy/programmes/four-week-ai-training", query: "four week ai training", impr: 500, ctrBefore: 0.04, ctrAfter: 0.08, pos: 5, pivot: 40 }, ...CTRL.filter((c) => !/four-week/.test(c[0])).concat([["/academy/programmes/software-development-training", "python course in bengaluru"]]).map(([p, q]) => ({ page: p, query: q, impr: 500, ctrBefore: 0.04, ctrAfter: 0.08, pos: 5, pivot: 40 }))]);
   await go("/admin/seo/growth/experiments"); await submit(page.locator("section", { hasText: "Exp B title" }).last(), /Evaluate now/);
   const vB = sql(`SELECT results->'primary'->>'verdict' FROM "Experiment" WHERE name='Exp B title'`);
   ok("site-wide rise is NOT credited to the change (control comparison)", vB === "NO_CHANGE" || vB === "INCONCLUSIVE", vB);
   ok("result carries an association-not-causation note", /not proof of causation/.test(sql(`SELECT results::text FROM "Experiment" WHERE name='Exp B title'`)));
   await go("/admin/seo/growth/experiments");
-  await startExp("Exp A title", "/courses/ai-finishing-school", "AI Finishing School in Bengaluru | Cognicsa Academy");
+  await startExp("Exp A title", "/academy/programmes/ai-finishing-school", "AI Finishing School: Industry-Ready AI Careers | Cognicsa");
   sql(`UPDATE "Experiment" SET "startedAt" = now() - interval '40 days' WHERE name='Exp A title'`);
-  seed([{ page: "/courses/ai-finishing-school", query: "ai finishing school", impr: 500, ctrBefore: 0.02, ctrAfter: 0.06, pos: 5, pivot: 40 }, ...CTRL.concat([["/courses/python-programming", "python course in bengaluru"]]).map(([p, q]) => ({ page: p, query: q, impr: 500, ctrBefore: 0.04, ctrAfter: 0.04, pos: 5, pivot: 40 }))]);
+  seed([{ page: "/academy/programmes/ai-finishing-school", query: "ai finishing school", impr: 500, ctrBefore: 0.02, ctrAfter: 0.06, pos: 5, pivot: 40 }, ...CTRL.concat([["/academy/programmes/software-development-training", "python course in bengaluru"]]).map(([p, q]) => ({ page: p, query: q, impr: 500, ctrBefore: 0.04, ctrAfter: 0.04, pos: 5, pivot: 40 }))]);
   await go("/admin/seo/growth/experiments"); await submit(page.locator("section", { hasText: "Exp A title" }).last(), /Evaluate now/);
   const vA = sql(`SELECT results->'primary'->>'verdict' FROM "Experiment" WHERE name='Exp A title'`);
   ok("a real relative improvement vs the control is detected", vA === "IMPROVED", vA);
   await go("/admin/seo/growth/experiments"); await submit(page.locator("section", { hasText: "Exp A title" }).last(), /Roll back/);
-  ok("experiment rollback restores the original", await poll(async () => !(await title("/courses/ai-finishing-school")).includes("AI Finishing School in Bengaluru |")) && sql(`SELECT status FROM "Experiment" WHERE name='Exp A title'`) === "ROLLED_BACK", await title("/courses/ai-finishing-school"));
+  ok("experiment rollback restores the original", await poll(async () => !(await title("/academy/programmes/ai-finishing-school")).includes("AI Finishing School: Industry-Ready")) && sql(`SELECT status FROM "Experiment" WHERE name='Exp A title'`) === "ROLLED_BACK", await title("/academy/programmes/ai-finishing-school"));
 
   // action measurement end-to-end: back-date an executed action and run the measure workflow
-  sql(`INSERT INTO "SeoAction"(id,kind,title,path,reason,evidence,basis,priority,solution,"successMetric",status,"dedupeKey","executedAt","measureAt","updatedAt") VALUES ('act_measure1','ctr_fix','Measured test action','/courses/ai-finishing-school','test','{}','measured',10,'x','{"metric":"ctr","windowDays":28,"scope":{"path":"/courses/ai-finishing-school"}}','EXECUTED','measure_test#1', now() - interval '40 days', now() - interval '1 day', now())`);
-  await go("/admin/seo/automation");
+  sql(`INSERT INTO "SeoAction"(id,kind,title,path,reason,evidence,basis,priority,solution,"successMetric",status,"dedupeKey","executedAt","measureAt","updatedAt") VALUES ('act_measure1','ctr_fix','Measured test action','/academy/programmes/ai-finishing-school','test','{}','measured',10,'x','{"metric":"ctr","windowDays":28,"scope":{"path":"/academy/programmes/ai-finishing-school"}}','EXECUTED','measure_test#1', now() - interval '40 days', now() - interval '1 day', now())`);
+  await go("/admin/seo/automations");
   await page.locator("form", { has: page.locator('input[value="measure_results"]'), hasText: "Run now" }).first().getByRole("button", { name: "Run now" }).click(); await page.waitForResponse((r) => r.request().method() === "POST"); await sleep(2500);
   ok("measure workflow evaluates due actions against their success metric", sql(`SELECT status FROM "SeoAction" WHERE id='act_measure1'`) === "MEASURED" && sql(`SELECT outcome->>'verdict' FROM "SeoAction" WHERE id='act_measure1'`) === "IMPROVED", sql(`SELECT outcome->>'verdict' FROM "SeoAction" WHERE id='act_measure1'`));
   // learning
@@ -156,9 +163,9 @@ const CTRL = [["/courses/ai-machine-learning", "ai course in bengaluru"], ["/cou
   const rc = page.locator('article[data-action-kind="refresh_article"]').first();
   ok("revision passed automated validation (length, FAQs, retention)", sql(`SELECT validation->>'ok' FROM "SeoAction" WHERE kind='refresh_article'`) === "true", sql(`SELECT validation::text FROM "SeoAction" WHERE kind='refresh_article'`));
   ok("revision card offers a diff of old vs new", await rc.locator("summary", { hasText: "Review the revision" }).count() === 1);
-  ok("article not yet changed", sql(`SELECT count(*) FROM "Article" WHERE slug='${target}'`) === "0");
+  ok("article not yet changed", !/A worked example/.test(sql(`SELECT sections::text FROM "Article" WHERE slug='${target}'`)) && !/A worked example/.test(await (await fetch(B + "/blog/" + target)).text()));
   await submit(rc, "Approve"); await go("/admin/seo/growth/queue?f=APPROVED"); await submit(page.locator('article[data-action-kind="refresh_article"]').first(), /Execute now/);
-  ok("executing adopts the built-in article and snapshots revisions", Number(sql(`SELECT count(*) FROM "ArticleRevision" r JOIN "Article" a ON a.id=r."articleId" WHERE a.slug='${target}'`)) >= 3, sql(`SELECT count(*) FROM "ArticleRevision"`));
+  ok("executing snapshots revisions before and after", Number(sql(`SELECT count(*) FROM "ArticleRevision" r JOIN "Article" a ON a.id=r."articleId" WHERE a.slug='${target}'`)) >= 3, sql(`SELECT count(*) FROM "ArticleRevision"`));
   ok("refreshed article is live with the added section", await poll(async () => /A worked example/.test(await (await fetch(B + "/blog/" + target)).text())));
   await go("/admin/seo/growth/queue?f=EXECUTED");
   await submit(page.locator('article[data-action-kind="refresh_article"]').first(), /Roll back/);
@@ -186,14 +193,18 @@ const CTRL = [["/courses/ai-machine-learning", "ai course in bengaluru"], ["/cou
 
   // ---------- 9. Leads / enquiries ----------
   const pg2 = await ctx.newPage();
-  await pg2.goto(B + "/courses/python-programming", { referer: "https://www.google.com/", waitUntil: "networkidle" });
+  await pg2.goto(B + "/academy/programmes/software-development-training", { referer: "https://www.google.com/", waitUntil: "networkidle" });
   await pg2.goto(B + "/contact", { waitUntil: "networkidle" });
-  await pg2.fill('input[name="name"]', "Asha Rao"); await pg2.fill('input[name="phone"]', "9876543210"); await pg2.selectOption('select[name="course"]', { index: 1 }); await pg2.getByRole("checkbox").first().click();
-  await pg2.waitForTimeout(3000); await pg2.getByRole("button", { name: /Request a counselling call/ }).click(); await pg2.waitForTimeout(2500);
+  await pg2.getByRole("tab", { name: /Academy/ }).click();
+  await pg2.fill('input[name="name"]', "Asha Rao"); await pg2.fill('input[name="phone"]', "9876543210"); await pg2.fill('input[name="email"]', "asha@example.com");
+  await pg2.fill('input[name="qualification"]', "B.E. Computer Science");
+  await pg2.selectOption('select[name="programme"]', "Software Development"); await pg2.selectOption('select[name="mode"]', "Classroom");
+  await pg2.getByRole("checkbox").first().click();
+  await pg2.waitForTimeout(3000); await pg2.getByRole("button", { name: /Request counselling/ }).click(); await pg2.waitForTimeout(2500);
   const hooks = await (await fetch("http://localhost:3200/__hooks")).json();
   ok("enquiry delivered with a reference id", hooks.length === 1 && /L-[0-9A-F]{8}/.test(hooks[0]), hooks[0]?.slice(0, 160));
   const ref = hooks[0]?.match(/L-[0-9A-F]{8}/)?.[0];
-  ok("lead stored with organic channel and page, no personal data", sql(`SELECT channel || ' ' || page FROM "Lead" WHERE ref='${ref}'`) === "organic /contact" && !/Asha|9876543210/.test(sql(`SELECT row_to_json(l)::text FROM "Lead" l`)), sql(`SELECT row_to_json(l)::text FROM "Lead" l`));
+  ok("lead stored with organic channel, page and programme, no personal data", sql(`SELECT channel || ' ' || page || ' ' || course FROM "Lead" WHERE ref='${ref}'`) === "organic /contact Software Development" && !/Asha|9876543210/.test(sql(`SELECT row_to_json(l)::text FROM "Lead" l`)), sql(`SELECT row_to_json(l)::text FROM "Lead" l`));
   await pg2.close();
   await go("/admin/seo/growth"); await page.fill("#ref", ref); await page.selectOption("#status", "ADMITTED"); await submit(page, /^Update$/);
   ok("admission outcome recorded against the reference", sql(`SELECT status FROM "Lead" WHERE ref='${ref}'`) === "ADMITTED");
@@ -256,7 +267,7 @@ const CTRL = [["/courses/ai-machine-learning", "ai course in bengaluru"], ["/cou
   await submit(page, /Sign out/);
 
   // ---------- 13. SSRF / private hosts refused (restart app without the test-only flag) ----------
-  execSync(`/tmp/claude-0/s/154347273657/scratchpad/e2e/restart-noflag.sh`, { stdio: 'ignore' }); await sleep(6000);
+  execSync(`bash ${__dirname}/restart-noflag.sh`, { stdio: "ignore" }); await sleep(6000);
   await go("/admin"); await page.fill("#email", "owner@example.com"); await page.fill("#password", "correct-horse-battery"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/).catch(() => {});
   for (const d of ["localhost:3200", "127.0.0.1", "169.254.169.254", "10.0.0.5"]) { await go("/admin/seo/growth/competitors"); await page.fill("#domain", d); await submit(page, /^Add$/); const tx = await text(); ok(`private/internal competitor host refused: ${d}`, /not allowed|private network|Enter a domain/.test(tx), tx.match(/(Private[^\n]*|This host[^\n]*|Enter a domain[^\n]*)/)?.[0]); }
 

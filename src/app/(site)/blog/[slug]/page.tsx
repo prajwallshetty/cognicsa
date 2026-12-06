@@ -50,8 +50,11 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
   if (!post) notFound();
 
   const path = `/blog/${post.slug}`;
-  const { sections, leftover } = applyLinks(post.sections, await approvedLinks(path));
   const offering = getOffering(post.courseSlug);
+  const applied = applyLinks(post.sections, await approvedLinks(path));
+  const sections = applied.sections;
+  // The related programme/service is already shown in its own box below.
+  const leftover = applied.leftover.filter((l) => l.toPath !== offering?.path);
   const author = getAuthor(post.author);
   const related = relatedFrom(all, post);
 

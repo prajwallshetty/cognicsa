@@ -72,6 +72,7 @@ export async function submitEnquiry(kind: EnquiryKind, _prev: FormState, formDat
     kind: kind === "academy" ? (/workshop/i.test(programme ?? "") ? "workshop" : "admissions") : kind,
     course: programme,
     page: pagePath(h.get("referer")),
+    referrer: attribution.referrer === "direct" ? "direct" : attribution.referrer ? `https://${attribution.referrer}` : undefined,
     utm: { source: attribution.utm_source, medium: attribution.utm_medium, campaign: attribution.utm_campaign },
     contact: { phone: "phone" in parsed.data ? parsed.data.phone : undefined, email: parsed.data.email },
   });

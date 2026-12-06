@@ -10,7 +10,7 @@ const sql = (q) => execSync(`psql -h localhost -p 5433 -U postgres -d cognicsa_e
   const go = (p) => page.goto(B + p, { waitUntil: "networkidle" });
   const text = () => page.locator("body").innerText();
   const submit = async (scope, label) => { await Promise.all([page.waitForResponse((r) => r.request().method() === "POST", { timeout: 120000 }), scope.getByRole("button", { name: label }).first().click()]); await page.waitForLoadState("networkidle"); await page.waitForTimeout(600); };
-  const paths = ["/admin/dashboard", "/admin/seo", "/admin/analytics", "/admin/settings", "/admin/settings/integrations", "/admin/settings/environment"];
+  const paths = ["/admin/dashboard", "/admin/seo", "/admin/seo/keywords", "/admin/seo/content", "/admin/seo/audit", "/admin/seo/automations", "/admin/analytics", "/admin/settings", "/admin/settings/integrations", "/admin/settings/environment"];
 
   // ---- routing basics
   const bare = await fetch("http://localhost:3100/academy/admin", { redirect: "manual" });
@@ -93,7 +93,7 @@ const sql = (q) => execSync(`psql -h localhost -p 5433 -U postgres -d cognicsa_e
   // ---- secrets never leaked
   const all = bodies.join("\n");
   ok("no secret appears in any browser response", !/sk-test-valid-key-1234|sk-ant-valid-key-1234|GOCSPX-super-secret-value|supersecretpw|setup-token-1234567890|cron-secret-1234567890|ESIpLzT7QhfZuVyGKNfrj0gznLRrDqgoBn6vXSpjF34/.test(all));
-  ok("no secret in server logs", !/sk-test-valid-key-1234|sk-ant-valid-key-1234|GOCSPX-super-secret-value|supersecretpw/.test(execSync("cat /tmp/claude-0/s/154347273657/scratchpad/e2e/start.log 2>/dev/null || cat /tmp/start.log 2>/dev/null || true").toString()));
+  ok("no secret in server logs", !/sk-test-valid-key-1234|sk-ant-valid-key-1234|GOCSPX-super-secret-value|supersecretpw/.test(execSync("cat /tmp/start.log 2>/dev/null || true").toString()));
 
   // ---- throttle
   await go("/admin/settings/integrations"); let lim = false;
@@ -109,8 +109,10 @@ const sql = (q) => execSync(`psql -h localhost -p 5433 -U postgres -d cognicsa_e
   await go("/admin"); await page.fill("#email", "owner@example.com"); await page.fill("#password", "wrong"); await submit(page, /Sign in/); ok("wrong password shows an error and stays on /admin", /Incorrect email or password/.test(await text()) && /\/admin$/.test(page.url()));
   await page.fill("#password", "correct-horse-battery"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {});
   ok("sign in lands on /admin/dashboard", /\/admin\/dashboard$/.test(page.url()), page.url());
-  for (const p of ["/", "/courses", "/courses/python-programming", "/workshops", "/blog", "/contact", "/sitemap.xml", "/robots.txt"]) { const r = await fetch(B + p); ok(`public ${p} still 200`, r.status === 200); }
-  const home = await (await fetch(B + "/")).text(); ok("footer has an Admin login link to /admin (nofollow)", /href="\/admin"[^>]*>Admin login/.test(home));
+  for (const p of ["/", "/technologies", "/academy/programmes/software-development-training", "/academy/workshops", "/innovations", "/blog", "/contact", "/sitemap.xml", "/robots.txt"]) { const r = await fetch(B + p); ok(`public ${p} still 200`, r.status === 200); }
+  const home = await (await fetch(B + "/")).text(); ok("public website does not link to the admin panel", !/href="\/admin/.test(home));
+  const adminHtml = await (await fetch(B + "/admin")).text(); ok("admin pages use their own layout (no public header/footer)", !/id="main"/.test(adminHtml) && !/<footer/.test(adminHtml));
+  for (const [from, to] of [["/academy/admin", "/admin"], ["/academy/admin/seo", "/admin/seo"], ["/admin/seo/automation", "/admin/seo/automations"]]) { const r = await fetch(B + from, { redirect: "manual" }); ok(`${from} redirects to ${to}`, r.status === 308 && new URL(r.headers.get("location"), B).pathname === to, `${r.status} ${r.headers.get("location")}`); }
   ok("admin is not in the sitemap and is noindex", !/\/admin/.test(await (await fetch(B + "/sitemap.xml")).text()) && /noindex/.test((await fetch(B + "/admin")).headers.get("x-robots-tag") || ""));
   ok("no client-side page errors", errors.length === 0, errors.slice(0, 2).join(" | "));
   await br.close();

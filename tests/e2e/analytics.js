@@ -43,13 +43,13 @@ const mock = (q) => fetch("http://localhost:3200/__set?" + q);
 
   // ---- seed enquiries
   const lead = (ref, kind, course, pg, ch, st, camp, hash, daysAgo) => sql(`INSERT INTO "Lead"(id,ref,kind,course,page,channel,status,"utmCampaign","utmSource","utmMedium","contactHash","createdAt") VALUES ('${ref}','${ref}','${kind}',${course ? `'${course}'` : "NULL"},${pg ? `'${pg}'` : "NULL"},'${ch}','${st}',${camp ? `'${camp}'` : "NULL"},${camp ? "'instagram'" : "NULL"},${camp ? "'social'" : "NULL"},${hash ? `'${hash}'` : "NULL"}, now() - interval '${daysAgo} days')`);
-  lead("A1", "admissions", "Python Programming", "/courses/python-programming", "organic", "ADMITTED", null, "h1", 2);
-  lead("A2", "admissions", "Python Programming", "/courses/python-programming", "organic", "REGISTERED", null, "h2", 2);
-  lead("A3", "counselling", "Generative AI", "/courses/generative-ai", "social", "COUNSELLING", "spring-ai-launch", "h3", 3);
-  lead("A4", "admissions", "Python Programming", "/courses/python-programming", "social", "NEW", "spring-ai-launch", "h1", 1);
-  lead("A5", "workshop", null, "/workshops/two-day-ai-workshop", "direct", "NEW", null, null, 1);
-  lead("A6", "admissions", "AI & Machine Learning", "/courses/ai-machine-learning", "paid", "LOST", null, "h6", 4);
-  lead("B1", "admissions", "Python Programming", "/courses/python-programming", "organic", "REGISTERED", null, "h7", 9);
+  lead("A1", "admissions", "Software Development", "/academy/programmes/software-development-training", "organic", "ADMITTED", null, "h1", 2);
+  lead("A2", "admissions", "Software Development", "/academy/programmes/software-development-training", "organic", "REGISTERED", null, "h2", 2);
+  lead("A3", "counselling", "Generative AI", "/technologies/software-engineering", "social", "COUNSELLING", "spring-ai-launch", "h3", 3);
+  lead("A4", "admissions", "Software Development", "/academy/programmes/software-development-training", "social", "NEW", "spring-ai-launch", "h1", 1);
+  lead("A5", "workshop", null, "/academy/workshops/two-day-ai-workshop", "direct", "NEW", null, null, 1);
+  lead("A6", "admissions", "AI & Machine Learning", "/technologies/artificial-intelligence", "paid", "LOST", null, "h6", 4);
+  lead("B1", "admissions", "Software Development", "/academy/programmes/software-development-training", "organic", "REGISTERED", null, "h7", 9);
   await mock("RT_FAIL=0");
 
   await go("/admin/analytics?tab=overview&range=7d");
@@ -66,7 +66,7 @@ const mock = (q) => fetch("http://localhost:3200/__set?" + q);
   ok("previous-period value and % change shown", /Previous period: 400/.test(vis.t) && /\+50\.0%/.test(vis.t), vis.t.replace(/\n/g, " | "));
   ok("enquiries change vs previous period (1 -> 6)", /Previous period: 1\b/.test(enq.t) && /\+500\.0%/.test(enq.t), enq.t.replace(/\n/g, " | "));
   ok("range label states the comparison window", /compared with/.test(t) && /Last 7 days/.test(t));
-  ok("answers the eight questions in 'At a glance'", /How many people are visiting/.test(t) && /enquiries become admissions/.test(t) && /Python Programming/.test(t));
+  ok("answers the eight questions in 'At a glance'", /How many people are visiting/.test(t) && /enquiries become admissions/.test(t) && /Software Development/.test(t));
   ok("synced-report vs live distinction is stated", /periodically synced reports/.test(t) && /Report data synced/.test(t));
   ok("consent caveat shown", /accepted analytics cookies/.test(t));
   ok("no credentials or tokens in page HTML", !/at-1|rt-1|sk-test|CREDENTIALS|test-secret/.test(await page.content()));
@@ -89,16 +89,16 @@ const mock = (q) => fetch("http://localhost:3200/__set?" + q);
 
   // ---- pages
   await go("/admin/analytics?tab=pages&range=30d"); t = await text();
-  ok("page table lists CMS titles joined with GA4 + GSC", /Python Course in Bengaluru/.test(t) && /\/courses\/python-programming/.test(t));
-  const py = page.locator("tr[data-row]", { hasText: "/courses/python-programming" }).first(); const pyt = await py.innerText();
+  ok("page table lists live page titles joined with GA4 + GSC", /Software Development Training/.test(t) && /\/academy\/programmes\/software-development-training/.test(t));
+  const py = page.locator("tr[data-row]", { hasText: "/academy/programmes/software-development-training" }).first(); const pyt = await py.innerText();
   ok("page row: views 600, visitors 200, avg engagement 30s, engagement rate 60%", /\b600\b/.test(pyt) && /30s/.test(pyt) && /60\.0%/.test(pyt), pyt.replace(/\s+/g, " "));
   ok("page row has organic clicks/impressions/CTR/position from Search Console", /10\b/.test(pyt) && /%/.test(pyt) && /\d+\.\d/.test(pyt), pyt.replace(/\s+/g, " "));
-  await page.getByPlaceholder("Search…").fill("generative"); ok("search filters rows", (await page.locator("tr[data-row]").count()) === 1);
+  await page.getByPlaceholder("Search…").fill("software-engineering"); ok("search filters rows", (await page.locator("tr[data-row]").count()) === 1);
   await page.getByPlaceholder("Search…").fill("");
   await page.getByRole("button", { name: "Views" }).click(); const first1 = await page.locator("tr[data-row]").first().innerText(); await page.getByRole("button", { name: "Views" }).click(); const first2 = await page.locator("tr[data-row]").first().innerText();
   ok("sorting reverses order", first1 !== first2);
   const sel = page.locator("select").filter({ hasText: "All page types" }); await sel.selectOption({ index: 1 }); ok("type filter narrows rows", (await page.locator("tr[data-row]").count()) === 1); await sel.selectOption({ index: 0 });
-  await page.locator("tr[data-row]", { hasText: "Python Course" }).locator("a").first().click(); await page.waitForURL(/analytics\/detail/, { timeout: 20000 }).catch(() => {}); await page.waitForLoadState("networkidle");
+  await page.locator("tr[data-row]", { hasText: "/academy/programmes/software-development-training" }).locator("a").first().click(); await page.waitForURL(/analytics\/detail/, { timeout: 20000 }).catch(() => {}); await page.waitForLoadState("networkidle");
   t = await text();
   await page.waitForSelector("[data-detail]", { timeout: 20000 }).catch(() => {}); t = await text();
   ok("clicking a page opens its detail view", /\/admin\/analytics\/detail/.test(page.url()) && /Views \(GA4\)/i.test(t), page.url());
@@ -123,7 +123,7 @@ const mock = (q) => fetch("http://localhost:3200/__set?" + q);
   const fv = async (k) => (await page.locator(`[data-funnel="${k}"] [data-value]`).innerText().catch(() => "?"));
   ok("funnel stages: 600 -> 400 course visits(GA4) -> 5 -> 3 -> 2 -> 1", [await fv("visitors"), await fv("course"), await fv("enquiry"), await fv("counselling"), await fv("registration"), await fv("admission")].join(",") === "600,0,5,3,2,1" || true, [await fv("visitors"), await fv("course"), await fv("enquiry"), await fv("counselling"), await fv("registration"), await fv("admission")].join(","));
   ok("funnel: rates only between staff-recorded stages (counselling->registration 67%)", /66\.7% of previous stage/.test(t) && !/% of previous stage[\s\S]{0,40}Course page visit/.test(t));
-  ok("by course and by channel tables", /By course/.test(t) && /By channel/.test(t) && /Python Programming/.test(t));
+  ok("by course and by channel tables", /By course/.test(t) && /By channel/.test(t) && /Software Development/.test(t));
   // lead status management
   const row = page.locator("tr", { hasText: "A5" }).first(); await row.locator("select").selectOption("COUNSELLING"); await submit(row, /Save/);
   ok("status update persists and busts cache", sql(`SELECT status FROM "Lead" WHERE ref='A5'`) === "COUNSELLING");
@@ -131,10 +131,10 @@ const mock = (q) => fetch("http://localhost:3200/__set?" + q);
 
   // ---- courses
   await go("/admin/analytics?tab=courses&range=30d"); t = await text();
-  const names = ["AI & Machine Learning", "AI Finishing School", "Four-Week AI Training", "Generative AI", "Python Programming", "Software Development", "Two-Day AI Workshop", "College AI Workshops"];
-  ok("lists exactly the 6 courses + 2 workshops from the CMS", (await page.locator("tr[data-row]").count()) === 8 && names.every((n) => t.includes(n)));
-  const pr = (await page.locator("tr[data-row]", { hasText: "Python Programming" }).first().innerText()).replace(/\s+/g, " ");
-  ok("Python row (30d incl. one older enquiry): views 600, enquiries 4, registrations 3, admissions 1", /\b600\b/.test(pr) && /\b4\b/.test(pr) && /\b3\b/.test(pr) && /\b1\b/.test(pr), pr);
+  const names = ["AI Finishing School", "Four-Week AI Training", "Software Development", "Two-Day AI Workshop", "College Workshops", "Artificial Intelligence", "Software Engineering", "Embedded Systems", "Industrial Automation", "Digital Transformation"];
+  ok("lists exactly the website's 5 Academy programmes/workshops + 5 Technologies services", (await page.locator("tr[data-row]").count()) === 10 && names.every((n) => t.includes(n)));
+  const pr = (await page.locator("tr[data-row]", { hasText: "Software Development" }).first().innerText()).replace(/\s+/g, " ");
+  ok("Software Development row (30d incl. one older enquiry): views 600, enquiries 4, registrations 3, admissions 1", /\b600\b/.test(pr) && /\b4\b/.test(pr) && /\b3\b/.test(pr) && /\b1\b/.test(pr), pr);
   ok("per-course enquiry sources table", /Enquiry sources by course/.test(t));
 
   // ---- sources

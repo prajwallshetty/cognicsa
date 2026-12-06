@@ -30,6 +30,9 @@ const enquiryOption: Record<string, string> = {
   "college-workshops": "Workshops & Corporate Training",
 };
 
+// Where the page eyebrow is a section label rather than the offering's name.
+const displayName: Record<string, string> = { "two-day-ai-workshop": "Two-Day AI Workshop" };
+
 const finishing: Offering = {
   slug: "ai-finishing-school",
   name: "AI Finishing School",
@@ -44,7 +47,7 @@ const finishing: Offering = {
 export const offerings: Offering[] = [
   finishing,
   ...programmes.map((p): Offering => {
-    const name = p.eyebrow.split("·").pop()!.trim();
+    const name = displayName[p.slug] ?? p.eyebrow.split("·").pop()!.trim();
     return {
       slug: p.slug,
       name,

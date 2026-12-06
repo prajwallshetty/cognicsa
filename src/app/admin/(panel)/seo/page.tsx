@@ -32,7 +32,7 @@ export default async function Overview({ searchParams }: PageProps<"/admin/seo">
           <Stat label="Organic sessions" unavailable="GA4 not connected" />
           <Stat label="Key events" unavailable="GA4 not connected" />
         </>)}
-        <Stat label="Published articles" value={o.published.cms + o.published.static} sub={`${o.published.cms} via CMS · ${o.published.static} built-in`} />
+        <Stat label="Published articles" value={o.published.cms + o.published.static} sub="On the website blog (/blog)" />
         <Stat label="Waiting for review" value={o.pendingAi} sub="AI drafts (never auto-published)" />
       </div>
 

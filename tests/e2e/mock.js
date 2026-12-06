@@ -25,9 +25,9 @@ function growth(prompt) {
     const q = (prompt.match(/Search queries it ranks for: \["([^"]+)"/) || [])[1] || "python course in bengaluru";
     return { title: `${q.replace(/\b\w/g, (c) => c.toUpperCase())} | Cognicsa Academy`.slice(0, 60), description: `Learn ${q} with hands-on projects, mentor feedback and a clear weekly plan at Cognicsa Academy in Bengaluru. See the syllabus and batches.`, rationale: "Puts the searched wording first." };
   }
-  if (prompt.includes("Plan ONE useful article")) return { topic: "Kubernetes autoscaling explained for beginners", angle: "Practical walk-through with a worked example", category: "python", courseSlug: "python-programming" };
+  if (prompt.includes("Plan ONE useful blog article")) return { topic: "Kubernetes autoscaling explained for beginners", angle: "Practical walk-through with a worked example", category: "artificial-intelligence", courseSlug: "software-development-training" };
   if (prompt.includes("on-page recommendations")) return { recommendations: ["Add a short section answering the top query directly.", "Add a worked example with output."] };
-  if (prompt.includes("refreshing an existing educational article")) {
+  if (prompt.includes("refreshing an existing article")) {
     const title = (prompt.match(/CURRENT ARTICLE\nTitle: (.*)/) || [])[1] || "Article";
     const intro = (prompt.match(/\nIntro: (.*)/) || [])[1] || "";
     const body = (prompt.match(/Body \(## = heading\):\n([\s\S]*?)\nFAQs:/) || [])[1] || "";
@@ -49,12 +49,12 @@ function reply(prompt) {
   if (prompt.includes("daily SEO briefing")) return "RAW:Three new opportunities were found today and are waiting for review. Search Console data was fresh. Nothing has been changed on the live site.";
   if (prompt.includes("Suggest up to 40 related search queries")) return { keywords: [["python for beginners", "informational", "Python learning"], ["python course in bengaluru", "commercial", "Python courses"], ["generative ai course bangalore", "commercial", "Generative AI"], ["machine learning vs deep learning", "informational", "ML basics"], ["kubernetes autoscaling tutorial", "informational", "DevOps"]].map(([term, intent, cluster]) => ({ term, intent, cluster })) };
   if (prompt.includes("Classify these keywords")) return { keywords: [] };
-  if (prompt.includes("Map each keyword")) return { map: [{ term: "python course in bengaluru", path: "/courses/python-programming" }] };
-  if (prompt.includes("Plan up to")) return { topics: [{ topic: "Python for beginners: a practical learning path", keyword: "python for beginners", angle: "A realistic weekly plan", category: "python", courseSlug: "python-programming" }] };
+  if (prompt.includes("Map each keyword")) return { map: [{ term: "python course in bengaluru", path: "/academy/programmes/software-development-training" }] };
+  if (prompt.includes("Plan up to")) return { topics: [{ topic: "Python for beginners: a practical learning path", keyword: "python for beginners", angle: "A realistic weekly plan", category: "artificial-intelligence", courseSlug: "software-development-training" }] };
   if (prompt.includes("Produce a detailed outline")) return { title: "Python for beginners", sections: [{ h: "Basics", points: ["variables"] }], faqs: ["How long?"] };
   if (prompt.includes("Write the full article")) return article();
-  if (prompt.includes("Review this educational article")) return { score: 82, issues: ["Add a worked example with output."] };
-  if (prompt.includes("SEO editor")) return { targetKeywords: ["python course bengaluru"], title: "Python Course in Bengaluru | Cognicsa Academy", description: "Learn Python with project-based training in Bengaluru. Practical classes, mentor feedback and portfolio projects from Cognicsa Academy.", headings: ["Add an H2 for prerequisites"], content: ["Add a syllabus table"], internalLinks: [{ anchor: "machine learning", to: "/courses/ai-machine-learning", reason: "Natural next step" }], images: ["Add descriptive alt text"], structuredData: ["Add FAQPage markup"] };
+  if (prompt.includes("Review this article")) return { score: 82, issues: ["Add a worked example with output."] };
+  if (prompt.includes("SEO editor")) return { targetKeywords: ["python course bengaluru"], title: "Python Course in Bengaluru | Cognicsa Academy", description: "Learn Python with project-based training in Bengaluru. Practical classes, mentor feedback and portfolio projects from Cognicsa Academy.", headings: ["Add an H2 for prerequisites"], content: ["Add a syllabus table"], internalLinks: [{ anchor: "machine learning", to: "/technologies/artificial-intelligence", reason: "Natural next step" }], images: ["Add descriptive alt text"], structuredData: ["Add FAQPage markup"] };
   if (prompt.includes("content-refresh")) return { items: [] };
   return {};
 }
@@ -80,7 +80,7 @@ http.createServer((req, res) => {
       const j = JSON.parse(body); const d = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
       if (j.dimensions.length === 2) { const key = j.dimensions[1] === "country" ? [["ind", 8, 100], ["usa", 2, 40]] : [["MOBILE", 7, 90], ["DESKTOP", 3, 50]]; return send(res, 200, { rows: [3, 4, 5, 6].flatMap((n) => key.map(([k, c, i]) => ({ keys: [d(n), k], clicks: c, impressions: i, position: 10 }))) }); }
       if (j.dimensions.length === 1) return send(res, 200, { rows: [3, 4, 5, 6].map((n, i) => ({ keys: [d(n)], clicks: 10 + i, impressions: 200 + i * 10, ctr: 0.05, position: 12.5 })) });
-      return send(res, 200, { rows: [{ keys: [d(4), "python course in bengaluru", "https://cognicsa.com/courses/python-programming"], clicks: 7, impressions: 90, position: 8.2 }, { keys: [d(5), "python for beginners", "https://cognicsa.com/courses/python-programming"], clicks: 3, impressions: 60, position: 14.1 }] });
+      return send(res, 200, { rows: [{ keys: [d(4), "python course in bengaluru", "https://cognicsa.com/academy/programmes/software-development-training"], clicks: 7, impressions: 90, position: 8.2 }, { keys: [d(5), "python for beginners", "https://cognicsa.com/academy/programmes/software-development-training"], clicks: 3, impressions: 60, position: 14.1 }] });
     }
     if (p.endsWith(":runRealtimeReport")) {
       if (global.RT_FAIL) return send(res, 403, { error: { message: "Realtime quota exhausted (mock)" } });
@@ -107,7 +107,7 @@ http.createServer((req, res) => {
       const spread = (list) => { for (const d of days) for (const [keys, over] of list) rows.push({ ...D(d, ...keys), metricValues: mk(over) }); };
       const std = (s, u, v, e) => ({ sessions: s, totalUsers: u, screenPageViews: v, engagedSessions: e, keyEvents: 1 });
       const d1 = dims[1];
-      if (d1 === "pagePath") spread(organicOnly ? [[["/courses/python-programming"], { sessions: 12 }], [["/courses/generative-ai"], { sessions: 4 }]] : [[["/courses/python-programming"], { sessions: 25, screenPageViews: 60, totalUsers: 20, engagedSessions: 15, userEngagementDuration: 600 }], [["/courses/generative-ai"], { sessions: 10, screenPageViews: 20, totalUsers: 8, engagedSessions: 5, userEngagementDuration: 200 }], [["/"], { sessions: 60, screenPageViews: 100, totalUsers: 50, engagedSessions: 40, userEngagementDuration: 1000 }]]);
+      if (d1 === "pagePath") spread(organicOnly ? [[["/academy/programmes/software-development-training"], { sessions: 12 }], [["/technologies/software-engineering"], { sessions: 4 }]] : [[["/academy/programmes/software-development-training"], { sessions: 25, screenPageViews: 60, totalUsers: 20, engagedSessions: 15, userEngagementDuration: 600 }], [["/technologies/software-engineering"], { sessions: 10, screenPageViews: 20, totalUsers: 8, engagedSessions: 5, userEngagementDuration: 200 }], [["/"], { sessions: 60, screenPageViews: 100, totalUsers: 50, engagedSessions: 40, userEngagementDuration: 1000 }]]);
       else if (d1 === "sessionDefaultChannelGroup") spread([[["Organic Search"], std(40, 30, 120, 28)], [["Direct"], std(30, 25, 90, 20)], [["Referral"], std(10, 8, 30, 6)], [["Organic Social"], std(15, 12, 45, 10)], [["Paid Search"], std(5, 4, 15, 3)]]);
       else if (d1 === "deviceCategory") spread([[["mobile"], std(70, 55, 210, 50)], [["desktop"], std(25, 20, 75, 18)], [["tablet"], std(5, 4, 15, 2)]]);
       else if (d1 === "country") spread([[["India"], std(80, 64, 240, 56)], [["United States"], std(15, 12, 45, 10)], [["United Arab Emirates"], std(5, 4, 15, 4)]]);
