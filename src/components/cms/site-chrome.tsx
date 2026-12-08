@@ -13,9 +13,10 @@ async function LiveHeader({ logo }: { logo: React.ReactNode }) {
   return <SiteHeader logo={logo} nav={header ? toNav(header) : undefined} mobileNav={mobile ? toNav(mobile) : header ? toNav(header) : undefined} />;
 }
 
-/** The built-in header renders immediately; a live CMS header/mobile menu replaces its links once resolved (cached, tag-invalidated). With no live menu nothing changes. */
+/** The built-in header renders (from the cached menu lookup); a live CMS header/mobile menu replaces its links once resolved (cached, tag-invalidated). With no live menu nothing changes. */
 export function CmsHeader({ logo }: { logo: React.ReactNode }) {
-  return <Suspense fallback={<SiteHeader logo={logo} />}><LiveHeader logo={logo} /></Suspense>;
+  // The header reads the URL (usePathname), so on on-demand routes it must sit inside a Suspense boundary itself.
+  return <Suspense fallback={null}><LiveHeader logo={logo} /></Suspense>;
 }
 
 async function Bar() {

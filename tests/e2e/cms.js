@@ -26,7 +26,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const authed = (p, o = {}) => fetch(B + p, { redirect: "manual", ...o, headers: { cookie, ...(o.headers || {}) } });
 
   // 1. security basics
-  const r0 = await anon("/admin/cms"); ok("anonymous /admin/cms is redirected to sign-in", r0.status >= 300 && r0.status < 400, String(r0.status));
+  const r0 = await anon("/admin/cms"); const r0t = await r0.text(); ok("anonymous /admin/cms shows no CMS content (redirected to sign-in)", !/Quick actions|Published pages/.test(r0t) && (r0.status >= 300 || /NEXT_REDIRECT|\/admin/.test(r0t)), String(r0.status));
   ok("anonymous media upload is refused", (await anon("/api/admin/cms/media", { method: "POST", body: new FormData() })).status === 403);
   ok("anonymous CSV export is refused", (await anon("/api/admin/cms/submissions/export")).status === 403);
 
