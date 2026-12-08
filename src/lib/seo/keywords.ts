@@ -9,17 +9,52 @@ import { tavilySearch } from "@/lib/integrations/ai/research";
 import { getSecret } from "@/lib/credentials";
 import { canonKey, normTerm } from "./keyword-rules";
 import { strategyGuardrails } from "./strategy";
+import { claimReason, studentKeywords } from "./student-keywords";
 
 type Expanded = { term: string; intent?: string; cluster?: string }[];
 
 const norm = normTerm;
+
+/** Flags phrases that imply an unconfirmed offering, whatever route they arrived by. */
+const claim = (term: string) => ({ needsVerification: claimReason(term) !== null, verificationNote: claimReason(term) });
+
+/**
+ * Imports the student keyword set into the existing keyword table. Safe to re-run: new terms are added, and for
+ * terms already tracked only empty fields are filled (status, metrics and verification decisions are kept).
+ */
+export async function importStudentKeywords() {
+  const rows = studentKeywords();
+  const have = new Map((await db().keyword.findMany({ where: { term: { in: rows.map((r) => r.term) } } })).map((k) => [k.term, k]));
+  const fresh = rows.filter((r) => !have.has(r.term));
+  const { count } = await db().keyword.createMany({ data: fresh, skipDuplicates: true });
+  let updated = 0;
+  for (const r of rows) {
+    const k = have.get(r.term);
+    if (!k || k.category) continue;
+    const flag = r.needsVerification && !k.verifiedAt;
+    await db().keyword.update({
+      where: { id: k.id },
+      data: { category: r.category, cluster: k.cluster ?? r.cluster, intent: k.intent ?? r.intent, priority: k.priority ?? r.priority, role: k.role ?? r.role, location: r.location, source: r.source, targetPath: k.targetPath ?? r.targetPath, needsVerification: flag, verificationNote: flag ? r.verificationNote : k.verificationNote },
+    });
+    updated++;
+  }
+  let flaggedOlder = 0;
+  // Keywords tracked before this import can imply the same claims. Flag them unless someone has already decided.
+  for (const k of await db().keyword.findMany({ where: { needsVerification: false, verifiedAt: null }, select: { id: true, term: true } })) {
+    if (!claimReason(k.term)) continue;
+    await db().keyword.update({ where: { id: k.id }, data: claim(k.term) });
+    flaggedOlder++;
+  }
+  const enriched = await enrichWithMetrics(rows.map((r) => r.term)).catch(() => 0);
+  return { added: count, updated, unchanged: rows.length - count - updated, flagged: rows.filter((r) => r.needsVerification).length, flaggedOlder, enriched };
+}
 
 export async function addSeeds(terms: string[]) {
   let n = 0;
   for (const raw of terms) {
     const term = norm(raw);
     if (term.length < 3) continue;
-    await db().keyword.upsert({ where: { term }, create: { term, isSeed: true }, update: { isSeed: true } });
+    await db().keyword.upsert({ where: { term }, create: { term, isSeed: true, ...claim(term) }, update: { isSeed: true } });
     n++;
   }
   return n;
@@ -29,14 +64,14 @@ export async function addSeeds(terms: string[]) {
 export async function enrichWithMetrics(terms: string[]) {
   const m = await fetchKeywordMetrics(terms);
   for (const [term, v] of m) {
-    await db().keyword.updateMany({ where: { term: norm(term) }, data: { volume: v.volume, difficulty: v.difficulty, metricsSource: "DataForSEO" } });
+    await db().keyword.updateMany({ where: { term: norm(term) }, data: { volume: v.volume, difficulty: v.difficulty, cpc: v.cpc, competition: v.competition, metricsSource: "DataForSEO" } });
   }
   return m.size;
 }
 
 /** Discovers related keywords for the seeds and classifies each by search intent and topical cluster. */
 export async function discoverKeywords(seedTerms?: string[]) {
-  const seeds = seedTerms ?? (await db().keyword.findMany({ where: { isSeed: true }, take: 25 })).map((k) => k.term);
+  const seeds = seedTerms ?? (await db().keyword.findMany({ where: { isSeed: true, needsVerification: false }, take: 25 })).map((k) => k.term);
   if (!seeds.length) throw new Error("Add at least one seed keyword first.");
   const existing = (await db().keyword.findMany({ select: { term: true }, take: 300 })).map((k) => k.term);
   // Tavily gives current web context for a few seeds (basic depth, cached, quota-checked). It is evidence about topics people
@@ -68,7 +103,7 @@ ${research ? `Web research context (topics only, not demand data):\n${research.s
     if (exists) continue;
     // A differently worded duplicate of a tracked keyword is not added.
     if ((await db().keyword.findMany({ select: { term: true }, take: 3000 })).some((x) => canonKey(x.term) === canonKey(term))) continue;
-    await db().keyword.create({ data: { term, intent: k.intent ?? null, cluster: k.cluster ?? null, source: "ai", researchedAt: new Date() } });
+    await db().keyword.create({ data: { term, intent: k.intent ?? null, cluster: k.cluster ?? null, source: "ai", researchedAt: new Date(), ...claim(term) } });
     fresh.push(term);
     added++;
   }
@@ -140,7 +175,7 @@ export async function cannibalisation(): Promise<{ items: Cannibal[]; hasGsc: bo
 
 /** Suggests which existing website page each untargeted keyword belongs on. */
 export async function suggestForPages() {
-  const kws = await db().keyword.findMany({ where: { status: "NEW", targetPath: null }, take: 60 });
+  const kws = await db().keyword.findMany({ where: { status: "NEW", targetPath: null, needsVerification: false }, take: 60 });
   if (!kws.length) return 0;
   const pages = (await inventory()).filter((p) => p.type !== "article").map((p) => ({ path: p.path, name: p.title }));
   const known = new Set(pages.map((p) => p.path));
@@ -164,7 +199,8 @@ Return JSON: {"map":[{"term":"...","path":"/one/of/the/paths or null"}]}`,
 /** Turns coverage gaps into planned blog topics (ContentPlan rows). */
 export async function recommendTopics(max = 8) {
   const cov = await coverage();
-  const gaps = cov.filter((c) => c.status !== "covered").slice(0, 40).map((c) => c.term);
+  const blocked = new Set((await db().keyword.findMany({ where: { needsVerification: true }, select: { term: true } })).map((k) => k.term));
+  const gaps = cov.filter((c) => c.status !== "covered" && !blocked.has(c.term)).slice(0, 40).map((c) => c.term);
   if (!gaps.length) return 0;
   const plans = await db().contentPlan.findMany({ select: { topic: true }, take: 200 });
   const res = await llmJson<{ topics: { topic: string; keyword: string; angle: string; category: string; courseSlug: string }[] }>(
@@ -181,6 +217,7 @@ Return JSON: {"topics":[{"topic":"working title","keyword":"primary keyword","an
   const slugs = new Set(offerings.map((o) => o.slug)), cats = new Set(categories.map((c) => c.slug));
   for (const t of res.topics ?? []) {
     if (!t.topic || !cats.has(t.category as never) || !slugs.has(t.courseSlug)) continue;
+    if (claimReason(t.keyword ?? "") || claimReason(t.topic)) continue;
     const kw = await db().keyword.findUnique({ where: { term: norm(t.keyword ?? "") } });
     await db().contentPlan.create({ data: { topic: t.topic.slice(0, 200), angle: t.angle, category: t.category, courseSlug: t.courseSlug, keywordId: kw?.id } });
     n++;

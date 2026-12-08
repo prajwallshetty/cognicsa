@@ -77,7 +77,7 @@ export async function analysePage(input: string): Promise<Analysis> {
   if (!ld.length) issues.push("No structured data found.");
 
   const inv = await inventory();
-  const keywords = await db().keyword.findMany({ where: { status: { notIn: ["IGNORED", "ARCHIVED"] } }, take: 80 });
+  const keywords = await db().keyword.findMany({ where: { status: { notIn: ["IGNORED", "ARCHIVED"] }, needsVerification: false }, take: 80 });
   let ai: Analysis["ai"] = null, aiError: string | null = null;
   try {
     ai = await llmJson<NonNullable<Analysis["ai"]>>(

@@ -25,7 +25,7 @@ export async function contentGapAnalysis(log: Log = () => {}, max = 6) {
   const cov = await coverage();
   const gapTerms = cov.filter((c) => c.status === "gap").map((c) => c.term);
   if (!gapTerms.length) { log("No uncovered keywords: nothing to plan."); return { planned: 0, skippedDuplicates: 0 }; }
-  const kws = await db().keyword.findMany({ where: { term: { in: gapTerms.slice(0, 80) }, status: { notIn: ["IGNORED", "ARCHIVED"] } }, orderBy: [{ priority: "asc" }, { score: { sort: "desc", nulls: "last" } }], take: 25 });
+  const kws = await db().keyword.findMany({ where: { term: { in: gapTerms.slice(0, 80) }, needsVerification: false, status: { notIn: ["IGNORED", "ARCHIVED"] } }, orderBy: [{ priority: "asc" }, { score: { sort: "desc", nulls: "last" } }], take: 25 });
   const [plans, articles] = await Promise.all([db().contentPlan.findMany({ select: { topic: true }, take: 500 }), db().article.findMany({ select: { title: true }, take: 500 })]);
   const existing = [...plans.map((p) => p.topic), ...articles.map((a) => a.title)];
   const sources = await research(`${kws[0]?.term ?? gapTerms[0]} guide questions India`, log);
@@ -57,8 +57,9 @@ export type Brief = { outline: { h: string; points: string[] }[]; faqs: string[]
 export async function generateBrief(planId: string, log: Log = () => {}) {
   const plan = await db().contentPlan.findUnique({ where: { id: planId }, include: { keyword: true } });
   if (!plan) throw new Error("Content plan not found.");
+  if (plan.keyword?.needsVerification) throw new Error(`The keyword “${plan.keyword.term}” needs verification before it can be used in content. ${plan.keyword.verificationNote ?? ""}`);
   const sources = await research(`${plan.topic} ${plan.keyword?.term ?? ""}`.trim(), log);
-  const secondary = plan.keyword?.cluster ? (await db().keyword.findMany({ where: { cluster: plan.keyword.cluster, status: { notIn: ["IGNORED", "ARCHIVED"] }, NOT: { id: plan.keywordId ?? "" } }, take: 6, orderBy: { priority: "asc" } })).map((k) => k.term) : [];
+  const secondary = plan.keyword?.cluster ? (await db().keyword.findMany({ where: { cluster: plan.keyword.cluster, needsVerification: false, status: { notIn: ["IGNORED", "ARCHIVED"] }, NOT: { id: plan.keywordId ?? "" } }, take: 6, orderBy: { priority: "asc" } })).map((k) => k.term) : [];
   const course = offerings.find((o) => o.slug === plan.courseSlug);
   const r = await ai("content.brief", `Write a content brief for a Cognicsa blog article. Be specific and practical; do not invent statistics, customers, case studies, certifications, affiliations or guarantees.
 Topic: ${plan.topic}\nAngle: ${plan.angle ?? "practical, beginner-friendly"}\nPrimary keyword: ${plan.keyword?.term ?? "none"}\nSecondary keywords: ${JSON.stringify(secondary)}\nRelated page: ${course ? `${course.name} (${course.path})` : "none"}

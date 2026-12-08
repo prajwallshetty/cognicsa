@@ -222,7 +222,7 @@ export async function detect(): Promise<DetectionReport> {
 
   // 8. Keyword-database gaps (scored; uses third-party volume only when a provider supplied it)
   const cov = await coverage();
-  const kwRows = await db().keyword.findMany({ where: { status: "NEW", term: { in: cov.filter((c) => c.status === "gap").map((c) => c.term) } }, orderBy: [{ score: "desc" }], take: 6 });
+  const kwRows = await db().keyword.findMany({ where: { status: "NEW", needsVerification: false, term: { in: cov.filter((c) => c.status === "gap").map((c) => c.term) } }, orderBy: [{ score: "desc" }], take: 6 });
   for (const k of kwRows) {
     push({
       kind: "content_gap", title: `Keyword with no coverage: “${k.term}”`, path: null,
