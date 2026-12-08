@@ -33,8 +33,8 @@ FROM generate_series(1, 60000) g;
 
 INSERT INTO "AuditLog"(id, action, entity, "createdAt") SELECT 'al'||g, 'keyword.update', 'Keyword', now() - (g % 100000) * interval '1 minute' FROM generate_series(1, 60000) g;
 
-INSERT INTO "Article"(id, slug, title, description, category, intro, sections, faqs, status, source, "readMinutes", "createdAt", "updatedAt", "publishedAt")
-SELECT 'art'||g, 'article-'||g, 'Article title number '||g, 'A description of article number '||g||' with enough text to be realistic for a meta description.', 'artificial-intelligence', 'Intro text '||g,
+INSERT INTO "Article"(id, "courseSlug", slug, title, description, category, intro, sections, faqs, status, source, "readMinutes", "createdAt", "updatedAt", "publishedAt")
+SELECT 'art'||g, 'python-course', 'article-'||g, 'Article title number '||g, 'A description of article number '||g||' with enough text to be realistic for a meta description.', 'artificial-intelligence', 'Intro text '||g,
   (SELECT jsonb_agg(jsonb_build_object('h','Section '||s,'body',jsonb_build_array(repeat('Lorem ipsum dolor sit amet, consectetur adipiscing elit. ', 40)))) FROM generate_series(1,6) s), '[]'::jsonb,
   (ARRAY['PUBLISHED','PUBLISHED','IN_REVIEW','DRAFT','REJECTED'])[1 + g % 5]::"ArticleStatus", (ARRAY['AI','MANUAL'])[1 + g % 2], 6, now() - (g % 300) * interval '1 day', now(), now() - (g % 300) * interval '1 day'
 FROM generate_series(1, 600) g;
