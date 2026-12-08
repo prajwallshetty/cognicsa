@@ -113,10 +113,10 @@ All other pages are within noise of the baseline (20–200 ms medians); several 
 | Target | Result | Status |
 |---|---|---|
 | Cached dashboard API < 500 ms | Overview 63 ms, SEO overview 75 ms, Growth 64 ms (median) | **Met** |
-| CRUD < 500 ms | Server action ≈ 64 ms (recorded by the new metrics), but the browser-observed add-keywords round trip (click → network idle, includes the page refresh) is **2,016 ms** | **Not met end-to-end.** Remaining bottleneck: the post-action page re-render with the bulky 50-row table and background analysis refresh (section 10) |
+| CRUD < 500 ms | Server action ≈ 64 ms (recorded by the new metrics), but the browser-observed add-keywords round trip (click → network idle, includes the page refresh) is **2,016 ms** | **Superseded — see the 2026-12-08 follow-up below: confirmation now appears in 158–216 ms.** |
 | Search / filter < 500 ms | 102 ms median | **Met** |
 | Initial content within 2 s | LCP 360–504 ms on all measured pages (Keywords 488 ms) | **Met** |
-| No AI operation blocking the UI | Page loads never wait on AI; the manual "run now" buttons hold their own request | **Partially met** |
+| No AI operation blocking the UI | Page loads never wait on AI; the manual "run now" buttons hold their own request | **Superseded — see the follow-up below: AI-backed buttons now enqueue and return in ≈ 270 ms.** |
 
 ## 10. Remaining bottlenecks
 
@@ -153,3 +153,16 @@ Issues found and fixed during regression:
 - The first e2e run showed a 401 console error from the new performance beacon firing after sign-out; the endpoint now answers 204 for a signed-out browser and records nothing.
 - Two `ai` assertions depended on the keyword page listing up to 300 rows; they now find a specific keyword through the new server-side search. This is a test change, not a behaviour change.
 - `tests/e2e/run.sh` truncates tables before migrating, so it cannot start on a brand-new empty database; run `npx prisma migrate deploy` once first (not changed here).
+
+## 11. Follow-up (same day): CRUD confirmation and AI-blocking items
+
+Measured with the same harness (`PERF_LABEL=after2`, `tests/perf/results-after2.json`; seeded database, production build, local machine — not a production host).
+
+| Item | Result |
+|---|---|
+| Add keywords, click → confirmation message | **158 ms** (target < 500 ms — **met**) |
+| Change keyword status, click → confirmation | **216 ms** (**met**) |
+| Add keywords, click → table refreshed and network idle | 1,200 ms (was 2,016 ms); the refreshed list is fetched after the confirmation is shown |
+| "Discover related keywords" button, click → response | **270 ms** (previously held the request for the whole provider run) |
+
+What changed: routine keyword edits no longer re-render the whole page on the server; the form confirms immediately and the client refreshes the list (`ActionForm refreshOnSuccess`). Discovery, planning, maintenance, opportunity scoring, page mapping and link suggestions now go through `queueNow`: the job is enqueued, the request returns, and the job runs after the response (`after()`), with one active job per type and results on the Agents page. Status: **VERIFIED WORKING** by the e2e, growth and ai suites (all pass) and the perf harness. Limits: the table refresh still takes about 1.2 s; bulk operations still invalidate the keyword analysis (softly, stale-while-revalidate).
