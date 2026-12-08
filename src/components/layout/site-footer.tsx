@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import { ArrowRight, ArrowUpRight, Clock, Mail, MapPin, Phone } from "lucide-react";
 import { mainNav, site } from "@/lib/site";
 import { Logo } from "./logo";
+import { CmsFooterLinks } from "@/components/cms/site-chrome";
 
 async function CopyrightYear() {
   "use cache";
@@ -137,6 +138,8 @@ export function SiteFooter() {
             </div>
           </div>
         </div>
+
+        <CmsFooterLinks />
 
         {/* bottom bar */}
         <div className="flex flex-col gap-6 border-t border-white/10 py-8 text-sm text-white/50 md:flex-row md:items-center md:justify-between">

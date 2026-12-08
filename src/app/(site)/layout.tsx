@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Geist, Geist_Mono } from "next/font/google";
 import { site } from "@/lib/site";
 import { JsonLd, ORG_ID, WEBSITE_ID, locality } from "@/lib/seo";
-import { SiteHeader } from "@/components/layout/site-header";
+import { CmsHeader, CmsAnnouncement } from "@/components/cms/site-chrome";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { Logo } from "@/components/layout/logo";
 import { MotionProvider } from "@/components/motion/motion-provider";
@@ -87,7 +87,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <JsonLd data={websiteLd} />
         <IntroScreen />
         <MotionProvider>
-          <SiteHeader logo={<Logo priority />} />
+          <CmsAnnouncement />
+          <CmsHeader logo={<Logo priority />} />
           <main id="main" className="flex-1">
             {children}
           </main>

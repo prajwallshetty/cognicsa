@@ -4,12 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
-import { mainNav } from "@/lib/site";
+import { mainNav, type NavItem } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MobileNav } from "./mobile-nav";
 
-export function SiteHeader({ logo }: { logo: React.ReactNode }) {
+export function SiteHeader({ logo, nav = mainNav, mobileNav }: { logo: React.ReactNode; nav?: NavItem[]; mobileNav?: NavItem[] }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export function SiteHeader({ logo }: { logo: React.ReactNode }) {
 
         <nav aria-label="Main" className="hidden lg:block">
           <ul className="flex items-center gap-0.5" onMouseLeave={() => setOpen(null)}>
-            {mainNav.map((item) => (
+            {nav.map((item) => (
               <li
                 key={item.href}
                 className="relative"
@@ -142,7 +142,7 @@ export function SiteHeader({ logo }: { logo: React.ReactNode }) {
               <ArrowRight className="transition-transform group-hover/btn:translate-x-0.5" />
             </Link>
           </Button>
-          <MobileNav />
+          <MobileNav items={mobileNav} />
         </div>
       </div>
     </header>

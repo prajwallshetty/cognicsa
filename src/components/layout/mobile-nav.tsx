@@ -5,17 +5,18 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
-import { divisions, mainNav, site } from "@/lib/site";
+import { divisions, mainNav, site, type NavItem } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { contextForPath } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { divisionIcons } from "@/components/navigation/division-switcher";
 import { WhatsAppCta } from "@/components/whatsapp/whatsapp-cta";
 
-const pages = mainNav.filter((i) => !divisions.some((d) => d.href === i.href));
-const subMenus = mainNav.filter((i) => i.children?.length);
+const defaultPages = mainNav.filter((i) => !divisions.some((d) => d.href === i.href));
+const defaultSubMenus = mainNav.filter((i) => i.children?.length);
 
-export function MobileNav() {
+export function MobileNav({ items }: { items?: NavItem[] }) {
+  const pages = items ?? defaultPages, subMenus = items ? items.filter((i) => i.children?.length) : defaultSubMenus;
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const [prevPath, setPrevPath] = useState(pathname);

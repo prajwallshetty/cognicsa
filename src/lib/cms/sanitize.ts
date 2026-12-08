@@ -16,6 +16,8 @@ export function sanitizeHtml(input: string): string {
   const walk = (el: cheerio.Cheerio<never>) => {
     el.contents().each((_, node) => {
       if (node.type === "comment" || node.type === "directive") { $(node).remove(); return; }
+      // cheerio types <script> and <style> elements as "script"/"style", not "tag": drop them with their content.
+      if (node.type === "script" || node.type === "style") { $(node).remove(); return; }
       if (node.type !== "tag") return;
       const tag = node.name.toLowerCase();
       const $n = $(node);
@@ -46,6 +48,7 @@ export function sanitizeSvg(input: string): string | null {
   const $ = cheerio.load(input, { xmlMode: true });
   if (!$("svg").length) return null;
   $("*").each((_, node) => {
+    if (node.type === "script" || node.type === "style") { $(node).remove(); return; }
     if (node.type !== "tag") return;
     const tag = node.name.toLowerCase().replace(/^.*:/, "");
     if (SVG_DROP.has(tag)) { $(node).remove(); return; }
