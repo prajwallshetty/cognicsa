@@ -193,7 +193,7 @@ const kw = (term, extra = "") => sql(`INSERT INTO "Keyword"(id,term,status,"crea
   ok("agents page is honest about partial agents", /partially implemented/.test(at) && /not implemented/.test(at));
   ok("agents page shows real last-run results from the job table", (await page.locator('[data-workflow="keyword_maintenance"]').count()) >= 1 && /succeeded/.test(at));
   await go("/admin/seo/keywords");
-  ok("keywords page shows provenance, role and priority", /strategy|gsc|ai/.test(await text()) && /priority \d/.test(await text()));
+  ok("keywords page shows provenance, role and priority", /strategy|gsc|ai/.test(await text()) && /Priority/.test(await text()) && (await page.locator("tbody td").filter({ hasText: /^[1-5]$/ }).count()) > 0);
   const arch = page.locator('[data-archived="best pizza recipe"]'); ok("archived keywords are listed with their reason", (await arch.count()) === 1 && /Off-topic/.test(await arch.innerText()));
   await submit(arch, /Restore/); ok("an archived keyword can be restored", sql(`SELECT status FROM "Keyword" WHERE term='best pizza recipe'`) === "NEW" && sql(`SELECT "archiveReason" IS NULL FROM "Keyword" WHERE term='best pizza recipe'`) === "t");
   const row = page.locator("tr", { hasText: "python training for engineering students" }).first(); await submit(row, /Archive/);
