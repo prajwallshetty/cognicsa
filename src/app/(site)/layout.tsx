@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Inter, Geist, Geist_Mono } from "next/font/google";
 import { site } from "@/lib/site";
@@ -93,8 +94,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
           </main>
           <SiteFooter />
-          <WhatsAppFloatingButton />
-          <Analytics />
+          <Suspense fallback={null}>
+            <WhatsAppFloatingButton />
+            <Analytics />
+          </Suspense>
         </MotionProvider>
       </body>
     </html>
