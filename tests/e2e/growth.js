@@ -175,7 +175,7 @@ const CTRL = [["/technologies/artificial-intelligence", "ai course in bengaluru"
   ok("revision history is listed with Restore", /Revision history/.test(await text()) && await page.getByRole("button", { name: "Restore" }).count() > 0);
 
   // ---------- 7. Keyword scoring with provenance ----------
-  await go("/admin/seo/keywords"); await page.fill("#terms", "python course in bengaluru"); await submit(page, /Save seeds/); await submit(page, /Discover related keywords/); await waitJobsG(); await submit(page, /Score opportunities/);
+  await go("/admin/seo/keywords"); await page.fill("#terms", "python course in bengaluru"); await submit(page, /Save seeds/); await submit(page, /Discover related keywords/); await waitJobsG(); await submit(page, /Score opportunities/); await waitJobsG(); await go("/admin/seo/keywords"); // scoring now runs as a background job
   const kh = await page.content();
   ok("keywords have an opportunity score", /Opportunity score/.test(kh) && Number(sql(`SELECT count(*) FROM "Keyword" WHERE score IS NOT NULL`)) > 0);
   ok("provenance labels distinguish measured / AI / rule data", /Measured data/.test(kh) && /AI recommendation/.test(kh) && /Rule-based check/.test(kh));
