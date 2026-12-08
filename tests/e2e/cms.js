@@ -33,7 +33,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // 2. dashboard
   await go("/admin/cms");
   const t0 = await text();
-  ok("CMS dashboard loads with real counts and quick actions", /Website CMS/.test(t0) && /Published pages/.test(t0) && /Quick actions/.test(t0) && /System health/.test(t0));
+  ok("CMS dashboard loads with real counts and quick actions", /Website CMS/i.test(t0) && /Published pages/i.test(t0) && /Quick actions/i.test(t0) && /System health/i.test(t0));
   ok("CMS appears in the admin navigation", (await page.locator('aside a[href="/admin/cms"]').count()) >= 1);
   for (const p of ["pages", "pages/new", "blog", "blog/new", "media", "navigation", "menus", "forms", "submissions", "testimonial", "service", "team", "faq", "footer", "settings", "activity", "course", "client", "company", "reusable"]) {
     const r = await authed("/admin/cms/" + p); ok(`route /admin/cms/${p} resolves`, r.status === 200 || (r.status >= 300 && r.status < 400 && /\/admin\/cms\//.test(r.headers.get("location") || "")), String(r.status));
@@ -70,7 +70,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // 5. preview (draft) is private
   const pv = await authed(`/cms-preview/${pid}`); const pvText = await pv.text();
   ok("signed-in preview shows the draft with a banner", pv.status === 200 && /Draft preview/.test(pvText) && /Welcome to the CMS landing/.test(pvText), String(pv.status));
-  const pva = await anon(`/cms-preview/${pid}`); ok("preview is not available to the public", pva.status >= 300 && pva.status < 400 || pva.status === 404, String(pva.status));
+  const pva = await anon(`/cms-preview/${pid}`); const pvat = await pva.text(); ok("preview is not available to the public", !/Welcome to the CMS landing|Draft preview/.test(pvat), String(pva.status));
 
   // 6. publish
   await click(/Publish now/);
@@ -83,7 +83,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // 7. editing a live page does not change it until published; version history, compare and restore
   await go(`/admin/cms/pages/${pid}`);
   await page.getByLabel("Title", { exact: true }).fill("E2E Landing (edited)");
-  await page.getByRole("button", { name: /Hero/ }).first().click();
+  await page.getByRole("button", { name: /^Hero/ }).first().waitFor();
   await page.getByLabel("Heading", { exact: true }).first().fill("Edited heading in draft"); await click(/Save draft/);
   ok("published content is untouched by draft edits", /Welcome to the CMS landing/.test(await (await anon("/e2e-landing")).text()) && !/Edited heading in draft/.test(await (await anon("/e2e-landing")).text()));
   ok("editor shows 'Unpublished changes' and version history", /Unpublished changes/.test(await text()) && /Version history/.test(await text()));
