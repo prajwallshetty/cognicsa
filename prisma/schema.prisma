@@ -652,3 +652,174 @@ model PerfMetric {
   @@unique([bucket, kind, name])
   @@index([kind, bucket])
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// CMS module (src/lib/cms). Separate from the SEO engine: it only appends rows to CmsEvent, which the SEO engine may read.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/// A website page managed in /admin/cms. `sections` is the working draft; `published` is the snapshot the public site renders.
+model CmsPage {
+  id               String     @id @default(cuid())
+  slug             String     @unique // path without leading slash, e.g. "about-us" or "services/ai"
+  title            String
+  parentId         String?
+  parent           CmsPage?   @relation("CmsTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children         CmsPage[]  @relation("CmsTree")
+  status           String     @default("DRAFT") // DRAFT | IN_REVIEW | SCHEDULED | PUBLISHED | ARCHIVED
+  visibility       String     @default("PUBLIC") // PUBLIC | UNLISTED (unlisted: reachable by URL, noindex)
+  description      String?
+  metaTitle        String?
+  ogImage          String?
+  sections         Json       @default("[]")
+  published        Json?
+  version          Int        @default(1)
+  publishedVersion Int?
+  scheduledAt      DateTime?
+  publishedAt      DateTime?
+  reviewNote       String?
+  createdBy        String?
+  updatedBy        String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@index([status, scheduledAt])
+  @@index([parentId])
+  @@index([updatedAt])
+}
+
+/// Immutable version history for pages and entries (kind = page | entry).
+model CmsRevision {
+  id          String   @id @default(cuid())
+  kind        String
+  targetId    String
+  version     Int
+  snapshot    Json
+  changes     Json?
+  status      String?
+  note        String?
+  authorEmail String?
+  createdAt   DateTime @default(now())
+
+  @@unique([kind, targetId, version])
+  @@index([kind, targetId, createdAt])
+}
+
+/// Media metadata. The file itself lives in the configured storage (never in PostgreSQL).
+model CmsMedia {
+  id         String   @id @default(cuid())
+  folder     String   @default("")
+  category   String?
+  filename   String
+  storageKey String   @unique
+  mime       String
+  kind       String // image | video | document
+  size       Int
+  width      Int?
+  height     Int?
+  alt        String?
+  caption    String?
+  variants   Json? // responsive widths generated in the background
+  createdBy  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([folder, createdAt])
+  @@index([kind, createdAt])
+}
+
+/// Structured content: service | course | team | testimonial | faq | reusable | client | partner | company.
+model CmsEntry {
+  id        String   @id @default(cuid())
+  type      String
+  slug      String
+  title     String
+  data      Json     @default("{}")
+  status    String   @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  sortOrder Int      @default(0)
+  version   Int      @default(1)
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([type, slug])
+  @@index([type, status, sortOrder])
+}
+
+model CmsMenu {
+  id        String        @id @default(cuid())
+  name      String
+  location  String // header | footer | mobile | secondary
+  active    Boolean       @default(false) // an inactive menu never changes the public site
+  items     CmsMenuItem[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([location, active])
+}
+
+model CmsMenuItem {
+  id        String        @id @default(cuid())
+  menuId    String
+  menu      CmsMenu       @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    CmsMenuItem?  @relation("CmsMenuTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children  CmsMenuItem[] @relation("CmsMenuTree")
+  label     String
+  kind      String        @default("custom") // page | external | custom
+  pageId    String?
+  url       String        @default("")
+  target    String        @default("_self")
+  visible   Boolean       @default(true)
+  sortOrder Int           @default(0)
+
+  @@index([menuId, parentId, sortOrder])
+}
+
+model CmsForm {
+  id             String          @id @default(cuid())
+  slug           String          @unique
+  name           String
+  kind           String          @default("general")
+  fields         Json            @default("[]")
+  successMessage String          @default("Thank you. We have received your message and will reply soon.")
+  consentText    String?
+  notifyEmail    String?
+  status         String          @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  submissions    CmsSubmission[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+/// Contains personal data submitted by visitors: readable only with the cms.submissions capability.
+model CmsSubmission {
+  id            String   @id @default(cuid())
+  formId        String
+  form          CmsForm  @relation(fields: [formId], references: [id], onDelete: Cascade)
+  data          Json
+  sourcePage    String?
+  status        String   @default("NEW") // NEW | CONTACTED | IN_PROGRESS | CONVERTED | CLOSED | SPAM
+  assigneeEmail String?
+  notes         String   @default("")
+  dupeHash      String?
+  spamScore     Int      @default(0)
+  emailed       Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([formId, createdAt])
+  @@index([status, createdAt])
+  @@index([dupeHash])
+}
+
+/// Outbox: content-change notifications for the SEO engine (contentType, contentId, public URL, status, time). Append-only.
+model CmsEvent {
+  id          String    @id @default(cuid())
+  contentType String
+  contentId   String
+  url         String
+  status      String
+  at          DateTime  @default(now())
+  consumedAt  DateTime?
+
+  @@index([consumedAt, at])
+}

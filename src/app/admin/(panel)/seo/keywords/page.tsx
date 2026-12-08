@@ -55,7 +55,7 @@ export default async function KeywordsPage({ searchParams }: { searchParams: Pro
 
       {manage && (
         <Panel title="Seed keywords" description="One per line or comma-separated.">
-          <ActionForm action={addSeedKeywords} resetOnSuccess className="flex flex-wrap items-end gap-3">
+          <ActionForm refreshOnSuccess action={addSeedKeywords} resetOnSuccess className="flex flex-wrap items-end gap-3">
             <div className="min-w-64 flex-1"><label className={labelCls} htmlFor="terms">Seeds</label><textarea id="terms" name="terms" rows={2} className={`${fieldCls} h-auto py-2`} placeholder="ai course in bengaluru, python training" /></div>
             <Submit>Save seeds</Submit>
           </ActionForm>
@@ -89,17 +89,17 @@ export default async function KeywordsPage({ searchParams }: { searchParams: Pro
                 <td className={td}>{p ? `${p.clicks} clicks · pos ${p.position.toFixed(1)}` : <span className="text-subtle">no data</span>}</td>
                 <td className={td}><ScoreCell k={k} /></td>
                 <td className={td}>{k.needsVerification ? <><span title={k.verificationNote ?? undefined}><Badge tone="warn">needs verification</Badge></span><span className="mt-1 block w-48 text-xs text-muted">{k.verificationNote}</span></> : k.verifiedAt ? <Badge tone="ok">verified</Badge> : <span className="text-subtle">—</span>}
-                  {manage && (k.needsVerification || k.verifiedAt) && <ActionForm action={setKeywordVerified} className="mt-1"><input type="hidden" name="id" value={k.id} /><input type="hidden" name="verified" value={k.needsVerification ? "1" : "0"} /><Submit variant="secondary" className="h-8 px-3">{k.needsVerification ? "Confirm offering" : "Re-flag"}</Submit></ActionForm>}</td>
+                  {manage && (k.needsVerification || k.verifiedAt) && <ActionForm refreshOnSuccess action={setKeywordVerified} className="mt-1"><input type="hidden" name="id" value={k.id} /><input type="hidden" name="verified" value={k.needsVerification ? "1" : "0"} /><Submit variant="secondary" className="h-8 px-3">{k.needsVerification ? "Confirm offering" : "Re-flag"}</Submit></ActionForm>}</td>
                 <td className={td}>{manage ? (
-                  <ActionForm action={setKeywordStatus} className="flex gap-1"><input type="hidden" name="id" value={k.id} />
+                  <ActionForm refreshOnSuccess action={setKeywordStatus} className="flex gap-1"><input type="hidden" name="id" value={k.id} />
                     <select name="status" defaultValue={k.status} aria-label={`Status of ${k.term}`} className="h-8 rounded-[8px] border border-line-strong text-xs"><option>NEW</option><option>TARGETED</option><option>IGNORED</option></select><Submit variant="secondary" className="h-8 px-3">Set</Submit></ActionForm>
-                ) : k.status}{manage && <ActionForm action={archiveAction}><input type="hidden" name="id" value={k.id} /><Submit variant="secondary" className="mt-1 h-7 px-2 text-xs">Archive</Submit></ActionForm>}</td></tr>); })}</tbody></Table>
+                ) : k.status}{manage && <ActionForm refreshOnSuccess action={archiveAction}><input type="hidden" name="id" value={k.id} /><Submit variant="secondary" className="mt-1 h-7 px-2 text-xs">Archive</Submit></ActionForm>}</td></tr>); })}</tbody></Table>
         ) : <p className="text-sm text-muted">{q || category || status || verifyOnly ? "No keywords match these filters." : "No keywords yet. Add seed keywords above, then discover related terms."}</p>}
         {pages > 1 && <nav aria-label="Pagination" className="mt-3 flex items-center justify-between text-xs text-muted"><span>Page {pageNo} of {pages.toLocaleString("en-IN")} · {PAGE} per page</span><span className="flex gap-2">{pageNo > 1 && <a className={chip(false)} href={qs({ page: String(pageNo - 1) })}>Previous</a>}{pageNo < pages && <a className={chip(false)} href={qs({ page: String(pageNo + 1) })}>Next</a>}</span></nav>}
       </Panel>
 
       <Panel title={`Archived (${archivedTotal.toLocaleString("en-IN")}${archivedTotal > archived.length ? `, latest ${archived.length} shown` : ""})`} description="Archiving is reversible and never deletes history or Search Console data." className="mt-4">
-        {archived.length ? <Table><thead><tr><th className={th}>Keyword</th><th className={th}>Reason</th><th className={th}>Archived</th><th className={th} /></tr></thead><tbody className="divide-y divide-line">{archived.map((k) => <tr key={k.id} data-archived={k.term}><td className={td}>{k.term}</td><td className={td}>{k.archiveReason}</td><td className={td}>{k.archivedAt?.toISOString().slice(0, 10)}</td><td className={td}>{manage && <ActionForm action={restoreAction}><input type="hidden" name="id" value={k.id} /><Submit variant="secondary" className="h-8 px-3">Restore</Submit></ActionForm>}</td></tr>)}</tbody></Table> : <p className="text-sm text-muted">Nothing archived.</p>}
+        {archived.length ? <Table><thead><tr><th className={th}>Keyword</th><th className={th}>Reason</th><th className={th}>Archived</th><th className={th} /></tr></thead><tbody className="divide-y divide-line">{archived.map((k) => <tr key={k.id} data-archived={k.term}><td className={td}>{k.term}</td><td className={td}>{k.archiveReason}</td><td className={td}>{k.archivedAt?.toISOString().slice(0, 10)}</td><td className={td}>{manage && <ActionForm refreshOnSuccess action={restoreAction}><input type="hidden" name="id" value={k.id} /><Submit variant="secondary" className="h-8 px-3">Restore</Submit></ActionForm>}</td></tr>)}</tbody></Table> : <p className="text-sm text-muted">Nothing archived.</p>}
       </Panel>
 
       <Panel title="Clusters" description="Keywords grouped by topic (this page of results)." className="mt-4">
@@ -113,7 +113,7 @@ export default async function KeywordsPage({ searchParams }: { searchParams: Pro
       </Panel>
 
       <Panel title="Planned blog topics" className="mt-4">
-        {plans.length ? <Table><thead><tr><th className={th}>Topic</th><th className={th}>Angle</th><th className={th}>Course</th><th className={th} /></tr></thead><tbody className="divide-y divide-line">{plans.map((p) => <tr key={p.id}><td className={td}>{p.topic}</td><td className={td}>{p.angle}</td><td className={td}>{p.courseSlug}</td><td className={td}>{manage && <ActionForm action={skipPlan}><input type="hidden" name="id" value={p.id} /><Submit variant="secondary" className="h-8 px-3">Skip</Submit></ActionForm>}</td></tr>)}</tbody></Table> : <p className="text-sm text-muted">No planned topics. Generate them from keyword gaps; draft them from the Content page.</p>}
+        {plans.length ? <Table><thead><tr><th className={th}>Topic</th><th className={th}>Angle</th><th className={th}>Course</th><th className={th} /></tr></thead><tbody className="divide-y divide-line">{plans.map((p) => <tr key={p.id}><td className={td}>{p.topic}</td><td className={td}>{p.angle}</td><td className={td}>{p.courseSlug}</td><td className={td}>{manage && <ActionForm refreshOnSuccess action={skipPlan}><input type="hidden" name="id" value={p.id} /><Submit variant="secondary" className="h-8 px-3">Skip</Submit></ActionForm>}</td></tr>)}</tbody></Table> : <p className="text-sm text-muted">No planned topics. Generate them from keyword gaps; draft them from the Content page.</p>}
       </Panel>
     </>
   );

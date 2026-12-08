@@ -10,7 +10,7 @@ import { queueNow, runNow } from "@/lib/services/jobs/run-now";
 import { archiveKeyword, restoreKeyword, seedStrategy } from "@/lib/seo/keyword-engine";
 
 // Routine edits do not recompute the whole-catalogue analysis (it is cached 10 min and shows its timestamp); bulk operations do.
-const done = (bulk = false) => { if (bulk) invalidate("keywords"); revalidatePath("/admin/seo/keywords"); };
+const done = (bulk = false) => { if (bulk) { invalidate("keywords"); revalidatePath("/admin/seo/keywords"); } }; // routine edits: no server re-render; the form refreshes the list after confirming
 
 export async function addSeedKeywords(_p: Res, fd: FormData): Promise<Res> {
   return guard("seo.keywords", async (u) => {
@@ -59,7 +59,7 @@ export async function opportunities(): Promise<Res> {
   return guard("seo.keywords", async (u) => { const r = await queueNow("keyword_opportunities"); await audit(u, "keywords.opportunities"); done(true); return r; });
 }
 export async function archiveAction(_p: Res, fd: FormData): Promise<Res> {
-  return guard("seo.keywords", async (u) => { const id = str(fd, "id"); await archiveKeyword(id, "Archived by an administrator"); await audit(u, "keyword.archive", "Keyword", id); done(true); return "Archived. Its history is kept and it can be restored."; });
+  return guard("seo.keywords", async (u) => { const id = str(fd, "id"); await archiveKeyword(id, "Archived by an administrator"); await audit(u, "keyword.archive", "Keyword", id); invalidate("keywords"); done(); return "Archived. Its history is kept and it can be restored."; });
 }
 export async function restoreAction(_p: Res, fd: FormData): Promise<Res> {
   return guard("seo.keywords", async (u) => { const id = str(fd, "id"); await restoreKeyword(id); await audit(u, "keyword.restore", "Keyword", id); done(); return "Restored."; });

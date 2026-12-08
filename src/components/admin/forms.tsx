@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, startTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -27,13 +28,16 @@ export function Submit({ children, className, variant = "primary", pendingText =
 }
 
 /** A form bound to a server action that shows its success/error message inline. */
-export function ActionForm({ action, children, className, resetOnSuccess, onData }: { action: (prev: Res, fd: FormData) => Promise<Res>; children: React.ReactNode; className?: string; resetOnSuccess?: boolean; onData?: (d: unknown) => void }) {
+export function ActionForm({ action, children, className, resetOnSuccess, onData, refreshOnSuccess }: { refreshOnSuccess?: boolean; action: (prev: Res, fd: FormData) => Promise<Res>; children: React.ReactNode; className?: string; resetOnSuccess?: boolean; onData?: (d: unknown) => void }) {
   const [state, formAction] = useActionState(action, null as Res);
   const ref = useRef<HTMLFormElement>(null);
+  const router = useRouter();
   useEffect(() => {
     if (state?.ok && resetOnSuccess) ref.current?.reset();
+    // The confirmation is already on screen; the list behind it is refreshed in the background (the action did not wait for a re-render).
+    if (state?.ok && refreshOnSuccess) startTransition(() => router.refresh());
     if (state?.data && onData) onData(state.data);
-  }, [state, resetOnSuccess, onData]);
+  }, [state, resetOnSuccess, onData, refreshOnSuccess, router]);
   return (
     <form ref={ref} action={formAction} className={className}>
       {children}
