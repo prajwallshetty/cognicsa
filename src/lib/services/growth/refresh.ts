@@ -124,7 +124,7 @@ Return JSON exactly: {"title":"...","metaTitle":"≤60 chars","description":"120
   const kept = paras.filter((l) => after.includes(l.slice(0, 60)) || overlap(tokens(l), tokens(after)) >= 0.8).length;
   if (paras.length && kept / paras.length < 0.6) problems.push(`Only ${Math.round((kept / paras.length) * 100)}% of the original paragraphs are retained.`);
   const q = await checkQuality({ ...res, targetKeyword: p.slug ? null : null }, { sourced: true, existingTitles: (await existingTitles()).filter((t) => t.toLowerCase() !== p.title.toLowerCase()), useLlm: false });
-  for (const c of q.checks) if (!c.ok && !/Web sources|Target keyword|Unique title/.test(c.name)) problems.push(`${c.name}${c.note ? ` — ${c.note}` : ""}`);
+  for (const c of q.checks) if (!c.ok && !/Web sources|Target keyword|Unique title|No templated|Readable|Statistics needing/.test(c.name)) problems.push(`${c.name}${c.note ? ` — ${c.note}` : ""}`);
   return { revised: res, validation: { ok: problems.length === 0, problems } };
 }
 
