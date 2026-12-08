@@ -231,7 +231,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok("unpublished team/testimonial are not rendered", !/E2E Member|E2E Person/.test(pub));
 
   // 14. roles
-  const mkUser = (email, role) => { const token = crypto.randomBytes(32).toString("base64url"); const id = "u" + crypto.randomBytes(6).toString("hex"); sql(`INSERT INTO "User"(id,email,name,role,"passwordHash",active,"createdAt","updatedAt") VALUES('${id}','${email}','${role} test','${role}','x',true,now(),now())`); sql(`INSERT INTO "Session"(id,"userId","expiresAt","createdAt") VALUES('${crypto.createHash("sha256").update(token).digest("hex")}','${id}',now()+interval '1 hour',now())`); return `academy_admin=${token}`; };
+  const mkUser = (email, role) => { const token = crypto.randomBytes(32).toString("base64url"); const id = "u" + crypto.randomBytes(6).toString("hex"); sql(`INSERT INTO "User"(id,email,name,role,"passwordHash",active,"createdAt") VALUES('${id}','${email}','${role} test','${role}','x',true,now())`); sql(`INSERT INTO "Session"(id,"userId","expiresAt","createdAt") VALUES('${crypto.createHash("sha256").update(token).digest("hex")}','${id}',now()+interval '1 hour',now())`); return `academy_admin=${token}`; };
   const edC = mkUser("ed@e2e.test", "EDITOR"), cmC = mkUser("cm@e2e.test", "CONTENT_MANAGER"), seoC = mkUser("seo@e2e.test", "SEO_MANAGER");
   const as = (c, p, o = {}) => fetch(B + p, { redirect: "manual", ...o, headers: { cookie: c, ...(o.headers || {}) } });
   const ectx = await br.newContext(); await ectx.addCookies([{ name: "academy_admin", value: edC.split("=")[1], url: B }]); const ep = await ectx.newPage();
