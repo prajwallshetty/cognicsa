@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, BarChart3, LayoutDashboard, LineChart, Settings, SlidersHorizontal, Bot, FileText, Gauge, Globe, KeyRound, Link2, LogOut, PlugZap, ScanSearch, Search, Timer, TrendingUp, Users, Radar, ShieldCheck, Wand2, Zap } from "lucide-react";
+import { Activity, BarChart3, LayoutDashboard, LayoutTemplate, LineChart, Settings, SlidersHorizontal, Bot, FileText, Gauge, Globe, KeyRound, Link2, LogOut, PlugZap, ScanSearch, Search, Timer, TrendingUp, Users, Radar, ShieldCheck, Wand2, Zap } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { can, roleLabels, type Capability, type Role } from "@/lib/auth/permissions";
 import { logout } from "./actions";
@@ -8,6 +8,7 @@ import { PerfBeacon } from "@/components/admin/perf-beacon";
 
 const nav: { href: string; label: string; icon: typeof Gauge; cap: Capability }[] = [
   { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard, cap: "seo.view" },
+  { href: "/admin/cms", label: "Website CMS", icon: LayoutTemplate, cap: "cms.view" },
   { href: "/admin/seo", label: "SEO Engine", icon: Gauge, cap: "seo.view" },
   { href: "/admin/analytics", label: "Analytics", icon: LineChart, cap: "analytics.view" },
   { href: "/admin/seo/growth", label: "Growth engine", icon: TrendingUp, cap: "growth.view" },
