@@ -12,6 +12,7 @@ const daysOf = (p: Record<string, unknown>) => Math.min(480, Math.max(1, Math.ro
 import { clusterKeywords, discoverKeywords, recommendTopics } from "@/lib/seo/keywords";
 import { generateArticle } from "@/lib/seo/content";
 import { runAudit } from "@/lib/seo/audit";
+import { pageSpeedScan } from "@/lib/seo/pagespeed";
 import { generateLinkSuggestions } from "@/lib/seo/links";
 import { buildReport } from "@/lib/seo/reports";
 import { testProviderKey } from "@/lib/seo/providers";
@@ -133,6 +134,11 @@ export const handlers: Record<string, Handler> = {
     if (ok) await notify("info", `${ok} article draft(s) are waiting for review`, "Open SEO Engine → Content to review them. Nothing is published automatically.");
     if (!ok && errors.length) throw new Error(errors.join(" | "));
     return { drafted: ok, failed: errors.length };
+  },
+  async pagespeed_scan(_p, log) {
+    const r = await pageSpeedScan(log);
+    if (r.ok === 0 && r.failed > 0) throw new Error("PageSpeed Insights returned no results (see the log). Check the key and quota.");
+    return r;
   },
   async site_crawl(_p, log) {
     const r = await runAudit(log);

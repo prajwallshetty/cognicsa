@@ -24,6 +24,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/seo/
       </PageTitle>
       {!run ? <NotConnected what="Audit results" hint="No crawl has completed yet. Run one now, or enable the weekly crawl under Automation." /> : (
         <>
+          {(() => { const h = (run.summary as { health?: { score: number; pagesWithSevereIssues: number; pagesCrawled: number; basis: string } | null } | null)?.health; return h ? <p className="mb-2 text-sm" data-health><strong>Technical health: {h.score}%</strong> <span className="text-muted">— {h.pagesCrawled - h.pagesWithSevereIssues} of {h.pagesCrawled} crawled pages have no critical or high issue. {h.basis}</span></p> : <p className="mb-2 text-sm text-muted" data-health>No technical health score: this crawl reached no pages.</p>; })()}
           <p className="mb-3 text-sm text-muted">Last crawl {run.finishedAt?.toISOString().slice(0, 16).replace("T", " ")} UTC · {run.pagesCrawled} pages · {run.baseUrl}</p>
           <div className="mb-4 flex flex-wrap gap-2">
             <a href="?" className="rounded-full border border-line px-3 py-1 text-xs">All</a>

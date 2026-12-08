@@ -33,6 +33,10 @@ checklist covers deploying it together with the admin modules.
 - [ ] Groq API key added (Settings → Integrations → Groq) and *Test connection* passes; models chosen for research/writing/audit; monthly limit and model prices entered
 - [ ] Optional: DataForSEO (keyword volume/difficulty) and Tavily (sources for articles) connected
 - [ ] Google OAuth client created; redirect URI `https://cognicsa.com/api/google/callback`; account connected; Search Console and GA4 properties selected; first syncs succeed
+- [ ] Click *Reconnect Google* once so the consent includes sitemap submission; submit the sitemap under **Search Console tools** and confirm Google's record shows it
+- [ ] **Integration audit** → *Run live checks*: every row is verified, or its remaining step is understood
+- [ ] `PAGESPEED_API_KEY` set (optional); first Core Web Vitals measurement run
+- [ ] Tracking: GTM *or* direct GA4 (not both); no Meta Pixel tag inside GTM if `NEXT_PUBLIC_META_PIXEL_ID` is set; **Tracking** page shows no warnings
 - [ ] Cron calling `/api/cron/tick` every 5–15 minutes returns 200 (`{"skipped":true}` between `SEO_AUTOMATION_INTERVAL_MINUTES` windows is normal)
 - [ ] Server guardrails decided and set: `SEO_AUTOMATION_ENABLED`, `SEO_AUTOMATION_INTERVAL_MINUTES`, `SEO_AUTOMATION_MODE`, `SEO_MAX_CONCURRENT_JOBS`, `SEO_MAX_RETRIES`, `SEO_JOB_TIMEOUT_SECONDS`, `SEO_DAILY_TOKEN_LIMIT`, `SEO_MONTHLY_BUDGET_USD`, `SEO_MAX_DRAFTS_PER_WEEK`; *Run validation* on `/admin/settings/environment` shows them all valid
 - [ ] Model prices entered in the AI Control Centre, so the monthly USD budget counts every call

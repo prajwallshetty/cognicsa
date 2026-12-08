@@ -10,6 +10,7 @@
  *   technology_enquiry   a Technologies enquiry was made       { method }
  *   innovation_enquiry   an Innovations enquiry was made       { method }
  */
+import { eventDestination } from "@/lib/seo/tracking";
 
 export type AnalyticsEvent =
   | "whatsapp_click"
@@ -18,6 +19,9 @@ export type AnalyticsEvent =
   | "academy_enquiry"
   | "technology_enquiry"
   | "innovation_enquiry";
+
+/** Every event this website can send (used by the tracking diagnostics to compare against what GA4 has actually received). */
+export const trackedEvents: AnalyticsEvent[] = ["whatsapp_click", "contact_form_submit", "course_registration", "academy_enquiry", "technology_enquiry", "innovation_enquiry"];
 
 type Params = Record<string, string | number | undefined>;
 
@@ -57,8 +61,11 @@ export function track(event: AnalyticsEvent, params: Params = {}) {
   const p = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== ""));
   if (process.env.NODE_ENV !== "production") console.info("[analytics]", event, p);
   if (!analyticsConfigured || readConsent() !== "granted") return;
-  if (analyticsIds.gtm) window.dataLayer?.push({ event, ...p });
-  if (analyticsIds.ga4) window.gtag?.("event", event, p);
+  // One destination per event, so nothing is counted twice: with a GTM container the container owns GA4 (it reads the dataLayer);
+  // without one, the site's own GA4 tag receives the event.
+  const dest = eventDestination(analyticsIds);
+  if (dest === "gtm") window.dataLayer?.push({ event, ...p });
+  else if (dest === "ga4") window.gtag?.("event", event, p);
   if (analyticsIds.metaPixel) window.fbq?.("trackCustom", event, p);
 }
 

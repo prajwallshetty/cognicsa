@@ -4,6 +4,7 @@ import { db } from "@/lib/prisma";
 import { llmJson, AiNotConfigured } from "@/lib/integrations/ai/run";
 import { site } from "@/lib/site";
 import { inventory } from "./inventory";
+import { technicalHealth } from "./health";
 
 type Sev = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
 type Issue = { code: string; severity: Sev; url: string; message: string; recommendation: string; details?: object };
@@ -15,11 +16,12 @@ const origin = (u: string) => new URL(u).origin;
 type Page = {
   url: string; status: number; ms: number; chain: string[]; title: string; description: string; h1: number; canonical: string | null;
   robots: string; xRobots: string; imgsNoAlt: number; ld: unknown[]; ldInvalid: number; links: string[]; words: number; html: boolean;
+  viewport: boolean; mixed: string[]; headingSkips: string[]; imgSrcs: string[]; pagination: string[]; loop: boolean;
 };
 
 async function fetchPage(url: string): Promise<Page> {
   const chain: string[] = [];
-  let cur = url, res: Response | null = null;
+  let cur = url, res: Response | null = null, loop = false;
   const t0 = Date.now();
   for (let i = 0; i < 8; i++) {
     res = await fetch(cur, { redirect: "manual", headers: { "User-Agent": "CognicsaSeoAudit/1.0" }, signal: AbortSignal.timeout(30_000) });
@@ -27,13 +29,14 @@ async function fetchPage(url: string): Promise<Page> {
     if (res.status >= 300 && res.status < 400 && loc) {
       chain.push(cur);
       cur = new URL(loc, cur).toString();
+      if (chain.includes(cur)) { loop = true; break; }
       continue;
     }
     break;
   }
   const ms = Date.now() - t0;
   const ct = res!.headers.get("content-type") ?? "";
-  const base: Page = { url: cur, status: res!.status, ms, chain, title: "", description: "", h1: 0, canonical: null, robots: "", xRobots: res!.headers.get("x-robots-tag") ?? "", imgsNoAlt: 0, ld: [], ldInvalid: 0, links: [], words: 0, html: ct.includes("text/html") };
+  const base: Page = { url: cur, status: res!.status, ms, chain, title: "", description: "", h1: 0, canonical: null, robots: "", xRobots: res!.headers.get("x-robots-tag") ?? "", imgsNoAlt: 0, viewport: false, mixed: [], headingSkips: [], imgSrcs: [], pagination: [], loop, ld: [], ldInvalid: 0, links: [], words: 0, html: ct.includes("text/html") };
   if (!base.html || res!.status >= 300) return base;
   const $ = cheerio.load(await res!.text());
   base.title = $("title").first().text().trim();
@@ -51,6 +54,19 @@ async function fetchPage(url: string): Promise<Page> {
     }
   });
   $("a[href]").each((_, e) => { base.links.push($(e).attr("href")!); });
+  base.viewport = $('meta[name="viewport"]').length > 0;
+  if (cur.startsWith("https:")) {
+    const sub = [...$("img[src],script[src],iframe[src],source[src],video[src],audio[src]").toArray().map((e) => $(e).attr("src")!), ...$('link[rel~="stylesheet"][href]').toArray().map((e) => $(e).attr("href")!)];
+    base.mixed = [...new Set(sub.filter((u) => /^http:\/\//i.test(u)))];
+  }
+  let prev = 0;
+  $("h1,h2,h3,h4,h5,h6").each((_, e) => {
+    const lvl = Number((e as { tagName: string }).tagName.slice(1));
+    if (prev && lvl > prev + 1) base.headingSkips.push(`h${prev} → h${lvl}`);
+    prev = lvl;
+  });
+  base.imgSrcs = [...new Set($("img[src]").toArray().map((e) => $(e).attr("src")!).filter((u) => !u.startsWith("data:")))];
+  $('link[rel="next"][href],link[rel="prev"][href]').each((_, e) => { base.pagination.push($(e).attr("href")!); });
   base.words = $("main").text().split(/\s+/).filter(Boolean).length;
   return base;
 }
@@ -200,11 +216,69 @@ export async function runAudit(log: (m: string) => void = () => {}) {
     const inb = [...(inbound.get(u) ?? [])].filter((x) => x !== u);
     if (p && p.status < 400 && u !== root && u !== `${base}/` && !inb.length) issues.push({ code: "ORPHAN_PAGE", severity: "MEDIUM", url: u, message: "No internal links point to this page (orphan).", recommendation: "Link to it from relevant pages, menus or related-content blocks." });
   }
+
+  // ---- additional checks: redirects loops, HTTPS, mobile indicator, mixed content, headings, images, pagination, external links
+  const siteIsHttps = site.url.startsWith("https://");
+  if (!siteIsHttps) issues.push({ code: "HTTPS_MISSING", severity: "CRITICAL", url: site.url, message: "The canonical site URL is not served over HTTPS.", recommendation: "Serve the site over HTTPS and set NEXT_PUBLIC_SITE_URL to the https:// origin." });
+  const imgSizeCache = new Map<string, number | null>();
+  const imgSize = async (abs: string) => {
+    if (imgSizeCache.has(abs)) return imgSizeCache.get(abs)!;
+    let n: number | null = null;
+    try { const r = await fetch(abs, { method: "HEAD", signal: AbortSignal.timeout(10_000), headers: { "User-Agent": "CognicsaSeoAudit/1.0" } }); const l = Number(r.headers.get("content-length")); n = r.ok && Number.isFinite(l) && l > 0 ? l : null; } catch { n = null; }
+    imgSizeCache.set(abs, n);
+    return n;
+  };
+  let imgChecks = 0;
+  for (const [u, p] of pages) {
+    if (p.loop) issues.push({ code: "REDIRECT_LOOP", severity: "CRITICAL", url: u, message: "The redirects form a loop and never reach a page.", recommendation: "Fix the redirect rules so the chain ends at a final URL." });
+    if (!p.html || p.status >= 400 || /noindex/i.test(p.robots) || /noindex/i.test(p.xRobots)) continue;
+    if (!p.viewport) issues.push({ code: "VIEWPORT_MISSING", severity: "MEDIUM", url: u, message: "No <meta name=\"viewport\">: the page may not render properly on phones.", recommendation: "Add <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">." });
+    if (p.mixed.length) issues.push({ code: "MIXED_CONTENT", severity: "HIGH", url: u, message: `${p.mixed.length} resource(s) load over insecure http:// on an https page: ${p.mixed.slice(0, 2).join(", ")}`, recommendation: "Load every image, script, stylesheet and frame over https://.", details: { resources: p.mixed.slice(0, 10) } });
+    if (p.headingSkips.length) issues.push({ code: "HEADING_SKIP", severity: "LOW", url: u, message: `Heading levels skip: ${[...new Set(p.headingSkips)].slice(0, 3).join(", ")}.`, recommendation: "Keep headings in order (H1, then H2, then H3) so the outline is clear to users and crawlers." });
+    const big: string[] = [];
+    for (const src of p.imgSrcs.slice(0, 12)) {
+      if (imgChecks >= 60) break;
+      let abs: string; try { abs = new URL(src, u).toString(); } catch { continue; }
+      if (origin(abs) !== o) continue;
+      imgChecks++;
+      const bytes = await imgSize(abs);
+      if (bytes && bytes > 500_000) big.push(`${new URL(abs).pathname} (${Math.round(bytes / 1024)} KB)`);
+    }
+    if (big.length) issues.push({ code: "IMG_OVERSIZED", severity: "MEDIUM", url: u, message: `${big.length} image(s) over 500 KB: ${big.slice(0, 2).join(", ")}`, recommendation: "Resize to the displayed size and serve a modern format (WebP/AVIF) with next/image.", details: { images: big } });
+    for (const href of p.pagination) {
+      let abs: string; try { abs = new URL(href, u).toString(); } catch { continue; }
+      try { const r = await fetch(abs, { method: "HEAD", redirect: "follow", signal: AbortSignal.timeout(10_000) }); if (!r.ok) issues.push({ code: "PAGINATION_BROKEN", severity: "LOW", url: u, message: `rel=next/prev points to ${abs}, which returns ${r.status}.`, recommendation: "Fix or remove the pagination link." }); } catch { issues.push({ code: "PAGINATION_BROKEN", severity: "LOW", url: u, message: `rel=next/prev points to ${abs}, which could not be fetched.`, recommendation: "Fix or remove the pagination link." }); }
+    }
+  }
+  // External links: only clearly dead targets are reported. Sites that block bots (401/403/429/999) are "unverified", not "broken".
+  const ext = new Map<string, Set<string>>();
+  for (const [u, p] of pages) for (const href of p.links) {
+    if (!/^https?:\/\//i.test(href)) continue;
+    let h: URL; try { h = new URL(href); } catch { continue; }
+    if (h.origin === o || href.startsWith(site.url)) continue;
+    h.hash = "";
+    (ext.get(h.toString()) ?? ext.set(h.toString(), new Set()).get(h.toString())!).add(u);
+  }
+  let extChecked = 0, extUnverified = 0;
+  for (const [target, froms] of [...ext].slice(0, 60)) {
+    extChecked++;
+    let status = 0, dns = false;
+    try {
+      let r = await fetch(target, { method: "HEAD", redirect: "follow", signal: AbortSignal.timeout(10_000), headers: { "User-Agent": "CognicsaSeoAudit/1.0" } });
+      if (r.status === 405 || r.status === 501) r = await fetch(target, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(10_000), headers: { "User-Agent": "CognicsaSeoAudit/1.0" } });
+      status = r.status;
+    } catch (e) { dns = (e as { cause?: { code?: string } }).cause?.code === "ENOTFOUND"; }
+    if (status === 404 || status === 410 || (status >= 500 && status !== 503) || dns) {
+      for (const f of froms) issues.push({ code: "EXTERNAL_BROKEN_LINK", severity: "MEDIUM", url: f, message: `External link ${target} ${status ? `returns HTTP ${status}` : "could not be reached"}.`, recommendation: "Update or remove the link." });
+    } else if (!status || [401, 403, 429, 999].includes(status)) extUnverified++;
+  }
+  log(`External links checked: ${extChecked}${ext.size > 60 ? ` of ${ext.size}` : ""}${extUnverified ? `, ${extUnverified} could not be verified (blocked or timed out)` : ""}`);
   await checkRobots(issues);
 
   await db().auditIssue.createMany({ data: issues.map((i) => ({ runId: run.id, code: i.code, severity: i.severity, url: i.url, message: i.message, recommendation: i.recommendation, details: (i.details ?? undefined) as never })) });
-  const summary = issues.reduce<Record<string, number>>((a, i) => ((a[i.severity] = (a[i.severity] ?? 0) + 1), a), {});
-  await db().auditRun.update({ where: { id: run.id }, data: { status: "DONE", finishedAt: new Date(), pagesCrawled: pages.size, summary } });
+  const summary: Record<string, unknown> = issues.reduce<Record<string, number>>((a, i) => ((a[i.severity] = (a[i.severity] ?? 0) + 1), a), {});
+  summary.health = technicalHealth(pages.size, [...pages.keys()], issues);
+  await db().auditRun.update({ where: { id: run.id }, data: { status: "DONE", finishedAt: new Date(), pagesCrawled: pages.size, summary: summary as never } });
   const proposals = await proposeFixes(run.id, log);
   log(`${issues.length} issues, ${proposals} fix proposals`);
   return { runId: run.id, pages: pages.size, issues: issues.length, proposals };

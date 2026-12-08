@@ -224,6 +224,16 @@ Administrators choose schedules, the autonomy mode, weekly drafts and AI limits 
 
 **`DIRECT_URL`** (optional) is used only by the Prisma CLI (`prisma.config.ts`), for `npm run db:migrate`, when `DATABASE_URL` points at a connection pooler (PgBouncer, Supabase/Neon pooling). The running application always connects with `DATABASE_URL`.
 
+## Search Console tools, Core Web Vitals, tracking and the integration audit
+
+- **Sitemap submission needs the read/write Search Console scope** (`webmasters`). Connections made before this scope was added only have read access: click *Reconnect Google* once. The page shows which permission is granted and refuses to submit without it. A submission is reported as successful only when Google's record shows a submission time afterwards.
+- **URL Inspection never requests indexing.** The API only reports what Google knows (verdict, coverage, canonicals, last crawl). Request indexing in Search Console itself.
+- **Core Web Vitals:** *lab* = one simulated Lighthouse run; *field* = real Chrome users over 28 days, present only with enough traffic (URL-level, else whole-site, else none). They are never combined and nothing is estimated. `PAGESPEED_API_KEY` is optional but recommended.
+- **Tracking:** with a GTM container, GA4 must be configured inside it: the site then loads only GTM and sends events to the `dataLayer` once. Without GTM, `NEXT_PUBLIC_GA4_ID` loads GA4 directly. The Meta Pixel is always loaded by the site; do not add a second Pixel tag in GTM. Tags load only after consent; `NEXT_PUBLIC_*` IDs are build-time.
+- **Technical health** = share of crawled pages with no critical or high issue; no score exists for a crawl that reached no pages.
+- **Schedules** can be *every N minutes* (15–1440) as well as daily/weekly/monthly. New-row defaults: integration health 30 min, Search Console and GA4 sync 6 h, crawl and keyword scoring daily. Existing rows keep their schedule until saved.
+- **Integration audit:** *Run live checks* calls the database, Google, the website's own sitemap and robots.txt and each connected provider, then stores the result with its time. A variable being set never counts as verified.
+
 ## Admin routes, configuration and health
 
 | Route | Purpose |
@@ -233,6 +243,10 @@ Administrators choose schedules, the autonomy mode, weekly drafts and AI limits 
 | `/admin/seo`, `/admin/analytics` | SEO Engine and Analytics |
 | `/admin/settings` | Settings hub |
 | `/admin/settings/integrations` | Database test, LLM providers and models, Google OAuth client + properties, keyword/research APIs, other services |
+| `/admin/seo/search-console` | URL Inspection (read-only, with history) and sitemap list/submit/status, from Google's own records |
+| `/admin/seo/performance` | Core Web Vitals via PageSpeed Insights: lab and field data shown separately |
+| `/admin/seo/tracking` | GTM / GA4 / Meta Pixel configuration, double-count warnings, events GA4 actually received |
+| `/admin/seo/integration-audit` | Live check of every integration with evidence, last success, last error and corrective action |
 | `/admin/settings/environment` | Every environment variable the app reads: set/missing, valid/invalid, where, how to fix |
 
 All admin pages and actions check the session server-side; visitors without one are redirected to `/admin`. The public site has only a small “Admin login” link in the footer.

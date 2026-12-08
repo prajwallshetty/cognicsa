@@ -3,6 +3,7 @@ import { db } from "@/lib/prisma";
 import { getSecret, recordTest, setSecret } from "@/lib/credentials";
 import { site } from "@/lib/site";
 import { absoluteUrl } from "@/lib/seo";
+import { urlInProperty } from "@/lib/seo/property";
 
 /**
  * Google integration: OAuth 2.0 (offline access), Search Console and GA4.
@@ -25,7 +26,8 @@ export const redirectUri = () => process.env.GOOGLE_REDIRECT_URI ?? absoluteUrl(
 export const SCOPES = [
   "openid",
   "email",
-  "https://www.googleapis.com/auth/webmasters.readonly",
+  // Read/write: reading data and URL Inspection need only read access, but submitting sitemaps needs write access.
+  "https://www.googleapis.com/auth/webmasters",
   "https://www.googleapis.com/auth/analytics.readonly",
 ];
 
@@ -73,6 +75,9 @@ async function accessToken() {
   if (!refresh) throw new Error("Google is not connected.");
   return (await tokenRequest({ grant_type: "refresh_token", refresh_token: refresh })).access_token;
 }
+
+/** Exchanges the stored refresh token for an access token: proof the connection still works. Throws with Google's reason otherwise. */
+export async function googleAccessCheck() { await accessToken(); }
 
 async function gget(h: string, path: string, token: string, init?: RequestInit) {
   const res = await fetch(host(h, path), { ...init, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(60_000) });
@@ -311,6 +316,110 @@ export async function ga4Realtime() {
     events: events.map((r) => ({ name: r.dimensionValues[0].value, minutesAgo: Number(r.dimensionValues[1].value), count: num(r, 0) })),
     sources, sourcesError,
   };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Search Console: URL Inspection and sitemaps
+// ---------------------------------------------------------------------------------------------------------------------
+
+const WRITE_SCOPE = "https://www.googleapis.com/auth/webmasters";
+/** True when the stored consent includes the read/write Search Console scope (needed only to submit sitemaps). */
+export const hasSitemapWriteScope = (m: { scopes?: string }) => (m.scopes ?? "").split(/\s+/).includes(WRITE_SCOPE);
+
+/** Like `gget`, but also accepts empty responses (a sitemap PUT answers 204) and turns scope errors into advice. */
+async function gsend(h: string, path: string, token: string, init?: RequestInit) {
+  const res = await fetch(host(h, path), { ...init, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(60_000) });
+  const text = await res.text();
+  let j: { error?: { message?: string; status?: string } } | null = null;
+  try { j = text ? JSON.parse(text) : null; } catch { /* non-JSON error page */ }
+  if (!res.ok) {
+    const msg = j?.error?.message ?? `HTTP ${res.status}`;
+    if (res.status === 403 && /scope/i.test(msg)) throw new Error("Google refused: the connected account has not granted this permission. Disconnect and reconnect Google to grant it.");
+    if (res.status === 429) throw new Error("Google's quota for this request was reached. Try again later.");
+    throw new Error(msg);
+  }
+  return j as Record<string, unknown> | null;
+}
+
+export type InspectionRecord = {
+  id: string; url: string; verdict: string | null; coverageState: string | null; indexingState: string | null; robotsTxtState: string | null; pageFetchState: string | null;
+  googleCanonical: string | null; userCanonical: string | null; lastCrawlTime: Date | null; crawledAs: string | null; mobileVerdict: string | null; inspectedAt: Date;
+};
+
+/**
+ * Asks Google what it knows about one URL (URL Inspection API). This is a READ: it never asks Google to crawl or index anything,
+ * and the API has no "request indexing" method. The result is stored as history.
+ */
+export async function inspectUrl(rawUrl: string, by?: string) {
+  const meta = await googleMeta();
+  if (!meta.gscSite) throw new Error("No Search Console property is selected. Choose one under Settings → Integrations.");
+  const url = rawUrl.trim();
+  if (!urlInProperty(url, meta.gscSite)) throw new Error(`That URL is not inside the selected Search Console property (${meta.gscSite}). Google only inspects URLs of the property.`);
+  const token = await accessToken();
+  const j = await gsend("searchconsole.googleapis.com", "/v1/urlInspection/index:inspect", token, { method: "POST", body: JSON.stringify({ inspectionUrl: url, siteUrl: meta.gscSite, languageCode: "en-US" }) });
+  const r = ((j?.inspectionResult ?? {}) as Record<string, Record<string, unknown> | undefined>);
+  const ix = (r.indexStatusResult ?? {}) as Record<string, unknown>;
+  const s = (v: unknown) => (typeof v === "string" && v ? v : null);
+  const last = s(ix.lastCrawlTime);
+  return db().urlInspection.create({
+    data: {
+      url, siteUrl: meta.gscSite, verdict: s(ix.verdict), coverageState: s(ix.coverageState), indexingState: s(ix.indexingState), robotsTxtState: s(ix.robotsTxtState),
+      pageFetchState: s(ix.pageFetchState), googleCanonical: s(ix.googleCanonical), userCanonical: s(ix.userCanonical), lastCrawlTime: last ? new Date(last) : null,
+      crawledAs: s(ix.crawledAs), mobileVerdict: s(r.mobileUsabilityResult?.verdict), richResults: (r.richResultsResult ?? undefined) as never, inspectedBy: by ?? null,
+    },
+  });
+}
+
+export type SitemapItem = {
+  path: string; lastSubmitted: string | null; lastDownloaded: string | null; isPending: boolean; isSitemapsIndex: boolean; type: string | null;
+  warnings: number; errors: number; contents: { type: string; submitted: number | null; indexed: number | null }[];
+};
+export type SitemapSnapshot = { fetchedAt: string; site: string; items: SitemapItem[] };
+
+const num0 = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const numOrNull = (v: unknown) => { const n = Number(v); return v === undefined || v === null || !Number.isFinite(n) ? null : n; };
+function toItem(x: Record<string, unknown>): SitemapItem {
+  return {
+    path: String(x.path ?? ""), lastSubmitted: (x.lastSubmitted as string) ?? null, lastDownloaded: (x.lastDownloaded as string) ?? null, isPending: Boolean(x.isPending), isSitemapsIndex: Boolean(x.isSitemapsIndex),
+    type: (x.type as string) ?? null, warnings: num0(x.warnings), errors: num0(x.errors),
+    contents: ((x.contents as Record<string, unknown>[]) ?? []).map((c) => ({ type: String(c.type ?? ""), submitted: numOrNull(c.submitted), indexed: numOrNull(c.indexed) })),
+  };
+}
+
+export async function sitemapSnapshot(): Promise<SitemapSnapshot | null> {
+  const row = await db().setting.findUnique({ where: { key: "gsc_sitemaps" } });
+  return (row?.value as SitemapSnapshot | undefined) ?? null;
+}
+
+/** Reads the sitemaps Google has for the selected property, and keeps the answer (with its time) for display. */
+export async function refreshSitemaps(): Promise<SitemapSnapshot> {
+  const meta = await googleMeta();
+  if (!meta.gscSite) throw new Error("No Search Console property is selected. Choose one under Settings → Integrations.");
+  const token = await accessToken();
+  const j = await gsend("www.googleapis.com", `/webmasters/v3/sites/${encodeURIComponent(meta.gscSite)}/sitemaps`, token);
+  const snap: SitemapSnapshot = { fetchedAt: new Date().toISOString(), site: meta.gscSite, items: ((j?.sitemap as Record<string, unknown>[]) ?? []).map(toItem) };
+  await db().setting.upsert({ where: { key: "gsc_sitemaps" }, create: { key: "gsc_sitemaps", value: snap as never }, update: { value: snap as never } });
+  return snap;
+}
+
+/**
+ * Submits a sitemap to Search Console, then reads it back. Success is reported only when Google's own record shows a
+ * submission time afterwards; otherwise the caller is told the request was accepted but is not yet confirmed.
+ */
+export async function submitSitemap(feedpath: string) {
+  const meta = await googleMeta();
+  if (!meta.gscSite) throw new Error("No Search Console property is selected. Choose one under Settings → Integrations.");
+  if (!hasSitemapWriteScope(meta)) throw new Error("This Google connection can only read Search Console. Disconnect and reconnect Google (it will ask for permission to submit sitemaps).");
+  if (!urlInProperty(feedpath, meta.gscSite)) throw new Error(`The sitemap URL must be inside the selected property (${meta.gscSite}).`);
+  const token = await accessToken();
+  const before = Date.now();
+  const path = `/webmasters/v3/sites/${encodeURIComponent(meta.gscSite)}/sitemaps/${encodeURIComponent(feedpath)}`;
+  await gsend("www.googleapis.com", path, token, { method: "PUT" });
+  const back = await gsend("www.googleapis.com", path, token);
+  const item = back ? toItem(back) : null;
+  const confirmed = Boolean(item?.lastSubmitted && new Date(item.lastSubmitted).getTime() >= before - 120_000);
+  await refreshSitemaps().catch(() => {});
+  return { confirmed, item };
 }
 
 export async function recordIntegrationError(key: string, error: string) {

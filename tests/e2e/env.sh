@@ -15,3 +15,4 @@ export ENQUIRY_WEBHOOK_URL=http://localhost:3200/hook
 export GROQ_BASE_URL=http://localhost:3200/v1
 export ANTHROPIC_BASE_URL=http://localhost:3200/anthropic
 export GEMINI_BASE_URL=http://localhost:3200/gemini
+export PAGESPEED_BASE_URL=http://localhost:3200

@@ -14,10 +14,16 @@ export async function saveAutomation(_p: Res, fd: FormData): Promise<Res> {
   return guard("settings.automation", async (u) => {
     const key = known(str(fd, "key"));
     const enabled = fd.get("enabled") === "on";
-    const hour = Number(str(fd, "hour")), weekday = Number(str(fd, "weekday")), monthDay = Number(str(fd, "monthDay"));
+    const def = workflows.find((w) => w.key === key)!;
+    const cadence = def.cadence;
+    const hour = Number(str(fd, "hour") || def.hour || 3), weekday = Number(str(fd, "weekday") || def.weekday || 1), monthDay = Number(str(fd, "monthDay") || 1);
     if (!(hour >= 0 && hour <= 23 && weekday >= 0 && weekday <= 6 && monthDay >= 1 && monthDay <= 28)) throw new Error("Invalid schedule.");
-    const cadence = workflows.find((w) => w.key === key)!.cadence;
-    await db().automation.update({ where: { key }, data: { enabled, hour, weekday, monthDay, nextRunAt: enabled ? nextRun({ cadence, hour, weekday, monthDay }) : null } });
+    let everyMinutes: number | null = null;
+    if (cadence === "INTERVAL") {
+      everyMinutes = Number(str(fd, "everyMinutes") || def.everyMinutes);
+      if (!Number.isInteger(everyMinutes) || everyMinutes < 15 || everyMinutes > 1440) throw new Error("The interval must be a whole number of minutes from 15 to 1440.");
+    }
+    await db().automation.update({ where: { key }, data: { enabled, cadence, hour, weekday, monthDay, everyMinutes, nextRunAt: enabled ? nextRun({ cadence, hour, weekday, monthDay, everyMinutes }) : null } });
     await audit(u, "automation.save", "Automation", key, { enabled });
     done();
     return enabled ? "Enabled." : "Disabled.";

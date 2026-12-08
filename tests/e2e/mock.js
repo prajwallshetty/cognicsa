@@ -73,7 +73,33 @@ http.createServer((req, res) => {
     if (p === "/v1/chat/completions") { const j = JSON.parse(body); const prompt = j.messages.at(-1).content; return send(res, 200, { choices: [{ message: { content: (() => { const r = reply(prompt); return typeof r === "string" && r.startsWith("RAW:") ? r.slice(4) : JSON.stringify(r); })() } }], usage: { prompt_tokens: 1000, completion_tokens: 500 } }); }
     if (p === "/search") return send(res, 200, { results: [{ title: "Python docs tutorial", url: "https://docs.python.org/3/tutorial/", content: "The Python tutorial introduces the language's basic concepts and features." }] });
     if (p === "/google/accounts.google.com/o/oauth2/v2/auth") { const r = url.searchParams.get("redirect_uri"); res.writeHead(302, { Location: `${r}?code=mock-code&state=${url.searchParams.get("state")}` }); return res.end(); }
-    if (p === "/google/oauth2.googleapis.com/token") { const idt = "x." + Buffer.from(JSON.stringify({ email: "owner@example.com" })).toString("base64url") + ".y"; return send(res, 200, { access_token: "at-1", refresh_token: "rt-1", scope: "webmasters.readonly analytics.readonly", id_token: idt }); }
+    if (p === "/google/oauth2.googleapis.com/token" && global.TOKEN_FAIL && /grant_type=refresh_token/.test(body)) return send(res, 400, { error: "invalid_grant", error_description: "Token has been expired or revoked. (mock)" });
+    if (p === "/google/oauth2.googleapis.com/token") { const idt = "x." + Buffer.from(JSON.stringify({ email: "owner@example.com" })).toString("base64url") + ".y"; return send(res, 200, { access_token: "at-1", refresh_token: "rt-1", scope: global.READONLY_CONSENT ? "https://www.googleapis.com/auth/webmasters.readonly https://www.googleapis.com/auth/analytics.readonly" : "https://www.googleapis.com/auth/webmasters https://www.googleapis.com/auth/analytics.readonly", id_token: idt }); }
+    if (p === "/pagespeedonline/v5/runPagespeed") {
+      if (global.PSI_FAIL) return send(res, 429, { error: { message: "Quota exceeded (mock)" } });
+      const u = url.searchParams.get("url") || ""; const mob = url.searchParams.get("strategy") === "mobile";
+      const crux = (lcp, inp, cls) => ({ metrics: { LARGEST_CONTENTFUL_PAINT_MS: { percentile: lcp, category: lcp < 2500 ? "FAST" : "AVERAGE" }, INTERACTION_TO_NEXT_PAINT: { percentile: inp, category: "FAST" }, CUMULATIVE_LAYOUT_SHIFT_SCORE: { percentile: cls, category: "FAST" }, FIRST_CONTENTFUL_PAINT_MS: { percentile: 1200, category: "FAST" }, EXPERIMENTAL_TIME_TO_FIRST_BYTE: { percentile: 400, category: "FAST" } } });
+      const body = { lighthouseResult: { categories: { performance: { score: mob ? 0.81 : 0.95 } }, audits: { "largest-contentful-paint": { numericValue: 2300 }, "first-contentful-paint": { numericValue: 1100 }, "cumulative-layout-shift": { numericValue: 0.02 }, "total-blocking-time": { numericValue: 120 }, "server-response-time": { numericValue: 310 }, "speed-index": { numericValue: 2000 } } } };
+      if (/\/contact/.test(u)) { body.loadingExperience = { id: u }; body.originLoadingExperience = {}; }          // no field data at all
+      else if (/\/academy$/.test(u)) { body.loadingExperience = { ...crux(3100, 250, 12), origin_fallback: true }; body.originLoadingExperience = crux(3100, 250, 12); } // URL has too little traffic
+      else { body.loadingExperience = crux(2100, 150, 4); body.originLoadingExperience = crux(2400, 180, 6); }
+      return send(res, 200, body);
+    }
+    if (p === "/google/searchconsole.googleapis.com/v1/urlInspection/index:inspect") {
+      if (global.INSPECT_QUOTA) return send(res, 429, { error: { message: "Quota exceeded (mock)" } });
+      const j = JSON.parse(body || "{}"); const bad = /not-indexed/.test(j.inspectionUrl || "");
+      return send(res, 200, { inspectionResult: { indexStatusResult: bad
+        ? { verdict: "NEUTRAL", coverageState: "Discovered - currently not indexed", indexingState: "INDEXING_ALLOWED", robotsTxtState: "ALLOWED", pageFetchState: "SUCCESSFUL", userCanonical: j.inspectionUrl }
+        : { verdict: "PASS", coverageState: "Submitted and indexed", indexingState: "INDEXING_ALLOWED", robotsTxtState: "ALLOWED", pageFetchState: "SUCCESSFUL", lastCrawlTime: "2026-12-01T08:30:00Z", crawledAs: "MOBILE", userCanonical: j.inspectionUrl, googleCanonical: /dup/.test(j.inspectionUrl) ? "https://cognicsa.com/" : j.inspectionUrl },
+        mobileUsabilityResult: { verdict: "PASS" } } });
+    }
+    if (/\/google\/www\.googleapis\.com\/webmasters\/v3\/sites\/[^/]+\/sitemaps/.test(p)) {
+      global.__sitemaps = global.__sitemaps || {};
+      const m = p.match(/\/sitemaps\/(.+)$/); const feed = m ? decodeURIComponent(m[1]) : null;
+      if (req.method === "PUT") { if (global.SITEMAP_NOREAD) { global.__sitemaps[feed] = { path: feed }; } else { global.__sitemaps[feed] = { path: feed, lastSubmitted: new Date().toISOString(), isPending: true, isSitemapsIndex: false, warnings: "0", errors: "0", contents: [{ type: "web", submitted: "16" }] }; } res.writeHead(204); return res.end(); }
+      if (feed) return global.__sitemaps[feed] ? send(res, 200, global.__sitemaps[feed]) : send(res, 404, { error: { message: "Sitemap not found (mock)" } });
+      return send(res, 200, { sitemap: Object.values(global.__sitemaps) });
+    }
     if (p === "/google/www.googleapis.com/webmasters/v3/sites") return send(res, 200, { siteEntry: [{ siteUrl: "sc-domain:cognicsa.com", permissionLevel: "siteOwner" }] });
     if (p === "/google/analyticsadmin.googleapis.com/v1beta/accountSummaries") return send(res, 200, { accountSummaries: [{ propertySummaries: [{ property: "properties/123456", displayName: "Cognicsa" }] }] });
     if (p.endsWith("/searchAnalytics/query")) {
