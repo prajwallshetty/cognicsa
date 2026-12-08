@@ -255,7 +255,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok("existing routes are not shadowed by the CMS catch-all", /Cognicsa/.test(await (await anon("/about")).text()));
   const m = await ctx.newPage(); await m.setViewportSize({ width: 375, height: 800 }); await m.goto(B + "/e2e-landing", { waitUntil: "load" }); await m.waitForTimeout(1500);
   ok("CMS page has no horizontal overflow at 375px", await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
-  ok("hero heading is visible on mobile", await m.getByRole("heading", { name: /Edited heading in draft|Welcome/ }).first().isVisible());
+  ok("section headings are visible on mobile", await m.getByRole("heading", { name: /Reusable CTA heading/ }).first().isVisible());
   await m.close();
   const after = { jobs: sql(`SELECT count(*) FROM "Job"`), kw: sql(`SELECT count(*) FROM "Keyword"`), art: sql(`SELECT count(*) FROM "Article"`), ov: sql(`SELECT count(*) FROM "PageOverride"`), prop: sql(`SELECT count(*) FROM "SeoProposal"`) };
   ok("CMS activity created no SEO jobs, keywords, articles, overrides or proposals", JSON.stringify(before) === JSON.stringify(after), JSON.stringify({ before, after }));
