@@ -1,4 +1,5 @@
 import { cannibalisation, coverage } from "@/lib/seo/keywords";
+import { inventory } from "@/lib/seo/inventory";
 import { keywordOverlaps } from "@/lib/seo/student-keywords";
 import { db } from "@/lib/prisma";
 import { cachedAt, memo } from "@/lib/cache";
@@ -9,7 +10,8 @@ import { Badge, Panel } from "@/components/admin/ui";
 const KEY = "keyword-analysis:v1";
 export async function Analysis() {
   const data = await memo(KEY, async () => {
-    const [cov, cannibal, terms] = await Promise.all([coverage(), cannibalisation(), db().keyword.findMany({ where: { status: { not: "IGNORED" } }, select: { term: true }, take: 1000 })]);
+    const inv = await inventory();
+    const [cov, cannibal, terms] = await Promise.all([coverage(inv), cannibalisation(inv), db().keyword.findMany({ where: { status: { not: "IGNORED" } }, select: { term: true }, take: 1000 })]);
     return { cov, cannibal, overlaps: keywordOverlaps(terms.map((k) => k.term)) };
   }, { ttlMs: 10 * 60_000, staleMs: 50 * 60_000, tags: ["keywords", "gsc"] });
   const { cov, cannibal, overlaps } = data;

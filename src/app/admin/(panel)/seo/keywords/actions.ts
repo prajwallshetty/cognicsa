@@ -9,7 +9,8 @@ import { addSeeds, importStudentKeywords, suggestForPages } from "@/lib/seo/keyw
 import { runNow } from "@/lib/services/jobs/run-now";
 import { archiveKeyword, restoreKeyword, seedStrategy } from "@/lib/seo/keyword-engine";
 
-const done = () => { invalidate("keywords"); revalidatePath("/admin/seo/keywords"); };
+// Routine edits do not recompute the whole-catalogue analysis (it is cached 10 min and shows its timestamp); bulk operations do.
+const done = (bulk = false) => { if (bulk) invalidate("keywords"); revalidatePath("/admin/seo/keywords"); };
 
 export async function addSeedKeywords(_p: Res, fd: FormData): Promise<Res> {
   return guard("seo.keywords", async (u) => {
@@ -23,7 +24,7 @@ export async function addSeedKeywords(_p: Res, fd: FormData): Promise<Res> {
 }
 
 export async function discover(): Promise<Res> {
-  return guard("seo.keywords", async (u) => { const r = await runNow("keyword_discovery"); await audit(u, "keywords.discover"); done(); return r; });
+  return guard("seo.keywords", async (u) => { const r = await runNow("keyword_discovery"); await audit(u, "keywords.discover"); done(true); return r; });
 }
 export async function planTopics(): Promise<Res> {
   return guard("seo.keywords", async (u) => { const r = await runNow("content_recommendations"); await audit(u, "keywords.plan"); done(); return r; });
@@ -49,16 +50,16 @@ export async function scoreAll(): Promise<Res> {
 }
 
 export async function loadStrategy(): Promise<Res> {
-  return guard("seo.keywords", async (u) => { const n = await seedStrategy(); await audit(u, "keywords.strategy", undefined, undefined, { n }); done(); return `${n} Cognicsa strategy seed(s) added. They are starting points, not search data.`; });
+  return guard("seo.keywords", async (u) => { const n = await seedStrategy(); await audit(u, "keywords.strategy", undefined, undefined, { n }); done(true); return `${n} Cognicsa strategy seed(s) added. They are starting points, not search data.`; });
 }
 export async function maintain(): Promise<Res> {
-  return guard("seo.keywords", async (u) => { const r = await runNow("keyword_maintenance"); await audit(u, "keywords.maintain"); done(); return r; });
+  return guard("seo.keywords", async (u) => { const r = await runNow("keyword_maintenance"); await audit(u, "keywords.maintain"); done(true); return r; });
 }
 export async function opportunities(): Promise<Res> {
-  return guard("seo.keywords", async (u) => { const r = await runNow("keyword_opportunities"); await audit(u, "keywords.opportunities"); done(); return r; });
+  return guard("seo.keywords", async (u) => { const r = await runNow("keyword_opportunities"); await audit(u, "keywords.opportunities"); done(true); return r; });
 }
 export async function archiveAction(_p: Res, fd: FormData): Promise<Res> {
-  return guard("seo.keywords", async (u) => { const id = str(fd, "id"); await archiveKeyword(id, "Archived by an administrator"); await audit(u, "keyword.archive", "Keyword", id); done(); return "Archived. Its history is kept and it can be restored."; });
+  return guard("seo.keywords", async (u) => { const id = str(fd, "id"); await archiveKeyword(id, "Archived by an administrator"); await audit(u, "keyword.archive", "Keyword", id); done(true); return "Archived. Its history is kept and it can be restored."; });
 }
 export async function restoreAction(_p: Res, fd: FormData): Promise<Res> {
   return guard("seo.keywords", async (u) => { const id = str(fd, "id"); await restoreKeyword(id); await audit(u, "keyword.restore", "Keyword", id); done(); return "Restored."; });
@@ -68,7 +69,7 @@ export async function importStudentSet(): Promise<Res> {
   return guard("seo.keywords", async (u) => {
     const r = await importStudentKeywords();
     await audit(u, "keywords.import", undefined, undefined, r);
-    done();
+    done(true);
     return `${r.added} added, ${r.updated} updated, ${r.unchanged} already imported. ${r.flagged} need verification before use. ${r.flaggedOlder ? `${r.flaggedOlder} older keyword(s) were also flagged. ` : ""}${r.enriched ? `${r.enriched} received provider metrics.` : "No provider metrics (none invented)."}`;
   });
 }

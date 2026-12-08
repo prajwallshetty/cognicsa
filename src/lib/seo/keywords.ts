@@ -133,8 +133,8 @@ Return JSON: {"keywords":[{"term":"...","intent":"...","cluster":"..."}]}`,
 export type Coverage = { term: string; status: "covered" | "partial" | "gap"; page: string | null; score: number };
 
 /** Deterministic coverage analysis: how well do existing page titles, descriptions and copy address each keyword? */
-export async function coverage(): Promise<Coverage[]> {
-  const [kws, pages] = await Promise.all([db().keyword.findMany({ where: { status: { notIn: ["IGNORED", "ARCHIVED"] } }, orderBy: { createdAt: "desc" }, take: 500 }), inventory()]);
+export async function coverage(inv?: Awaited<ReturnType<typeof inventory>>): Promise<Coverage[]> {
+  const [kws, pages] = await Promise.all([db().keyword.findMany({ where: { status: { notIn: ["IGNORED", "ARCHIVED"] } }, orderBy: { createdAt: "desc" }, take: 500 }), inv ?? inventory()]);
   const idx = pages.map((p) => ({ p, head: tokens(`${p.title} ${p.description}`), body: tokens(p.text) }));
   return kws.map((k) => {
     const kt = tokens(k.term);
@@ -151,7 +151,7 @@ export async function coverage(): Promise<Coverage[]> {
 export type Cannibal = { kind: "search-console" | "on-site"; label: string; pages: string[]; detail: string };
 
 /** Keyword cannibalisation: from Search Console when synced, otherwise from overlapping on-site targeting. */
-export async function cannibalisation(): Promise<{ items: Cannibal[]; hasGsc: boolean }> {
+export async function cannibalisation(inv?: Awaited<ReturnType<typeof inventory>>): Promise<{ items: Cannibal[]; hasGsc: boolean }> {
   const items: Cannibal[] = [];
   const since = new Date(Date.now() - 28 * 86_400_000);
   const rows = await db().gscRow.groupBy({ by: ["query", "page"], where: { date: { gte: since } }, _sum: { impressions: true, clicks: true }, _avg: { position: true } });
@@ -161,12 +161,16 @@ export async function cannibalisation(): Promise<{ items: Cannibal[]; hasGsc: bo
   for (const [q, list] of byQuery) {
     if (list.length >= 2) items.push({ kind: "search-console", label: q, pages: list.map((l) => l.page), detail: list.map((l) => `${l._sum.impressions} impr · pos ${(l._avg.position ?? 0).toFixed(1)}`).join(" | ") });
   }
-  const pages = (await inventory()).filter((p) => p.type !== "core");
-  for (let i = 0; i < pages.length; i++) {
-    for (let j = i + 1; j < pages.length; j++) {
-      const a = tokens(pages[i].title), b = tokens(pages[j].title);
-      if (a.length >= 2 && b.length >= 2 && overlap(a, b) >= 0.75 && pages[i].type === pages[j].type) {
-        items.push({ kind: "on-site", label: `"${pages[i].title}" vs "${pages[j].title}"`, pages: [pages[i].path, pages[j].path], detail: "Titles target nearly the same terms." });
+  // Tokenise each title once (it used to be redone for every pair: ~n² tokenisations) and only compare pages of the same type.
+  const pages = (inv ?? (await inventory())).filter((p) => p.type !== "core").map((p) => ({ p, t: tokens(p.title) })).filter((x) => x.t.length >= 2);
+  const byType = Map.groupBy(pages, (x) => x.p.type);
+  outer: for (const group of byType.values()) {
+    for (let i = 0; i < group.length; i++) {
+      for (let j = i + 1; j < group.length; j++) {
+        if (overlap(group[i].t, group[j].t) >= 0.75) {
+          items.push({ kind: "on-site", label: `"${group[i].p.title}" vs "${group[j].p.title}"`, pages: [group[i].p.path, group[j].p.path], detail: "Titles target nearly the same terms." });
+          if (items.length >= 200) break outer; // only the first 60 are shown
+        }
       }
     }
   }
