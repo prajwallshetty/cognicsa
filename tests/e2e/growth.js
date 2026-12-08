@@ -3,6 +3,8 @@ const { execSync } = require("child_process");
 const B = "http://localhost:3100";
 const results = [];
 const ok = (name, cond, extra = "") => { results.push([cond ? "PASS" : "FAIL", name, extra]); console.log(cond ? "PASS" : "FAIL", name, extra); };
+/** Background jobs started from the UI: wait until none is queued or running. */
+const waitJobsG = async () => { for (let i = 0; i < 180; i++) { if (sql(`SELECT count(*) FROM "Job" WHERE status IN ('QUEUED','RUNNING')`) === "0") return; await new Promise((r) => setTimeout(r, 1000)); } };
 const sql = (q) => execSync(`psql -h localhost -p 5433 -U postgres -d cognicsa_e2e -tA -c ${JSON.stringify(q)}`).toString().trim();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const calls = async () => (await (await fetch("http://localhost:3200/__calls")).json()).filter((c) => c.includes("chat/completions")).length;
@@ -173,7 +175,7 @@ const CTRL = [["/technologies/artificial-intelligence", "ai course in bengaluru"
   ok("revision history is listed with Restore", /Revision history/.test(await text()) && await page.getByRole("button", { name: "Restore" }).count() > 0);
 
   // ---------- 7. Keyword scoring with provenance ----------
-  await go("/admin/seo/keywords"); await page.fill("#terms", "python course in bengaluru"); await submit(page, /Save seeds/); await submit(page, /Discover related keywords/); await submit(page, /Score opportunities/);
+  await go("/admin/seo/keywords"); await page.fill("#terms", "python course in bengaluru"); await submit(page, /Save seeds/); await submit(page, /Discover related keywords/); await waitJobsG(); await submit(page, /Score opportunities/);
   const kh = await page.content();
   ok("keywords have an opportunity score", /Opportunity score/.test(kh) && Number(sql(`SELECT count(*) FROM "Keyword" WHERE score IS NOT NULL`)) > 0);
   ok("provenance labels distinguish measured / AI / rule data", /Measured data/.test(kh) && /AI recommendation/.test(kh) && /Rule-based check/.test(kh));
@@ -209,7 +211,7 @@ const CTRL = [["/technologies/artificial-intelligence", "ai course in bengaluru"
   ok("dashboard shows organic enquiries and admissions", /1 organic/.test(await page.content()) && /Organic enquiries/.test(await text()));
 
   // ---------- 10. Autonomy modes ----------
-  await go("/admin/seo/links"); await submit(page, /Find new suggestions/);
+  await go("/admin/seo/links"); await submit(page, /Find new suggestions/); await waitJobsG();
   const setMode = async (m, kinds = [], cap = 5) => { await go("/admin/seo/growth/settings"); await page.check(`input[name="mode"][value="${m}"]`); for (const k of ["apply_links", "ctr_fix"]) { const cb = page.locator(`input[name="auto_${k}"]`); if (await cb.isChecked() !== kinds.includes(k)) await cb.click(); } await page.fill("#maxAutoPerDay", String(cap)); await submit(page, /Save autonomy settings/); };
   sql(`DELETE FROM "SeoAction" WHERE id NOT LIKE 'act_%'`);
   await setMode(3, ["apply_links"], 1);

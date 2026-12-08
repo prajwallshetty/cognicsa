@@ -4,12 +4,12 @@ import { revalidatePath, updateTag } from "next/cache";
 import { audit } from "@/lib/auth/session";
 import { db } from "@/lib/prisma";
 import { guard, str, type Res } from "@/lib/admin-action";
-import { runNow } from "@/lib/services/jobs/run-now";
+import { queueNow } from "@/lib/services/jobs/run-now";
 
 const done = () => { updateTag("links"); revalidatePath("/admin/seo/links"); };
 
 export async function generateLinks(): Promise<Res> {
-  return guard("seo.links", async (u) => { const r = await runNow("link_suggestions"); await audit(u, "links.generate"); done(); return r; });
+  return guard("seo.links", async (u) => { const r = await queueNow("link_suggestions"); await audit(u, "links.generate"); done(); return r; });
 }
 
 export async function decideLink(_p: Res, fd: FormData): Promise<Res> {

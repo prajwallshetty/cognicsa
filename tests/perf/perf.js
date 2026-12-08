@@ -82,13 +82,18 @@ const PAGES = [
 
   // ---- CRUD / interactions (server actions)
   await page.goto(B + "/admin/seo/keywords", { waitUntil: "load" });
-  let s = performance.now();
   await page.fill("#terms", "perf probe keyword alpha, perf probe keyword beta");
-  await Promise.all([page.waitForResponse((r) => r.request().method() === "POST", { timeout: 60000 }), page.getByRole("button", { name: /Save seeds/ }).click()]);
-  await page.waitForLoadState("networkidle"); out.crud.addKeywords = r1(performance.now() - s);
-  s = performance.now();
-  const row = page.locator("tr", { hasText: "perf probe keyword alpha" }).first();
-  if (await row.count()) { await Promise.all([page.waitForResponse((r) => r.request().method() === "POST", { timeout: 60000 }), row.getByRole("button", { name: /^Set$/ }).click()]); await page.waitForLoadState("networkidle"); out.crud.setKeywordStatus = r1(performance.now() - s); }
+  let s = performance.now();
+  await page.getByRole("button", { name: /Save seeds/ }).click();
+  await page.getByText(/seed keyword\(s\) saved/).first().waitFor({ timeout: 60000 }); out.crud.addKeywords_toConfirmation = r1(performance.now() - s); // what the admin sees: click -> confirmation message
+  await page.waitForLoadState("networkidle"); out.crud.addKeywords_toSettled = r1(performance.now() - s); // includes Playwright's >=500 ms network-idle wait
+  await page.goto(B + "/admin/seo/keywords?q=perf%20probe%20keyword%20alpha", { waitUntil: "load" });
+  const row = page.locator("tbody tr", { hasText: "perf probe keyword alpha" }).first();
+  if (await row.count()) { s = performance.now(); await row.getByRole("button", { name: /^Set$/ }).click(); await row.locator("[aria-live]").filter({ hasText: /\S/ }).first().waitFor({ timeout: 60000 }); out.crud.setKeywordStatus_toConfirmation = r1(performance.now() - s); }
+  // AI-backed button: must return immediately (the job runs in the background)
+  await page.goto(B + "/admin/seo/keywords", { waitUntil: "load" });
+  s = performance.now(); await page.getByRole("button", { name: /Discover related keywords/ }).click();
+  await page.getByText(/Started in the background|Already (running|queued)|No .* connected|not configured/i).first().waitFor({ timeout: 60000 }).catch(() => {}); out.crud.discoverButton_toResponse = r1(performance.now() - s);
   console.log("crud", JSON.stringify(out.crud));
 
   // ---- database: representative queries timed inside Postgres (EXPLAIN ANALYZE)

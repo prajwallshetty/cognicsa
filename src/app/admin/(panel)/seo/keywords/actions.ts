@@ -5,8 +5,8 @@ import { audit } from "@/lib/auth/session";
 import { db } from "@/lib/prisma";
 import { invalidate } from "@/lib/cache";
 import { guard, str, type Res } from "@/lib/admin-action";
-import { addSeeds, importStudentKeywords, suggestForPages } from "@/lib/seo/keywords";
-import { runNow } from "@/lib/services/jobs/run-now";
+import { addSeeds, importStudentKeywords } from "@/lib/seo/keywords";
+import { queueNow, runNow } from "@/lib/services/jobs/run-now";
 import { archiveKeyword, restoreKeyword, seedStrategy } from "@/lib/seo/keyword-engine";
 
 // Routine edits do not recompute the whole-catalogue analysis (it is cached 10 min and shows its timestamp); bulk operations do.
@@ -24,13 +24,13 @@ export async function addSeedKeywords(_p: Res, fd: FormData): Promise<Res> {
 }
 
 export async function discover(): Promise<Res> {
-  return guard("seo.keywords", async (u) => { const r = await runNow("keyword_discovery"); await audit(u, "keywords.discover"); done(true); return r; });
+  return guard("seo.keywords", async (u) => { const r = await queueNow("keyword_discovery"); await audit(u, "keywords.discover"); done(true); return r; });
 }
 export async function planTopics(): Promise<Res> {
-  return guard("seo.keywords", async (u) => { const r = await runNow("content_recommendations"); await audit(u, "keywords.plan"); done(); return r; });
+  return guard("seo.keywords", async (u) => { const r = await queueNow("content_recommendations"); await audit(u, "keywords.plan"); done(); return r; });
 }
 export async function mapPages(): Promise<Res> {
-  return guard("seo.keywords", async () => { const n = await suggestForPages(); done(); return `${n} keyword(s) mapped to existing pages.`; });
+  return guard("seo.keywords", async () => { const r = await queueNow("keyword_page_mapping"); done(); return r; });
 }
 export async function setKeywordStatus(_p: Res, fd: FormData): Promise<Res> {
   return guard("seo.keywords", async () => {
@@ -53,10 +53,10 @@ export async function loadStrategy(): Promise<Res> {
   return guard("seo.keywords", async (u) => { const n = await seedStrategy(); await audit(u, "keywords.strategy", undefined, undefined, { n }); done(true); return `${n} Cognicsa strategy seed(s) added. They are starting points, not search data.`; });
 }
 export async function maintain(): Promise<Res> {
-  return guard("seo.keywords", async (u) => { const r = await runNow("keyword_maintenance"); await audit(u, "keywords.maintain"); done(true); return r; });
+  return guard("seo.keywords", async (u) => { const r = await queueNow("keyword_maintenance"); await audit(u, "keywords.maintain"); done(true); return r; });
 }
 export async function opportunities(): Promise<Res> {
-  return guard("seo.keywords", async (u) => { const r = await runNow("keyword_opportunities"); await audit(u, "keywords.opportunities"); done(true); return r; });
+  return guard("seo.keywords", async (u) => { const r = await queueNow("keyword_opportunities"); await audit(u, "keywords.opportunities"); done(true); return r; });
 }
 export async function archiveAction(_p: Res, fd: FormData): Promise<Res> {
   return guard("seo.keywords", async (u) => { const id = str(fd, "id"); await archiveKeyword(id, "Archived by an administrator"); await audit(u, "keyword.archive", "Keyword", id); done(true); return "Archived. Its history is kept and it can be restored."; });

@@ -9,7 +9,7 @@ import { googleMeta, recordIntegrationError, syncGa4, syncGa4Breakdowns, syncGa4
 import { bust } from "@/lib/services/growth/cache";
 
 const daysOf = (p: Record<string, unknown>) => Math.min(480, Math.max(1, Math.round(Number(p.days)) || 28));
-import { clusterKeywords, discoverKeywords, recommendTopics } from "@/lib/seo/keywords";
+import { clusterKeywords, discoverKeywords, recommendTopics, suggestForPages } from "@/lib/seo/keywords";
 import { generateArticle } from "@/lib/seo/content";
 import { runAudit } from "@/lib/seo/audit";
 import { pageSpeedScan } from "@/lib/seo/pagespeed";
@@ -206,6 +206,8 @@ export const handlers: Record<string, Handler> = {
     return maintainKeywords(log);
   },
   async keyword_opportunities(_p, log) { return gscOpportunities(log); },
+  // On-demand only (started from the Keywords page; not scheduled): maps untargeted keywords to existing pages with one Groq call.
+  async keyword_page_mapping() { return `${await suggestForPages()} keyword(s) mapped to existing pages.`; },
   async content_gap_analysis(_p, log) {
     const g = await contentGapAnalysis(log);
     const briefs = await briefPendingPlans(3, log);

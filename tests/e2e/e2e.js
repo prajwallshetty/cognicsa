@@ -1,5 +1,10 @@
 const { chromium } = require("playwright");
 const B = "http://localhost:3100";
+const { execSync } = require("child_process");
+const dbq = (q) => execSync(`psql -h localhost -p 5433 -U postgres -d cognicsa_e2e -tA -c ${JSON.stringify(q)}`).toString().trim();
+/** Background jobs started from the UI: wait (up to 3 min) until no job is queued or running. */
+const waitJobs = async () => { for (let i = 0; i < 180; i++) { if (dbq(`SELECT count(*) FROM "Job" WHERE status IN ('QUEUED','RUNNING')`) === "0") return; await new Promise((r) => setTimeout(r, 1000)); } };
+
 const results = [];
 const ok = (name, cond, extra = "") => { results.push([cond ? "PASS" : "FAIL", name, extra]); console.log(cond ? "PASS" : "FAIL", name, extra); };
 (async () => {
@@ -48,9 +53,11 @@ const ok = (name, cond, extra = "") => { results.push([cond ? "PASS" : "FAIL", n
   // Keywords
   await go("/admin/seo/keywords");
   await page.fill("#terms", "python course in bengaluru, python for beginners"); await submit(page, /Save seeds/);
-  await submit(page, /Discover related keywords/); ok("keyword discovery via LLM", /Added \d+ keywords/.test(await text()), (await text()).match(/Added[^\n]*/)?.[0]);
+  const t0 = Date.now(); await submit(page, /Discover related keywords/); ok("keyword discovery returns immediately and runs in the background", /Started in the background|Already/.test(await text()) && Date.now() - t0 < 5000, `${Date.now() - t0} ms`);
+  await waitJobs(); ok("keyword discovery via LLM added keywords", Number(dbq(`SELECT count(*) FROM "Keyword" WHERE "isSeed" = false`)) > 0, dbq(`SELECT count(*) FROM "Keyword"`) + " keywords");
   ok("volume/difficulty labelled not available (no provider)", /not available/.test(await text()) && /Search volume and difficulty unavailable/.test(await text()));
-  await submit(page, /Plan blog topics from gaps/); ok("topics planned from gaps", /Planned [1-9]\d* topics/.test(await text()), (await text()).match(/Planned[^\n]*/)?.[0]);
+  await submit(page, /Plan blog topics from gaps/); ok("topic planning starts in the background", /Started in the background|Already/.test(await text())); await waitJobs();
+  ok("topics planned from gaps", Number(dbq(`SELECT count(*) FROM "ContentPlan"`)) > 0, dbq(`SELECT count(*) FROM "ContentPlan"`) + " plans");
 
   // Content pipeline
   await go("/admin/seo/content");
@@ -71,7 +78,7 @@ const ok = (name, cond, extra = "") => { results.push([cond ? "PASS" : "FAIL", n
   await page.goto(aUrl, { waitUntil: "networkidle" }); await submit(page, /^Publish$|Approve & publish|Submit for review/);
 
   // Links
-  await go("/admin/seo/links"); await submit(page, /Find new suggestions/); ok("link suggestions generated", /new suggestions|Pending \(\d+\)/.test(await text()));
+  await go("/admin/seo/links"); await submit(page, /Find new suggestions/); ok("link suggestion run starts in the background", /Started in the background|Already/.test(await text())); await waitJobs(); await go("/admin/seo/links"); ok("link suggestions generated", /Pending \(\d+\)/.test(await text()));
   const pendingCount = Number((await text()).match(/Pending \((\d+)\)/)?.[1] ?? 0); ok("link suggestions exist", pendingCount > 0, String(pendingCount));
   if (pendingCount) { await submit(page, "Approve"); ok("approve link", /Live links \(1\)/.test(await text())); }
 
