@@ -98,6 +98,15 @@ export const tokens = (s: string) =>
   s.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((t) => t.length > 2 && !STOP.has(t));
 const STOP = new Set(["the", "and", "for", "with", "your", "you", "are", "how", "what", "that", "this", "from", "can", "not", "course", "courses", "best", "near", "online", "training", "bangalore", "bengaluru", "india", "cognicsa"]);
 
+/** Same score as overlap(), for token sets built once (avoids rebuilding a page's set for every keyword). */
+export const overlapSets = (A: Set<string>, B: Set<string>) => {
+  if (!A.size || !B.size) return 0;
+  const [small, big] = A.size <= B.size ? [A, B] : [B, A];
+  let n = 0;
+  for (const t of small) if (big.has(t)) n++;
+  return n / Math.min(A.size, B.size);
+};
+
 export const overlap = (a: string[], b: string[]) => {
   const B = new Set(b);
   const A = new Set(a);

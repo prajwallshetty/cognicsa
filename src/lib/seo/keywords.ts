@@ -3,7 +3,7 @@ import { db } from "@/lib/prisma";
 import { llmJson } from "@/lib/integrations/ai/run";
 import { categories } from "@/lib/blog/types";
 import { offerings } from "./catalogue";
-import { inventory, overlap, tokens } from "./inventory";
+import { inventory, overlap, overlapSets, tokens } from "./inventory";
 import { fetchKeywordMetrics } from "./providers";
 import { tavilySearch } from "@/lib/integrations/ai/research";
 import { getSecret } from "@/lib/credentials";
@@ -135,12 +135,12 @@ export type Coverage = { term: string; status: "covered" | "partial" | "gap"; pa
 /** Deterministic coverage analysis: how well do existing page titles, descriptions and copy address each keyword? */
 export async function coverage(inv?: Awaited<ReturnType<typeof inventory>>): Promise<Coverage[]> {
   const [kws, pages] = await Promise.all([db().keyword.findMany({ where: { status: { notIn: ["IGNORED", "ARCHIVED"] } }, orderBy: { createdAt: "desc" }, take: 500 }), inv ?? inventory()]);
-  const idx = pages.map((p) => ({ p, head: tokens(`${p.title} ${p.description}`), body: tokens(p.text) }));
+  const idx = pages.map((p) => ({ p, head: new Set(tokens(`${p.title} ${p.description}`)), body: new Set(tokens(p.text)) }));
   return kws.map((k) => {
-    const kt = tokens(k.term);
+    const kt = new Set(tokens(k.term));
     let best: { path: string; score: number } | null = null;
     for (const x of idx) {
-      const score = Math.max(overlap(kt, x.head), overlap(kt, x.body) * 0.7);
+      const score = Math.max(overlapSets(kt, x.head), overlapSets(kt, x.body) * 0.7);
       if (!best || score > best.score) best = { path: x.p.path, score };
     }
     const score = best?.score ?? 0;
