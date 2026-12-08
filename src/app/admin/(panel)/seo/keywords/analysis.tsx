@@ -10,7 +10,7 @@ import { Badge, Panel } from "@/components/admin/ui";
 const KEY = "keyword-analysis:v1";
 export async function Analysis() {
   const data = await memo(KEY, async () => {
-    const inv = await inventory();
+    const inv = await inventory({ live: false }); // never crawl the site from a page view
     const [cov, cannibal, terms] = await Promise.all([coverage(inv), cannibalisation(inv), db().keyword.findMany({ where: { status: { not: "IGNORED" } }, select: { term: true }, take: 1000 })]);
     return { cov, cannibal, overlaps: keywordOverlaps(terms.map((k) => k.term)) };
   }, { ttlMs: 10 * 60_000, staleMs: 50 * 60_000, tags: ["keywords", "gsc"] });
@@ -18,7 +18,7 @@ export async function Analysis() {
   const at = cachedAt(KEY);
   return (
     <>
-      <p className="mt-4 text-xs text-muted" data-analysis-at>Analysis computed {at ? at.toISOString().slice(0, 16).replace("T", " ") + " UTC" : "just now"}; it refreshes automatically and after keyword changes.</p>
+      <p className="mt-4 text-xs text-muted" data-analysis-at>Analysis (from the site's content modules and stored articles; the live crawl runs in background jobs) computed {at ? at.toISOString().slice(0, 16).replace("T", " ") + " UTC" : "just now"}; it refreshes automatically and after keyword changes.</p>
       <div className="mt-2 grid gap-4 lg:grid-cols-2">
         <Panel title="Content coverage" description="Whether the site already has a page for each keyword (word overlap with page titles and content).">
           {cov.length ? <ul className="space-y-1 text-sm">{cov.slice(0, 30).map((c) => <li key={c.term} className="flex items-center justify-between gap-3"><span>{c.term}</span><Badge tone={c.status === "covered" ? "ok" : c.status === "partial" ? "warn" : "bad"}>{c.status}{c.page ? ` · ${c.page}` : ""}</Badge></li>)}</ul> : <p className="text-sm text-muted">No keywords to assess.</p>}

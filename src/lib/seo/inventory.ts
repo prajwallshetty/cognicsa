@@ -65,8 +65,9 @@ const fallbackTitle = (path: string) =>
  * from the admin panel. Titles, descriptions and text come from the live pages; offering pages fall back to the
  * content modules when the site cannot be reached.
  */
-export async function inventory(): Promise<PageInfo[]> {
-  const [posts, live] = await Promise.all([allPosts(), crawled()]);
+export async function inventory(opts: { live?: boolean } = {}): Promise<PageInfo[]> {
+  // live: false skips the HTTP crawl of the site (used by admin page renders, which must never crawl); background jobs use the default.
+  const [posts, live] = await Promise.all([allPosts(), opts.live === false ? Promise.resolve({} as Record<string, Seen>) : crawled()]);
   const pages = routes.map(({ path }): PageInfo => {
     const o = offeringByPath(path);
     const l = live[path];
