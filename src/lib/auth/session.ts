@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
@@ -46,13 +47,14 @@ export async function destroySession() {
   jar.set(COOKIE, "", { path: "/", maxAge: 0 });
 }
 
-export async function currentUser() {
+/** Per-request memo (React `cache`): the layout and the page share one session lookup. Never shared across requests, so a revoked session is seen on the next request. */
+export const currentUser = cache(async function currentUser() {
   const t = (await cookies()).get(COOKIE)?.value;
   if (!t) return null;
   const s = await db().session.findUnique({ where: { id: sha(t) }, include: { user: true } });
   if (!s || s.expiresAt < new Date() || !s.user.active) return null;
   return s.user;
-}
+});
 
 export type AdminUser = NonNullable<Awaited<ReturnType<typeof currentUser>>>;
 

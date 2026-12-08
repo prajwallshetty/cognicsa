@@ -13,8 +13,11 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/seo/
   const sp = await searchParams;
   const sevFilter = typeof sp.severity === "string" ? sp.severity : undefined;
   const run = await db().auditRun.findFirst({ where: { status: "DONE" }, orderBy: { startedAt: "desc" } });
-  const issues = run ? await db().auditIssue.findMany({ where: { runId: run.id, ...(sevFilter ? { severity: sevFilter } : {}) }, orderBy: { code: "asc" }, take: 500 }) : [];
-  issues.sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity));
+  const PAGE = 100;
+  const pageNo = Math.max(1, parseInt(typeof sp.page === "string" ? sp.page : "1", 10) || 1);
+  // Most severe first, at most 100 rows per request (the first 100 across severities, or page through one severity).
+  const sevs = sevFilter ? [sevFilter] : order;
+  const issues = run ? (await Promise.all(sevs.map((sev) => db().auditIssue.findMany({ where: { runId: run.id, severity: sev }, orderBy: [{ code: "asc" }, { id: "asc" }], take: PAGE, skip: sevFilter ? (pageNo - 1) * PAGE : 0 })))).flat().slice(0, PAGE) : [];
   const counts = run ? await db().auditIssue.groupBy({ by: ["severity"], where: { runId: run.id }, _count: true }) : [];
   const runs = await db().auditRun.findMany({ orderBy: { startedAt: "desc" }, take: 6 });
   return (
@@ -30,10 +33,11 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/seo/
             <a href="?" className="rounded-full border border-line px-3 py-1 text-xs">All</a>
             {order.map((s) => <a key={s} href={`?severity=${s}`} className="rounded-full border border-line px-3 py-1 text-xs"><Badge tone={severityTone(s)}>{counts.find((c) => c.severity === s)?._count ?? 0} {s.toLowerCase()}</Badge></a>)}
           </div>
-          <Panel title={`Issues (${issues.length})`}>
+          <Panel title={`Issues (${sevFilter ? (counts.find((c) => c.severity === sevFilter)?._count ?? 0) : counts.reduce((a, c) => a + c._count, 0)})`} description={issues.length >= PAGE ? `Showing ${sevFilter ? `${(pageNo - 1) * PAGE + 1}–${(pageNo - 1) * PAGE + issues.length}` : "the first 100, most severe first"}. Filter by severity to page through the rest.` : undefined}>
             {issues.length ? <Table><thead><tr><th className={th}>Severity</th><th className={th}>Issue</th><th className={th}>URL</th><th className={th}>How to fix</th></tr></thead>
               <tbody className="divide-y divide-line">{issues.map((i) => <tr key={i.id}><td className={td}><Badge tone={severityTone(i.severity)}>{i.severity.toLowerCase()}</Badge></td><td className={td}>{i.message}</td><td className={`${td} break-all text-xs`}>{i.url}</td><td className={`${td} text-muted`}>{i.recommendation}</td></tr>)}</tbody></Table>
               : <p className="text-sm text-muted">No issues found for this filter.</p>}
+            {sevFilter && (pageNo > 1 || issues.length === PAGE) && <p className="mt-3 flex gap-2 text-xs">{pageNo > 1 && <a className="rounded-full border border-line px-3 py-1" href={`?severity=${sevFilter}&page=${pageNo - 1}`}>Previous</a>}{issues.length === PAGE && <a className="rounded-full border border-line px-3 py-1" href={`?severity=${sevFilter}&page=${pageNo + 1}`}>Next</a>}</p>}
           </Panel>
         </>
       )}

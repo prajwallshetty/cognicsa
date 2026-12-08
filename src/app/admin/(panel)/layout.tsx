@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth/session";
 import { can, roleLabels, type Capability, type Role } from "@/lib/auth/permissions";
 import { logout } from "./actions";
 import { MobileMenu } from "./mobile-menu";
+import { PerfBeacon } from "@/components/admin/perf-beacon";
 
 const nav: { href: string; label: string; icon: typeof Gauge; cap: Capability }[] = [
   { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard, cap: "seo.view" },
@@ -12,6 +13,7 @@ const nav: { href: string; label: string; icon: typeof Gauge; cap: Capability }[
   { href: "/admin/seo/growth", label: "Growth engine", icon: TrendingUp, cap: "growth.view" },
   { href: "/admin/seo/agents", label: "Agents", icon: Bot, cap: "seo.view" },
   { href: "/admin/seo/ai-usage", label: "AI usage", icon: Gauge, cap: "seo.view" },
+  { href: "/admin/seo/admin-performance", label: "Admin performance", icon: Activity, cap: "settings.credentials" },
   { href: "/admin/seo/keywords", label: "Keywords", icon: Search, cap: "seo.keywords" },
   { href: "/admin/seo/content", label: "Content", icon: FileText, cap: "content.edit" },
   { href: "/admin/seo/audit", label: "Site audit", icon: ScanSearch, cap: "seo.audit" },
@@ -61,6 +63,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
       <div className="min-w-0">
         <MobileMenu>{links}{account}</MobileMenu>
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+        <PerfBeacon />
       </div>
     </div>
   );

@@ -231,3 +231,11 @@ export async function keywordPerformance() {
   const agg = await db().gscRow.groupBy({ by: ["query"], where: { date: { gte: since } }, _sum: { clicks: true, impressions: true }, _avg: { position: true } });
   return new Map(agg.map((a) => [a.query.toLowerCase(), { clicks: a._sum.clicks ?? 0, impressions: a._sum.impressions ?? 0, position: a._avg.position ?? 0 }]));
 }
+
+/** Search Console performance for just the given keywords (one indexed lookup), instead of grouping every query. */
+export async function keywordPerformanceFor(terms: string[]) {
+  if (!terms.length) return new Map<string, { clicks: number; impressions: number; position: number }>();
+  const since = new Date(Date.now() - 28 * 86_400_000);
+  const agg = await db().gscRow.groupBy({ by: ["query"], where: { date: { gte: since }, query: { in: terms.map((t) => t.toLowerCase()) } }, _sum: { clicks: true, impressions: true }, _avg: { position: true } });
+  return new Map(agg.map((a) => [a.query.toLowerCase(), { clicks: a._sum.clicks ?? 0, impressions: a._sum.impressions ?? 0, position: a._avg.position ?? 0 }]));
+}

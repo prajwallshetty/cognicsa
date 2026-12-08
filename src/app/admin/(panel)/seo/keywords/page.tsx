@@ -1,12 +1,15 @@
 import { requirePage } from "@/lib/auth/session";
 import { db } from "@/lib/prisma";
 import { can, type Role } from "@/lib/auth/permissions";
-import { cannibalisation, coverage, keywordPerformance } from "@/lib/seo/keywords";
+import { Suspense } from "react";
+import { keywordPerformanceFor } from "@/lib/seo/keywords";
+import { Analysis, AnalysisSkeleton } from "./analysis";
+import { SearchBox } from "./search-box";
 import { keywordMetricsAvailable, researchAvailable } from "@/lib/seo/providers";
 import { ActionForm, Submit } from "@/components/admin/forms";
 import { Badge, NotConnected, PageTitle, Panel, Table, fieldCls, labelCls, td, th } from "@/components/admin/ui";
 import { addSeedKeywords, archiveAction, discover, importStudentSet, loadStrategy, maintain, mapPages, opportunities, planTopics, restoreAction, scoreAll, setKeywordStatus, setKeywordVerified, skipPlan } from "./actions";
-import { KEYWORD_CATEGORIES, clusterPlans, keywordOverlaps } from "@/lib/seo/student-keywords";
+import { KEYWORD_CATEGORIES, clusterPlans } from "@/lib/seo/student-keywords";
 import type { ScoreDetail } from "@/lib/services/growth/keyword-score";
 import { basisLabel, basisTone } from "../growth/parts";
 
@@ -20,20 +23,28 @@ function ScoreCell({ k }: { k: { score: number | null; scoreDetail: unknown } })
   );
 }
 
-export default async function KeywordsPage({ searchParams }: { searchParams: Promise<{ category?: string; verify?: string }> }) {
+export default async function KeywordsPage({ searchParams }: { searchParams: Promise<{ category?: string; verify?: string; q?: string; status?: string; page?: string }> }) {
   const user = await requirePage("seo.keywords");
   const manage = can(user.role as Role, "seo.keywords");
   const sp = await searchParams;
   const category = KEYWORD_CATEGORIES.find((c) => c === sp.category);
   const verifyOnly = sp.verify === "1";
-  const where = { status: { not: "ARCHIVED" }, ...(category && { category }), ...(verifyOnly && { needsVerification: true }) };
-  const [keywords, archived, plans, cov, cannibal, perf, hasVol, hasResearch] = await Promise.all([
-    db().keyword.findMany({ where, orderBy: [{ score: { sort: "desc", nulls: "last" } }, { isSeed: "desc" }, { createdAt: "desc" }], take: 300 }),
-    db().keyword.findMany({ where: { status: "ARCHIVED" }, orderBy: { archivedAt: "desc" }, take: 100 }),
+  const q = (sp.q ?? "").trim().slice(0, 80);
+  const status = (["NEW", "TARGETED", "IGNORED"] as const).find((s) => s === sp.status);
+  const PAGE = 50;
+  const pageNo = Math.max(1, Math.min(10_000, parseInt(sp.page ?? "1", 10) || 1));
+  const where = { status: status ?? { not: "ARCHIVED" }, ...(category && { category }), ...(verifyOnly && { needsVerification: true }), ...(q && { term: { contains: q, mode: "insensitive" as const } }) };
+  const [keywords, total, archived, archivedTotal, plans, hasVol, hasResearch] = await Promise.all([
+    db().keyword.findMany({ where, orderBy: [{ score: { sort: "desc", nulls: "last" } }, { isSeed: "desc" }, { createdAt: "desc" }, { id: "asc" }], take: PAGE, skip: (pageNo - 1) * PAGE }),
+    db().keyword.count({ where }),
+    db().keyword.findMany({ where: { status: "ARCHIVED" }, orderBy: { archivedAt: "desc" }, take: 20 }),
+    db().keyword.count({ where: { status: "ARCHIVED" } }),
     db().contentPlan.findMany({ where: { status: "PLANNED" }, orderBy: { createdAt: "desc" }, take: 50 }),
-    coverage(), cannibalisation(), keywordPerformance(), keywordMetricsAvailable(), researchAvailable(),
+    keywordMetricsAvailable(), researchAvailable(),
   ]);
-  const overlaps = keywordOverlaps((await db().keyword.findMany({ where: { status: { not: "IGNORED" } }, select: { term: true }, take: 1000 })).map((k) => k.term));
+  const perf = await keywordPerformanceFor(keywords.map((k) => k.term));
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  const qs = (over: Record<string, string | undefined>) => { const n = new URLSearchParams(); const all = { category, verify: verifyOnly ? "1" : undefined, q: q || undefined, status, page: undefined, ...over }; for (const [k, v] of Object.entries(all)) if (v) n.set(k, v); return `/admin/seo/keywords${n.size ? `?${n}` : ""}`; };
   const chip = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? "border-royal bg-royal-soft text-royal" : "border-line text-muted hover:text-navy-900"}`;
   const clusters = Map.groupBy(keywords.filter((k) => k.cluster), (k) => k.cluster!);
   return (
@@ -61,11 +72,12 @@ export default async function KeywordsPage({ searchParams }: { searchParams: Pro
         </Panel>
       )}
 
-      <Panel title={`Keywords (${keywords.length})`} className="mt-4">
+      <Panel title={`Keywords (${total.toLocaleString("en-IN")})`} className="mt-4">
+        <div className="mb-3 flex flex-wrap items-center gap-3"><SearchBox />{(["NEW", "TARGETED", "IGNORED"] as const).map((s) => <a key={s} href={qs({ status: status === s ? undefined : s })} className={chip(status === s)}>{s.toLowerCase()}</a>)}</div>
         <nav aria-label="Filter keywords" className="mb-3 flex flex-wrap gap-2">
-          <a href="/admin/seo/keywords" className={chip(!category && !verifyOnly)}>All</a>
-          {KEYWORD_CATEGORIES.map((c) => <a key={c} href={`/admin/seo/keywords?category=${encodeURIComponent(c)}`} className={chip(category === c)}>{c}</a>)}
-          <a href="/admin/seo/keywords?verify=1" className={chip(verifyOnly)}>Needs verification</a>
+          <a href={qs({ category: undefined, verify: undefined })} className={chip(!category && !verifyOnly)}>All</a>
+          {KEYWORD_CATEGORIES.map((c) => <a key={c} href={qs({ category: c, verify: undefined })} className={chip(category === c)}>{c}</a>)}
+          <a href={qs({ verify: "1", category: undefined })} className={chip(verifyOnly)}>Needs verification</a>
         </nav>
         {keywords.length ? (
           <Table className="max-h-[32rem]"><thead><tr><th className={th}>Keyword</th><th className={th}>Intent</th><th className={th}>Category</th><th className={th}>Priority</th><th className={th}>Location</th><th className={th}>Source</th><th className={th}>Volume</th><th className={th}>Difficulty</th><th className={th}>CPC (USD)</th><th className={th}>Competition</th><th className={th}>Search Console</th><th className={th}>Opportunity score</th><th className={th}>Claim check</th><th className={th}>Status</th></tr></thead>
@@ -82,29 +94,19 @@ export default async function KeywordsPage({ searchParams }: { searchParams: Pro
                   <ActionForm action={setKeywordStatus} className="flex gap-1"><input type="hidden" name="id" value={k.id} />
                     <select name="status" defaultValue={k.status} aria-label={`Status of ${k.term}`} className="h-8 rounded-[8px] border border-line-strong text-xs"><option>NEW</option><option>TARGETED</option><option>IGNORED</option></select><Submit variant="secondary" className="h-8 px-3">Set</Submit></ActionForm>
                 ) : k.status}{manage && <ActionForm action={archiveAction}><input type="hidden" name="id" value={k.id} /><Submit variant="secondary" className="mt-1 h-7 px-2 text-xs">Archive</Submit></ActionForm>}</td></tr>); })}</tbody></Table>
-        ) : <p className="text-sm text-muted">No keywords yet. Add seed keywords above, then discover related terms.</p>}
+        ) : <p className="text-sm text-muted">{q || category || status || verifyOnly ? "No keywords match these filters." : "No keywords yet. Add seed keywords above, then discover related terms."}</p>}
+        {pages > 1 && <nav aria-label="Pagination" className="mt-3 flex items-center justify-between text-xs text-muted"><span>Page {pageNo} of {pages.toLocaleString("en-IN")} · {PAGE} per page</span><span className="flex gap-2">{pageNo > 1 && <a className={chip(false)} href={qs({ page: String(pageNo - 1) })}>Previous</a>}{pageNo < pages && <a className={chip(false)} href={qs({ page: String(pageNo + 1) })}>Next</a>}</span></nav>}
       </Panel>
 
-      <Panel title={`Archived (${archived.length})`} description="Archiving is reversible and never deletes history or Search Console data." className="mt-4">
+      <Panel title={`Archived (${archivedTotal.toLocaleString("en-IN")}${archivedTotal > archived.length ? `, latest ${archived.length} shown` : ""})`} description="Archiving is reversible and never deletes history or Search Console data." className="mt-4">
         {archived.length ? <Table><thead><tr><th className={th}>Keyword</th><th className={th}>Reason</th><th className={th}>Archived</th><th className={th} /></tr></thead><tbody className="divide-y divide-line">{archived.map((k) => <tr key={k.id} data-archived={k.term}><td className={td}>{k.term}</td><td className={td}>{k.archiveReason}</td><td className={td}>{k.archivedAt?.toISOString().slice(0, 10)}</td><td className={td}>{manage && <ActionForm action={restoreAction}><input type="hidden" name="id" value={k.id} /><Submit variant="secondary" className="h-8 px-3">Restore</Submit></ActionForm>}</td></tr>)}</tbody></Table> : <p className="text-sm text-muted">Nothing archived.</p>}
       </Panel>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Panel title="Clusters" description="Keywords grouped by topic.">
+      <Panel title="Clusters" description="Keywords grouped by topic (this page of results)." className="mt-4">
           {clusters.size ? <ul className="space-y-2 text-sm">{[...clusters].map(([c, ks]) => <li key={c}><strong>{c}</strong> <span className="text-muted">— {ks.map((k) => k.term).join(", ")}</span></li>)}</ul> : <p className="text-sm text-muted">Run discovery to build clusters.</p>}
-        </Panel>
-        <Panel title="Content coverage" description="Whether the site already has a page for each keyword (word overlap with page titles and content).">
-          {cov.length ? <ul className="space-y-1 text-sm">{cov.slice(0, 30).map((c) => <li key={c.term} className="flex items-center justify-between gap-3"><span>{c.term}</span><Badge tone={c.status === "covered" ? "ok" : c.status === "partial" ? "warn" : "bad"}>{c.status}{c.page ? ` · ${c.page}` : ""}</Badge></li>)}</ul> : <p className="text-sm text-muted">No keywords to assess.</p>}
-        </Panel>
-      </div>
-
-      <Panel title="Keyword cannibalisation" description={cannibal.hasGsc ? "Pages competing for the same query (Search Console) and near-duplicate targets on the site." : "On-site overlap only. Connect Search Console to detect queries where several pages compete."} className="mt-4">
-        {cannibal.items.length ? <ul className="space-y-2 text-sm">{cannibal.items.map((c, i) => <li key={i}><Badge tone={c.kind === "search-console" ? "warn" : "muted"}>{c.kind}</Badge> <strong>{c.label}</strong> — {c.detail}<span className="block break-all text-xs text-muted">{c.pages.join(" · ")}</span></li>)}</ul> : <p className="text-sm text-muted">No conflicts detected.</p>}
       </Panel>
 
-      <Panel title="Overlapping keywords" description="Give each group one page. Separate pages for these would compete with each other." className="mt-4">
-        {overlaps.length ? <ul className="max-h-72 space-y-1 overflow-auto text-sm">{overlaps.map((o, i) => <li key={i}><Badge tone={o.kind === "duplicate" ? "warn" : "muted"}>{o.kind}</Badge> {o.terms.join("  ·  ")}</li>)}</ul> : <p className="text-sm text-muted">No overlapping keywords.</p>}
-      </Panel>
+      <Suspense fallback={<AnalysisSkeleton />}><Analysis /></Suspense>
 
       <Panel title="Suggested pages and blog topics" description="Suggestions only. Nothing is created or published without an administrator." className="mt-4">
         <Table><thead><tr><th className={th}>Category</th><th className={th}>Landing page</th><th className={th}>Blog topic ideas</th></tr></thead><tbody className="divide-y divide-line">{clusterPlans.map((c) => <tr key={c.category}><td className={td}>{c.category}</td><td className={td}><code className="text-xs">{c.landingPage.path}</code> <Badge tone={c.landingPage.exists ? "ok" : "warn"}>{c.landingPage.exists ? "exists" : "not created"}</Badge><span className="mt-1 block text-xs text-muted">{c.landingPage.note}</span></td><td className={td}><ul className="list-disc pl-4 text-sm">{c.blogTopics.map((t) => <li key={t}>{t}</li>)}</ul></td></tr>)}</tbody></Table>

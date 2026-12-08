@@ -50,11 +50,13 @@ export async function tokensToday() {
 }
 
 export async function usageThisMonth() {
-  const rows = await db().aiUsage.findMany({ where: { createdAt: { gte: monthStart() } } });
-  const tokens = rows.reduce((a, r) => a + r.inputTokens + r.outputTokens, 0);
-  const cost = rows.reduce((a, r) => a + (r.costUsd ?? 0), 0);
-  const unpriced = rows.filter((r) => r.costUsd == null).length;
-  return { calls: rows.length, tokens, cost, unpriced };
+  // One aggregate query (this runs before every AI call; it used to load every row of the month).
+  const where = { createdAt: { gte: monthStart() } };
+  const [agg, unpriced] = await Promise.all([
+    db().aiUsage.aggregate({ where, _count: true, _sum: { inputTokens: true, outputTokens: true, costUsd: true } }),
+    db().aiUsage.count({ where: { ...where, costUsd: null } }),
+  ]);
+  return { calls: agg._count, tokens: (agg._sum.inputTokens ?? 0) + (agg._sum.outputTokens ?? 0), cost: agg._sum.costUsd ?? 0, unpriced };
 }
 
 export function costOf(s: AiSettings, model: string, inTok: number, outTok: number): number | null {

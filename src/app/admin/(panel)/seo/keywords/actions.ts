@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/auth/session";
 import { db } from "@/lib/prisma";
+import { invalidate } from "@/lib/cache";
 import { guard, str, type Res } from "@/lib/admin-action";
 import { addSeeds, importStudentKeywords, suggestForPages } from "@/lib/seo/keywords";
 import { runNow } from "@/lib/services/jobs/run-now";
 import { archiveKeyword, restoreKeyword, seedStrategy } from "@/lib/seo/keyword-engine";
 
-const done = () => revalidatePath("/admin/seo/keywords");
+const done = () => { invalidate("keywords"); revalidatePath("/admin/seo/keywords"); };
 
 export async function addSeedKeywords(_p: Res, fd: FormData): Promise<Res> {
   return guard("seo.keywords", async (u) => {

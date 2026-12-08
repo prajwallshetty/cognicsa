@@ -15,7 +15,7 @@ const PAGES = [
   ["Overview", "/admin/dashboard"], ["SEO overview", "/admin/seo"], ["Keywords", "/admin/seo/keywords"], ["Keywords: search", "/admin/seo/keywords?q=python+course&status=NEW"], ["Content", "/admin/seo/content"],
   ["Technical audit", "/admin/seo/audit"], ["Reports", "/admin/seo/reports"], ["Analytics", "/admin/analytics"], ["Growth", "/admin/seo/growth"], ["Automation", "/admin/seo/automations"],
   ["Activity", "/admin/seo/activity"], ["Internal links", "/admin/seo/links"], ["AI usage", "/admin/seo/ai-usage"], ["Agents", "/admin/seo/agents"], ["Integration audit", "/admin/seo/integration-audit"],
-  ["Search Console", "/admin/seo/search-console"], ["Settings", "/admin/settings"], ["Users", "/admin/users"],
+  ["Search Console", "/admin/seo/search-console"], ["Settings", "/admin/settings"], ["Users", "/admin/users"], ["Admin performance", "/admin/seo/admin-performance"],
 ];
 
 (async () => {
