@@ -10,7 +10,14 @@ export const groqPreferred = ["llama-3.3-70b-versatile", "openai/gpt-oss-120b", 
 export const isGroqChatModel = (id: string) => !/whisper|tts|playai|orpheus|guard|prompt-guard|distil/i.test(id);
 
 export type LlmRequest = { model: string; system?: string; prompt: string; maxTokens: number; json?: boolean };
-export type LlmResult = { text: string; inputTokens: number; outputTokens: number };
+export type LlmResult = { text: string; inputTokens: number; outputTokens: number; headers?: Record<string, string> };
+
+/** A provider call that failed, with enough detail for the orchestrator to decide whether to retry, wait or fall back. */
+export class ProviderHttpError extends Error {
+  constructor(message: string, readonly status: number, readonly retryAfterMs: number | null, readonly body: string) {
+    super(message);
+  }
+}
 
 // Base URLs can be overridden (proxies, Azure OpenAI gateways, test doubles).
 const base = {
@@ -20,6 +27,8 @@ const base = {
   gemini: () => (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com").replace(/\/$/, ""),
 };
 
+const wanted = /^(x-ratelimit-|retry-after)/i;
+
 async function http(url: string, init: RequestInit & { timeoutMs?: number }) {
   const res = await fetch(url, { ...init, signal: AbortSignal.timeout(init.timeoutMs ?? 120_000) });
   const text = await res.text();
@@ -27,11 +36,16 @@ async function http(url: string, init: RequestInit & { timeoutMs?: number }) {
   try {
     json = JSON.parse(text);
   } catch {}
+  const headers: Record<string, string> = {};
+  res.headers.forEach((v, k) => { if (wanted.test(k)) headers[k.toLowerCase()] = v; });
   if (!res.ok) {
     const msg = (json as { error?: { message?: string } | string })?.error;
-    throw new Error(`HTTP ${res.status}: ${typeof msg === "string" ? msg : (msg?.message ?? text.slice(0, 200))}`);
+    const ra = Number(headers["retry-after"]);
+    throw new ProviderHttpError(`HTTP ${res.status}: ${typeof msg === "string" ? msg : (msg?.message ?? text.slice(0, 200))}`, res.status, Number.isFinite(ra) && ra > 0 ? ra * 1000 : null, text.slice(0, 2000));
   }
-  return json as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const out = (json ?? {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  Object.defineProperty(out, "__headers", { value: headers, enumerable: false });
+  return out;
 }
 
 export async function callProvider(provider: LlmProvider, apiKey: string, r: LlmRequest): Promise<LlmResult> {
@@ -47,7 +61,7 @@ export async function callProvider(provider: LlmProvider, apiKey: string, r: Llm
         messages: [...(r.system ? [{ role: "system", content: r.system }] : []), { role: "user", content: r.prompt }],
       }),
     });
-    return { text: j.choices?.[0]?.message?.content ?? "", inputTokens: j.usage?.prompt_tokens ?? 0, outputTokens: j.usage?.completion_tokens ?? 0 };
+    return { text: j.choices?.[0]?.message?.content ?? "", inputTokens: j.usage?.prompt_tokens ?? 0, outputTokens: j.usage?.completion_tokens ?? 0, headers: j.__headers };
   }
   if (provider === "anthropic") {
     const j = await http(`${base.anthropic()}/v1/messages`, {
@@ -64,11 +78,12 @@ export async function callProvider(provider: LlmProvider, apiKey: string, r: Llm
     body: JSON.stringify({
       ...(r.system ? { systemInstruction: { parts: [{ text: r.system }] } } : {}),
       contents: [{ role: "user", parts: [{ text: r.prompt }] }],
-      generationConfig: { maxOutputTokens: r.maxTokens, ...(r.json ? { responseMimeType: "application/json" } : {}) },
+      // 2.5 Flash-class models count hidden "thinking" tokens against maxOutputTokens; switching it off keeps JSON replies complete.
+      generationConfig: { maxOutputTokens: r.maxTokens, ...(r.json ? { responseMimeType: "application/json" } : {}), ...(/2\.5-flash/.test(r.model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
     }),
   });
   const text = (j.candidates?.[0]?.content?.parts as { text?: string }[] | undefined)?.map((p) => p.text ?? "").join("") ?? "";
-  return { text, inputTokens: j.usageMetadata?.promptTokenCount ?? 0, outputTokens: j.usageMetadata?.candidatesTokenCount ?? 0 };
+  return { text, inputTokens: j.usageMetadata?.promptTokenCount ?? 0, outputTokens: j.usageMetadata?.candidatesTokenCount ?? 0, headers: j.__headers };
 }
 
 /** Validates a key by listing models (no tokens spent). Returns model ids for the model pickers. */

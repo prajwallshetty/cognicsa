@@ -8,6 +8,14 @@ export type Cadence = "DAILY" | "WEEKLY" | "MONTHLY" | "INTERVAL";
 export const workflows: { key: string; label: string; description: string; cadence: Cadence; weekday?: number; hour?: number; everyMinutes?: number }[] = [
   { key: "gsc_sync", label: "Synchronise Search Console data", description: "Pulls the latest clicks, impressions, queries and pages.", cadence: "INTERVAL", everyMinutes: 360 },
   { key: "ga4_sync", label: "Synchronise GA4 data", description: "Pulls sessions, organic sessions and key events.", cadence: "INTERVAL", everyMinutes: 360 },
+  { key: "quota_housekeeping", label: "Quota & queue housekeeping", description: "Lifts expired provider pauses, releases jobs that were waiting for quota, clears expired cache. Uses no AI quota.", cadence: "INTERVAL", everyMinutes: 15 },
+  { key: "keyword_maintenance", label: "Keyword maintenance", description: "Merges duplicates, classifies intent (rules first, then Groq), assigns primary/secondary roles and priorities, archives off-topic terms. Nothing is deleted.", cadence: "DAILY", hour: 1 },
+  { key: "keyword_opportunities", label: "Keyword opportunities from Search Console", description: "Creates keyword records from real queries with low CTR or just off page one. Uses no AI quota.", cadence: "DAILY", hour: 4 },
+  { key: "content_gap_analysis", label: "Content gap analysis & briefs", description: "Finds topics the site does not cover (Gemini + Tavily research), avoids duplicates, and writes briefs for planned topics.", cadence: "WEEKLY", weekday: 1 },
+  { key: "seo_maintenance", label: "SEO maintenance checks", description: "Flags stalled automations, stale drafts and proposals, and integrations that need attention.", cadence: "DAILY", hour: 7 },
+  { key: "daily_report", label: "Daily SEO report", description: "Summarises the last 24 hours from stored data.", cadence: "DAILY", hour: 8 },
+  { key: "weekly_report", label: "Weekly SEO performance report", description: "Weekly performance, priorities and approvals from stored data.", cadence: "WEEKLY", weekday: 1, hour: 9 },
+  { key: "executive_report", label: "Monthly executive SEO report", description: "Monthly executive report (PDF/CSV) from stored data.", cadence: "MONTHLY" },
   { key: "failed_jobs_check", label: "Check failed automation jobs", description: "Raises a notification for jobs that exhausted their retries.", cadence: "DAILY" },
   { key: "integration_health", label: "Monitor integration health", description: "Re-tests connected APIs and flags expired or failing connections.", cadence: "INTERVAL", everyMinutes: 30 },
   { key: "keyword_discovery", label: "Discover keyword opportunities", description: "Expands seed keywords and finds new related terms.", cadence: "WEEKLY", weekday: 1 },
@@ -26,6 +34,9 @@ export const workflows: { key: string; label: string; description: string; caden
   { key: "content_updates", label: "Recommend content updates", description: "Suggests refreshes for declining pages.", cadence: "MONTHLY" },
   { key: "technical_review", label: "Review technical SEO health", description: "Audits the site and summarises the health trend.", cadence: "MONTHLY" },
 ];
+
+/** Lower runs first. Housekeeping and data syncs go ahead of AI-heavy and reporting work, so quota recovery is never queued behind a long job. */
+export const priorityOf = (key: string) => (key === "quota_housekeeping" ? 1 : ["gsc_sync", "ga4_sync", "integration_health", "failed_jobs_check"].includes(key) ? 3 : key.endsWith("_report") ? 6 : ["draft_articles", "content_gap_analysis", "competitor_scan"].includes(key) ? 7 : 5);
 
 export function nextRun(a: { cadence: string; hour: number; weekday: number; monthDay: number; everyMinutes?: number | null }, from = new Date()) {
   if (a.cadence === "INTERVAL") return new Date(from.getTime() + Math.max(5, a.everyMinutes ?? 360) * 60_000);
@@ -63,7 +74,7 @@ export async function tickScheduler(now = new Date()) {
       // Atomic claim: only the worker whose update matches the unchanged nextRunAt enqueues; the dedupeKey is a second guard.
       const claim = await db().automation.updateMany({ where: { key: a.key, nextRunAt: a.nextRunAt }, data: { lastRunAt: now, nextRunAt: nextRun(a, now) } });
       if (claim.count !== 1) continue;
-      await enqueue(a.key, (a.config as object) ?? {}, { automation: a.key, dedupeKey: `${a.key}:${a.nextRunAt.toISOString()}` });
+      await enqueue(a.key, (a.config as object) ?? {}, { automation: a.key, dedupeKey: `${a.key}:${a.nextRunAt.toISOString()}`, priority: priorityOf(a.key) });
       queued++;
     }
   }

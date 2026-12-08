@@ -5,7 +5,7 @@ import { cannibalisation, coverage, keywordPerformance } from "@/lib/seo/keyword
 import { keywordMetricsAvailable, researchAvailable } from "@/lib/seo/providers";
 import { ActionForm, Submit } from "@/components/admin/forms";
 import { Badge, NotConnected, PageTitle, Panel, Table, fieldCls, labelCls, td, th } from "@/components/admin/ui";
-import { addSeedKeywords, discover, mapPages, planTopics, scoreAll, setKeywordStatus, skipPlan } from "./actions";
+import { addSeedKeywords, archiveAction, discover, loadStrategy, maintain, mapPages, opportunities, planTopics, restoreAction, scoreAll, setKeywordStatus, skipPlan } from "./actions";
 import type { ScoreDetail } from "@/lib/services/growth/keyword-score";
 import { basisLabel, basisTone } from "../growth/parts";
 
@@ -22,8 +22,9 @@ function ScoreCell({ k }: { k: { score: number | null; scoreDetail: unknown } })
 export default async function KeywordsPage() {
   const user = await requirePage("seo.keywords");
   const manage = can(user.role as Role, "seo.keywords");
-  const [keywords, plans, cov, cannibal, perf, hasVol, hasResearch] = await Promise.all([
-    db().keyword.findMany({ orderBy: [{ score: { sort: "desc", nulls: "last" } }, { isSeed: "desc" }, { createdAt: "desc" }], take: 300 }),
+  const [keywords, archived, plans, cov, cannibal, perf, hasVol, hasResearch] = await Promise.all([
+    db().keyword.findMany({ where: { status: { not: "ARCHIVED" } }, orderBy: [{ score: { sort: "desc", nulls: "last" } }, { isSeed: "desc" }, { createdAt: "desc" }], take: 300 }),
+    db().keyword.findMany({ where: { status: "ARCHIVED" }, orderBy: { archivedAt: "desc" }, take: 100 }),
     db().contentPlan.findMany({ where: { status: "PLANNED" }, orderBy: { createdAt: "desc" }, take: 50 }),
     coverage(), cannibalisation(), keywordPerformance(), keywordMetricsAvailable(), researchAvailable(),
   ]);
@@ -45,24 +46,31 @@ export default async function KeywordsPage() {
             <ActionForm action={mapPages}><Submit variant="secondary" pendingText="Mapping…">Suggest target pages</Submit></ActionForm>
             <ActionForm action={scoreAll}><Submit variant="secondary" pendingText="Scoring…">Score opportunities</Submit></ActionForm>
             <ActionForm action={planTopics}><Submit variant="secondary" pendingText="Planning…">Plan blog topics from gaps</Submit></ActionForm>
+            <ActionForm action={loadStrategy}><Submit variant="secondary" pendingText="Loading…">Load Cognicsa strategy seeds</Submit></ActionForm>
+            <ActionForm action={maintain}><Submit variant="secondary" pendingText="Maintaining…">Run keyword maintenance</Submit></ActionForm>
+            <ActionForm action={opportunities}><Submit variant="secondary" pendingText="Analysing…">Find Search Console opportunities</Submit></ActionForm>
           </div>
         </Panel>
       )}
 
       <Panel title={`Keywords (${keywords.length})`} className="mt-4">
         {keywords.length ? (
-          <Table className="max-h-[32rem]"><thead><tr><th className={th}>Keyword</th><th className={th}>Intent</th><th className={th}>Cluster</th><th className={th}>Volume</th><th className={th}>Difficulty</th><th className={th}>Search Console</th><th className={th}>Opportunity score</th><th className={th}>Status</th></tr></thead>
+          <Table className="max-h-[32rem]"><thead><tr><th className={th}>Keyword</th><th className={th}>Intent</th><th className={th}>Cluster / role</th><th className={th}>Source</th><th className={th}>Volume</th><th className={th}>Difficulty</th><th className={th}>Search Console</th><th className={th}>Opportunity score</th><th className={th}>Status</th></tr></thead>
             <tbody className="divide-y divide-line">{keywords.map((k) => { const p = perf.get(k.term); return (
               <tr key={k.id}><td className={td}>{k.term}{k.isSeed && <span className="ml-2"><Badge tone="info">seed</Badge></span>}{k.targetPath && <span className="block text-xs text-muted">→ {k.targetPath}</span>}</td>
-                <td className={td}>{k.intent ?? "—"}</td><td className={td}>{k.cluster ?? "—"}</td>
+                <td className={td}>{k.intent ?? "—"}</td><td className={td}>{k.cluster ?? "—"}{k.role && <span className="block text-xs text-muted">{k.role.toLowerCase()}{k.priority ? ` · priority ${k.priority}` : ""}</span>}</td><td className={td}>{k.source ?? "—"}{k.researchedAt && <span className="block text-xs text-muted">{k.researchedAt.toISOString().slice(0, 10)}</span>}</td>
                 <td className={td}>{k.volume ?? <span className="text-subtle">not available</span>}</td><td className={td}>{k.difficulty ?? <span className="text-subtle">not available</span>}</td>
                 <td className={td}>{p ? `${p.clicks} clicks · pos ${p.position.toFixed(1)}` : <span className="text-subtle">no data</span>}</td>
                 <td className={td}><ScoreCell k={k} /></td>
                 <td className={td}>{manage ? (
                   <ActionForm action={setKeywordStatus} className="flex gap-1"><input type="hidden" name="id" value={k.id} />
                     <select name="status" defaultValue={k.status} aria-label={`Status of ${k.term}`} className="h-8 rounded-[8px] border border-line-strong text-xs"><option>NEW</option><option>TARGETED</option><option>IGNORED</option></select><Submit variant="secondary" className="h-8 px-3">Set</Submit></ActionForm>
-                ) : k.status}</td></tr>); })}</tbody></Table>
+                ) : k.status}{manage && <ActionForm action={archiveAction}><input type="hidden" name="id" value={k.id} /><Submit variant="secondary" className="mt-1 h-7 px-2 text-xs">Archive</Submit></ActionForm>}</td></tr>); })}</tbody></Table>
         ) : <p className="text-sm text-muted">No keywords yet. Add seed keywords above, then discover related terms.</p>}
+      </Panel>
+
+      <Panel title={`Archived (${archived.length})`} description="Archiving is reversible and never deletes history or Search Console data." className="mt-4">
+        {archived.length ? <Table><thead><tr><th className={th}>Keyword</th><th className={th}>Reason</th><th className={th}>Archived</th><th className={th} /></tr></thead><tbody className="divide-y divide-line">{archived.map((k) => <tr key={k.id} data-archived={k.term}><td className={td}>{k.term}</td><td className={td}>{k.archiveReason}</td><td className={td}>{k.archivedAt?.toISOString().slice(0, 10)}</td><td className={td}>{manage && <ActionForm action={restoreAction}><input type="hidden" name="id" value={k.id} /><Submit variant="secondary" className="h-8 px-3">Restore</Submit></ActionForm>}</td></tr>)}</tbody></Table> : <p className="text-sm text-muted">Nothing archived.</p>}
       </Panel>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">

@@ -39,6 +39,7 @@ export async function runWorkflow(_p: Res, fd: FormData): Promise<Res> {
     await audit(u, "automation.run", "Job", job.id);
     done();
     if (j.status === "SUCCEEDED") return "Finished — see the log below.";
+    if (j.status === "QUEUED" && j.lastError?.startsWith("Waiting for ")) return `Deferred, not failed: ${j.lastError} It resumes automatically when capacity returns.`;
     throw new Error(`${j.lastError ?? "Failed"} (will retry automatically with backoff)`);
   });
 }

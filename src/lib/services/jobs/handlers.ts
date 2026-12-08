@@ -17,6 +17,10 @@ import { generateLinkSuggestions } from "@/lib/seo/links";
 import { buildReport } from "@/lib/seo/reports";
 import { testProviderKey } from "@/lib/seo/providers";
 import { notify } from "./notify";
+import { gscOpportunities, maintainKeywords, seedStrategy } from "@/lib/seo/keyword-engine";
+import { briefPendingPlans, contentGapAnalysis } from "@/lib/seo/content-engine";
+import { maintenanceCheck, quotaHousekeeping } from "@/lib/seo/maintenance";
+import { buildOpsReport, type OpsReport } from "@/lib/seo/ops-reports";
 import { runDailyMonitor } from "@/lib/services/growth/brain";
 import { measureDue } from "@/lib/services/growth/measure";
 import { scoreKeywords } from "@/lib/services/growth/keyword-score";
@@ -111,6 +115,7 @@ export const handlers: Record<string, Handler> = {
     return { problems: problems.length };
   },
   async keyword_discovery(_p, log) {
+    if (!(await db().keyword.count({ where: { isSeed: true } }))) await seedStrategy(log);
     const r = await discoverKeywords();
     await clusterKeywords();
     log(`Added ${r.added} keywords (${r.enriched} with provider metrics)`);
@@ -194,4 +199,28 @@ export const handlers: Record<string, Handler> = {
     const r = await scanCompetitors(log);
     return `${r.crawled} sites crawled, ${r.topics} topics added`;
   },
+
+  async quota_housekeeping(_p, log) { return quotaHousekeeping(log); },
+  async keyword_maintenance(_p, log) {
+    if (!(await db().keyword.count())) await seedStrategy(log);
+    return maintainKeywords(log);
+  },
+  async keyword_opportunities(_p, log) { return gscOpportunities(log); },
+  async content_gap_analysis(_p, log) {
+    const g = await contentGapAnalysis(log);
+    const briefs = await briefPendingPlans(3, log);
+    return { ...g, briefs };
+  },
+  async seo_maintenance(_p, log) { return maintenanceCheck(log); },
+  async daily_report(_p, log) { return saveOps("daily", log); },
+  async weekly_report(_p, log) { return saveOps("weekly", log, true); },
+  async executive_report(_p, log) { return saveOps("executive", log, true); },
 };
+
+async function saveOps(kind: OpsReport["kind"], log: (m: string) => void, narrative = false) {
+  const data = await buildOpsReport(kind, { narrative });
+  const r = await db().report.create({ data: { kind, periodFrom: new Date(data.period.from), periodTo: new Date(data.period.to), data: data as never } });
+  log(`${data.title} saved${data.narrative ? ` (summary by ${data.narrative.provider})` : ""}`);
+  if (kind !== "daily") await notify("info", `${data.title} is ready`, "Open SEO Engine → Reports to read or download it as PDF or CSV.");
+  return { reportId: r.id };
+}

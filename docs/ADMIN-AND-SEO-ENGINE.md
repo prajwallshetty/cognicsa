@@ -293,3 +293,25 @@ Growth Engine: a second Playwright + SQL suite (89 checks, all passing) runs aga
 The original 51-check suite still passes.
 
 **Not verified against the real services** (no credentials were available): Groq, OpenAI, Claude, Gemini, Google Search Console/GA4 (including the new per-page GA4 report), DataForSEO, Tavily. Measurement verdicts were tested on synthetic data only; with real traffic, expect many INCONCLUSIVE results on low-traffic pages, which is the intended honest outcome. The DNS check that refuses domains resolving to private addresses could not be exercised here (no external DNS); IP literals and localhost are refused by the format check. Request shapes follow each provider's public API, but run *Test connection* and one sync/draft after adding real keys, and expect to adjust model names or minor fields if a provider has changed.
+
+## Autonomous engine: AI orchestration, quota and agents
+
+**One entry point.** Every AI call goes through `src/lib/integrations/ai/orchestrator.ts` (`ai(task, prompt, …)`); the older `llm()` / `llmJson()` helpers map onto it, so all existing modules gained routing and quota control.
+
+| Provider | Role | Used for |
+|---|---|---|
+| Groq | fast, high volume | keyword classification/intent/clustering/dedupe, metadata suggestions, outlines, issue classification, link anchors, bulk transforms |
+| Gemini | reasoning, long-form | keyword strategy, content gaps, briefs, articles, improvements, competitor and quality analysis, final reports |
+| Tavily | research | topic and question research, source discovery. Never a keyword-volume source |
+
+Per call: cache → eligible providers (connected, not paused, within budget, a model present in the provider's **live** model list) → call with at most 3 tries and capped exponential backoff (`Retry-After` honoured; long waits mean "fall back") → validate (JSON parseable, optional validator; one repair try) → record usage → on failure use the next provider. When nothing can run **because of limits**, the job is *deferred* (stays queued with its attempts untouched, `runAt` = when capacity returns) rather than failed. The 15-minute `quota_housekeeping` job lifts expired pauses and releases deferred jobs early when capacity returns.
+
+**Quota.** `AiUsage` records every attempt (status OK / ERROR / RATE_LIMITED / CACHED, tokens, latency, module, task, fallback). Budgets (Setting `ai_budgets`, editable on **AI usage**) are *internal* caps well below provider limits; priority reserves capacity (critical 100 %, high 90 %, normal 80 %, low 60 %). Remaining quota and reset times are shown only when the provider reported them (Groq response headers, Tavily `/usage`). Gemini exposes none. `SEO_DAILY_TOKEN_LIMIT` still applies across all providers.
+
+**Keys.** `GROQ_API_KEY`, `GEMINI_API_KEY`, `TAVILY_API_KEY` may come from the environment (shown as "environment", never displayed). Models are chosen from the provider's own list; Pro-tier Gemini models are never auto-selected.
+
+**Agents** (`/admin/seo/agents`) are named groups of workflows on the single scheduler/queue/quota manager, not separate schedulers. New workflows: `quota_housekeeping`, `keyword_maintenance`, `keyword_opportunities`, `content_gap_analysis`, `seo_maintenance`, `daily_report`, `weekly_report`, `executive_report`. All start disabled; enable them on the Automation page.
+
+**Keyword lifecycle.** Duplicates (order/plural/Bangalore-vs-Bengaluru insensitive), off-topic terms and demand-less stale suggestions are *archived* (soft, reversible, history kept, never deleted). Intent is assigned by rules first and by Groq only for the rest. Cognicsa strategy seeds (18 business areas) are loaded on demand and are starting points, not search data.
+
+**Safety.** Drafts stop at *In review*. The quality gate flags unverified claims (free internship, VTU approval/affiliation, guaranteed placement or certificates, hiring partners, certifications), templated phrasing, unsourced statistics and heading problems. Tavily results are stored as research evidence with their retrieval time.

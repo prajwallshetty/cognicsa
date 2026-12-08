@@ -1,0 +1,20 @@
+/**
+ * The ten SEO agents. They are not separate schedulers: each agent is a named group of workflows that all run through the
+ * ONE scheduler, ONE job queue (locks, retries, priorities, concurrency cap) and ONE quota manager.
+ */
+export type Agent = { key: string; name: string; does: string; workflows: string[]; providers: ("groq" | "gemini" | "tavily")[]; implemented: "full" | "partial"; note?: string };
+
+export const agents: Agent[] = [
+  { key: "keyword", name: "Keyword Research Agent", does: "Discovers keywords, classifies intent, clusters, assigns primary/secondary roles and priority, merges duplicates, archives off-topic terms, and turns real Search Console behaviour into opportunities.", workflows: ["keyword_discovery", "keyword_maintenance", "keyword_opportunities", "keyword_scoring"], providers: ["groq", "gemini", "tavily"], implemented: "full" },
+  { key: "content-strategy", name: "Content Strategy Agent", does: "Finds content gaps against existing pages and posts, avoids duplicate topics, writes briefs with sources and plans the content calendar.", workflows: ["content_gap_analysis", "content_recommendations"], providers: ["gemini", "tavily"], implemented: "full" },
+  { key: "ai-content", name: "AI Content Agent", does: "Drafts articles for review (never publishes), runs quality and claim checks, and scans published articles for refresh needs.", workflows: ["draft_articles", "content_refresh_scan"], providers: ["groq", "gemini", "tavily"], implemented: "full" },
+  { key: "technical", name: "Technical SEO Agent", does: "Crawls the site, detects broken links, redirects, missing metadata, orphan pages and slow pages, and queues fixes for approval.", workflows: ["site_crawl", "pagespeed_scan", "technical_review"], providers: ["groq"], implemented: "full" },
+  { key: "on-page", name: "On-Page SEO Agent", does: "Proposes title and description fixes for pages the crawler flags. Proposals wait for approval; the Page optimizer analyses a single page on demand.", workflows: ["site_crawl", "content_updates"], providers: ["groq", "gemini"], implemented: "partial", note: "Page-by-page analysis of every indexable page on a schedule is not implemented; the optimizer runs on demand." },
+  { key: "internal-linking", name: "Internal Linking Agent", does: "Suggests contextual internal links and flags orphan pages from the crawl. Links are applied only after approval.", workflows: ["link_suggestions"], providers: ["groq"], implemented: "partial", note: "Suggestions are placed in blog articles; other pages are written in code and are never rewritten automatically." },
+  { key: "competitor", name: "Competitor Research Agent", does: "Reads the public pages of configured competitors (robots.txt respected) and compares topics with Gemini.", workflows: ["competitor_scan"], providers: ["gemini", "tavily"], implemented: "partial", note: "Competitors are configured by an administrator; automatic discovery of new competitors with Tavily is not implemented." },
+  { key: "performance", name: "Performance Monitoring Agent", does: "Synchronises Search Console and GA4, finds declining and rising pages, and proposes corrective actions from measured data.", workflows: ["gsc_sync", "ga4_sync", "daily_monitor", "declining_pages", "measure_results"], providers: ["gemini"], implemented: "full" },
+  { key: "maintenance", name: "SEO Maintenance Agent", does: "Checks for failed jobs, stalled automations, stale drafts and proposals, and unhealthy integrations; refreshes provider quota state and releases deferred jobs.", workflows: ["seo_maintenance", "failed_jobs_check", "integration_health", "quota_housekeeping"], providers: [], implemented: "full" },
+  { key: "reporting", name: "Reporting Agent", does: "Builds the daily summary, the weekly performance report and the monthly executive report from stored data, exportable as PDF and CSV.", workflows: ["daily_report", "weekly_report", "executive_report", "monthly_report"], providers: ["gemini"], implemented: "full" },
+];
+
+export const quotaOverviewLabel = (p: string) => ({ groq: "Groq", gemini: "Gemini", tavily: "Tavily" })[p] ?? p;

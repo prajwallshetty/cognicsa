@@ -5,10 +5,14 @@ import { categories } from "@/lib/blog/types";
 import { offerings } from "./catalogue";
 import { inventory, overlap, tokens } from "./inventory";
 import { fetchKeywordMetrics } from "./providers";
+import { tavilySearch } from "@/lib/integrations/ai/research";
+import { getSecret } from "@/lib/credentials";
+import { canonKey, normTerm } from "./keyword-rules";
+import { strategyGuardrails } from "./strategy";
 
 type Expanded = { term: string; intent?: string; cluster?: string }[];
 
-const norm = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim().slice(0, 200);
+const norm = normTerm;
 
 export async function addSeeds(terms: string[]) {
   let n = 0;
@@ -35,13 +39,24 @@ export async function discoverKeywords(seedTerms?: string[]) {
   const seeds = seedTerms ?? (await db().keyword.findMany({ where: { isSeed: true }, take: 25 })).map((k) => k.term);
   if (!seeds.length) throw new Error("Add at least one seed keyword first.");
   const existing = (await db().keyword.findMany({ select: { term: true }, take: 300 })).map((k) => k.term);
+  // Tavily gives current web context for a few seeds (basic depth, cached, quota-checked). It is evidence about topics people
+  // discuss, never search-volume data.
+  let research = "";
+  if (await getSecret("tavily")) {
+    for (const seed of seeds.slice(0, 2)) {
+      try {
+        const r = await tavilySearch(`${seed} common questions and related topics`, { max: 4, module: "keywords", depth: "basic" });
+        research += r.sources.map((x) => `- ${x.title}: ${x.snippet.slice(0, 160)}`).join("\n") + "\n";
+      } catch { /* research is optional context; quota or provider problems must not block discovery */ }
+    }
+  }
   const res = await llmJson<{ keywords: Expanded }>(
     "research",
     `You are an SEO researcher for Cognicsa (cognicsa.com), a Bengaluru technology and engineering company offering AI and software engineering services, embedded systems and IoT, industrial automation and digital transformation, plus Cognicsa Academy training programmes and workshops.
 Seed keywords: ${JSON.stringify(seeds)}
 Already tracked (do not repeat): ${JSON.stringify(existing.slice(0, 150))}
-Suggest up to 40 related search queries real people in India might type (service, training, comparison, how-to, career and local-intent queries). Prefer specific, natural phrases. Do NOT estimate search volume or difficulty.
-Return JSON: {"keywords":[{"term":"...","intent":"informational|commercial|transactional|navigational","cluster":"short topical cluster name"}]}`,
+Suggest up to 40 related search queries real people in India might type (service, training, comparison, how-to, career and local-intent queries). Prefer specific, natural phrases. Do NOT estimate search volume or difficulty. ${strategyGuardrails.join(" ")}
+${research ? `Web research context (topics only, not demand data):\n${research.slice(0, 2500)}\n` : ""}Return JSON: {"keywords":[{"term":"...","intent":"informational|commercial|transactional|navigational","cluster":"short topical cluster name"}]}`,
     { purpose: "keyword_discovery" },
   );
   let added = 0;
@@ -51,7 +66,9 @@ Return JSON: {"keywords":[{"term":"...","intent":"informational|commercial|trans
     if (term.length < 3) continue;
     const exists = await db().keyword.findUnique({ where: { term } });
     if (exists) continue;
-    await db().keyword.create({ data: { term, intent: k.intent ?? null, cluster: k.cluster ?? null } });
+    // A differently worded duplicate of a tracked keyword is not added.
+    if ((await db().keyword.findMany({ select: { term: true }, take: 3000 })).some((x) => canonKey(x.term) === canonKey(term))) continue;
+    await db().keyword.create({ data: { term, intent: k.intent ?? null, cluster: k.cluster ?? null, source: "ai", researchedAt: new Date() } });
     fresh.push(term);
     added++;
   }
@@ -82,7 +99,7 @@ export type Coverage = { term: string; status: "covered" | "partial" | "gap"; pa
 
 /** Deterministic coverage analysis: how well do existing page titles, descriptions and copy address each keyword? */
 export async function coverage(): Promise<Coverage[]> {
-  const [kws, pages] = await Promise.all([db().keyword.findMany({ where: { status: { not: "IGNORED" } }, orderBy: { createdAt: "desc" }, take: 500 }), inventory()]);
+  const [kws, pages] = await Promise.all([db().keyword.findMany({ where: { status: { notIn: ["IGNORED", "ARCHIVED"] } }, orderBy: { createdAt: "desc" }, take: 500 }), inventory()]);
   const idx = pages.map((p) => ({ p, head: tokens(`${p.title} ${p.description}`), body: tokens(p.text) }));
   return kws.map((k) => {
     const kt = tokens(k.term);

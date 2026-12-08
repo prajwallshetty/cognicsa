@@ -111,8 +111,48 @@ model AiUsage {
   outputTokens Int
   costUsd      Float?
   createdAt    DateTime @default(now())
+  /// Orchestrator fields. Every attempt is recorded, successful or not.
+  module       String? // keywords | content | audit | competitors | reports | ...
+  taskType     String? // e.g. keyword.classify (see integrations/ai/orchestrator.ts)
+  status       String   @default("OK") // OK | ERROR | RATE_LIMITED | CACHED | SKIPPED
+  latencyMs    Int?
+  error        String?
+  httpStatus   Int?
+  /// Provider credits (Tavily). Null when the provider did not report them.
+  credits      Float?
+  fallbackFrom String?
 
   @@index([createdAt])
+  @@index([provider, createdAt])
+}
+
+/// Cached provider answers, so repeated research / analysis does not spend free-tier quota twice.
+model AiCache {
+  key       String   @id
+  taskType  String
+  provider  String
+  model     String
+  response  String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  hits      Int      @default(0)
+
+  @@index([expiresAt])
+}
+
+/// Live state of each AI / research provider, from real responses only.
+model ProviderState {
+  provider            String    @id
+  blockedUntil        DateTime?
+  blockReason         String?
+  lastStatus          String? // OK | ERROR | RATE_LIMITED
+  lastError           String?
+  lastErrorAt         DateTime?
+  lastSuccessAt       DateTime?
+  consecutiveFailures Int       @default(0)
+  /// Remaining quota exactly as the provider reported it (response headers or a usage endpoint), with the capture time.
+  limits              Json?
+  updatedAt           DateTime  @updatedAt
 }
 
 model Article {
@@ -177,6 +217,16 @@ model Keyword {
   scoreDetail   Json?
   scoredAt      DateTime?
   createdAt     DateTime      @default(now())
+  /// Provenance and lifecycle. Archiving is a soft state: the row and any Search Console history stay.
+  source        String? // seed | ai | gsc | competitor | strategy
+  researchedAt  DateTime?
+  priority      Int? // 1 (highest) – 5
+  role          String? // PRIMARY | SECONDARY (within its cluster)
+  duplicateOfId String?
+  archivedAt    DateTime?
+  archiveReason String?
+  landingPage   String?
+  blogTopic     String?
   plans         ContentPlan[]
 }
 
@@ -191,6 +241,11 @@ model ContentPlan {
   status     String   @default("PLANNED") // PLANNED | DRAFTED | SKIPPED
   articleId  String?
   createdAt  DateTime @default(now())
+  priority   Int?
+  source     String?
+  /// Structured brief (outline, FAQs, sources with retrieval time). Generated, never published.
+  brief      Json?
+  briefAt    DateTime?
 }
 
 /// Applied page-level SEO. Read by the public site when rendering metadata.
@@ -323,6 +378,8 @@ model Job {
   log         String    @default("")
   automation  String?
   dedupeKey   String?   @unique
+  /// 1 (most urgent) – 9. Equal priority runs in due-time order.
+  priority    Int       @default(5)
   startedAt   DateTime?
   finishedAt  DateTime?
   createdAt   DateTime  @default(now())

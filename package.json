@@ -11,7 +11,7 @@
     "db:migrate": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy",
     "db:dev": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate dev",
     "test": "node --test --experimental-strip-types tests/unit/*.test.ts",
-    "test:e2e": "bash tests/e2e/run.sh e2e && bash tests/e2e/run.sh growth && bash tests/e2e/run.sh analytics && bash tests/e2e/run.sh admin && bash tests/e2e/run.sh google"
+    "test:e2e": "bash tests/e2e/run.sh e2e && bash tests/e2e/run.sh growth && bash tests/e2e/run.sh analytics && bash tests/e2e/run.sh admin && bash tests/e2e/run.sh google && bash tests/e2e/run.sh ai"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

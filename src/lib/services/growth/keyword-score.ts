@@ -17,7 +17,7 @@ const W = { relevance: 0.2, demand: 0.2, intent: 0.1, business: 0.1, ranking: 0.
  * and the remaining weights are renormalised — missing data is never filled with guesses.
  */
 export async function scoreKeywords(log: (m: string) => void = () => {}) {
-  const [kws, pages, cov] = await Promise.all([db().keyword.findMany({ where: { status: { not: "IGNORED" } }, take: 1000 }), inventory(), coverage()]);
+  const [kws, pages, cov] = await Promise.all([db().keyword.findMany({ where: { status: { notIn: ["IGNORED", "ARCHIVED"] } }, take: 1000 }), inventory(), coverage()]);
   const { cur } = windows(28);
   const rows = await aggregate(cur);
   const hasGsc = rows.length > 0;

@@ -42,6 +42,7 @@ export const envSpecs: Spec[] = [
   { name: "AUDIT_BASE_URL", group: "Site", need: "optional", purpose: "Origin the site crawler and integration audit fetch. Defaults to NEXT_PUBLIC_SITE_URL. Use it to audit a staging deployment.", secret: false, how: "e.g. https://staging.example.com", validate: url },
   { name: "AUDIT_ROBOTS_URL", group: "Site", need: "optional", purpose: "Where the audit reads robots.txt. Defaults to <site>/robots.txt.", secret: false, how: "Full URL of robots.txt.", validate: url },
   { name: "GROQ_API_KEY", group: "AI", need: "optional", purpose: "Groq API key supplied by the environment. It takes precedence over a key saved in the admin panel.", secret: true, how: "Create at console.groq.com. Server-only: never exposed to the browser.", validate: minLen(20) },
+  { name: "TAVILY_API_KEY", group: "AI", need: "optional", purpose: "Tavily (web research) API key supplied by the environment. It takes precedence over a key saved in the admin panel.", secret: true, how: "Create at app.tavily.com. Server-only: never exposed to the browser.", validate: minLen(10) },
   { name: "GEMINI_API_KEY", group: "AI", need: "optional", purpose: "Gemini API key supplied by the environment. It takes precedence over a key saved in the admin panel.", secret: true, how: "Create in Google AI Studio. Server-only.", validate: minLen(20) },
   { name: "GROQ_BASE_URL", group: "Provider endpoints", need: "optional", purpose: "Overrides the provider's API origin. For tests and gateways only; leave unset in production.", secret: false, how: "Default https://api.groq.com/openai/v1", validate: url },
   { name: "OPENAI_BASE_URL", group: "Provider endpoints", need: "optional", purpose: "Overrides the provider's API origin. For tests and gateways only; leave unset in production.", secret: false, how: "Default https://api.openai.com/v1", validate: url },
@@ -68,7 +69,7 @@ export const notUsed: { name: string; why: string }[] = [
   { name: "AUTH_SECRET", why: "Not needed: sessions are random tokens whose SHA-256 hash is stored in PostgreSQL." },
   { name: "ADMIN_ACCESS_CODE_HASH", why: "Not used: the admin panel signs in with the 6-digit ADMIN_PASSKEY." },
   { name: "ENCRYPTION_KEY", why: "The variable is called CREDENTIALS_ENCRYPTION_KEY." },
-  { name: "OPENAI_API_KEY / ANTHROPIC_API_KEY", why: "Not read from the environment. Enter these keys under Settings → Integrations; they are stored encrypted. (Only GROQ_API_KEY and GEMINI_API_KEY can be supplied through the environment.)" },
+  { name: "OPENAI_API_KEY / ANTHROPIC_API_KEY", why: "Not read from the environment. Enter these keys under Settings → Integrations; they are stored encrypted. (Only GROQ_API_KEY, GEMINI_API_KEY and TAVILY_API_KEY can be supplied through the environment.)" },
   { name: "GA4_PROPERTY_ID", why: "Selected under Settings → Integrations after connecting Google, and stored in the database." },
 ];
 

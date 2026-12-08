@@ -10,6 +10,8 @@ const nav: { href: string; label: string; icon: typeof Gauge; cap: Capability }[
   { href: "/admin/seo", label: "SEO Engine", icon: Gauge, cap: "seo.view" },
   { href: "/admin/analytics", label: "Analytics", icon: LineChart, cap: "analytics.view" },
   { href: "/admin/seo/growth", label: "Growth engine", icon: TrendingUp, cap: "growth.view" },
+  { href: "/admin/seo/agents", label: "Agents", icon: Bot, cap: "seo.view" },
+  { href: "/admin/seo/ai-usage", label: "AI usage", icon: Gauge, cap: "seo.view" },
   { href: "/admin/seo/keywords", label: "Keywords", icon: Search, cap: "seo.keywords" },
   { href: "/admin/seo/content", label: "Content", icon: FileText, cap: "content.edit" },
   { href: "/admin/seo/audit", label: "Site audit", icon: ScanSearch, cap: "seo.audit" },

@@ -3,15 +3,16 @@ import { db } from "@/lib/prisma";
 import { notify } from "./notify";
 import { handlers } from "./handlers";
 import { automationConfig } from "@/lib/services/system/automation-config";
+import { QuotaDeferred } from "@/lib/integrations/ai/orchestrator";
 
-type EnqueueOpts = { runAt?: Date; automation?: string; maxAttempts?: number; dedupeKey?: string };
+type EnqueueOpts = { runAt?: Date; automation?: string; maxAttempts?: number; dedupeKey?: string; priority?: number };
 
 export async function enqueue(type: string, payload: object = {}, opts: EnqueueOpts = {}) {
   try {
-    return await db().job.create({ data: { type, payload: payload as never, runAt: opts.runAt ?? new Date(), automation: opts.automation, maxAttempts: opts.maxAttempts ?? automationConfig().maxAttempts, dedupeKey: opts.dedupeKey } });
+    return await db().job.create({ data: { type, payload: payload as never, runAt: opts.runAt ?? new Date(), automation: opts.automation, maxAttempts: opts.maxAttempts ?? automationConfig().maxAttempts, dedupeKey: opts.dedupeKey, priority: opts.priority ?? 5 } });
   } catch (e) {
     // Idempotency: the same dedupeKey never creates a second job.
-    if ((e as { code?: string }).code === "P2002" && opts.dedupeKey) return db().job.findUniqueOrThrow({ where: { dedupeKey: opts.dedupeKey } });
+    if ((e as { code?: string }).code === "P2002" && opts.dedupeKey) return db().job.findUniqueOrThrow({ where: { dedupeKey: opts.dedupeKey, priority: opts.priority ?? 5 } });
     throw e;
   }
 }
@@ -40,6 +41,12 @@ export async function runJob(id: string) {
     log(`Finished in ${((Date.now() - started) / 1000).toFixed(1)}s${result ? `: ${typeof result === "string" ? result : JSON.stringify(result)}` : ""}`);
     await db().job.update({ where: { id }, data: { status: "SUCCEEDED", finishedAt: new Date(), lastError: null, log: job.log + lines.join("\n") + "\n" } });
   } catch (e) {
+    if (e instanceof QuotaDeferred) {
+      // Not a failure: the provider has no capacity right now. Park the job until it does, without using a retry.
+      log(`DEFERRED until ${e.retryAt.toISOString()} (${e.provider}): ${e.message}`);
+      await db().job.update({ where: { id }, data: { status: "QUEUED", startedAt: null, runAt: e.retryAt, lastError: `Waiting for ${e.provider} capacity: ${e.message}`.slice(0, 1000), log: job.log + lines.join("\n") + "\n" } });
+      return;
+    }
     const msg = e instanceof Error ? e.message : String(e);
     log(`FAILED: ${msg}`);
     const attempts = job.attempts + 1;
@@ -65,7 +72,7 @@ async function claimOne(maxRunning: number): Promise<string | null> {
         WHERE id = (SELECT j.id FROM "Job" j WHERE j.status = 'QUEUED' AND j."runAt" <= clock_timestamp()
           AND NOT EXISTS (SELECT 1 FROM "Job" r WHERE r.status = 'RUNNING' AND r.type = j.type)
           AND (SELECT count(*) FROM "Job" r WHERE r.status = 'RUNNING') < ${maxRunning}::int
-          ORDER BY j."runAt" LIMIT 1 FOR UPDATE SKIP LOCKED)
+          ORDER BY j.priority, j."runAt" LIMIT 1 FOR UPDATE SKIP LOCKED)
         RETURNING id`;
       return claimed[0]?.id ?? null;
     });

@@ -6,7 +6,6 @@ import { getSecret } from "@/lib/credentials";
  * when one of these returns them; nothing is estimated or invented.
  */
 const DFS = () => (process.env.DATAFORSEO_BASE_URL || "https://api.dataforseo.com").replace(/\/$/, "");
-const TAVILY = () => (process.env.TAVILY_BASE_URL || "https://api.tavily.com").replace(/\/$/, "");
 
 /** DataForSEO credential is stored as "login:password". */
 async function dfsAuth() {
@@ -45,34 +44,25 @@ export async function fetchKeywordMetrics(terms: string[]): Promise<Map<string, 
   return out;
 }
 
-export type Source = { title: string; url: string; snippet: string };
+export type { Source } from "@/lib/integrations/ai/research";
+import { tavilyCheck, tavilySearch } from "@/lib/integrations/ai/research";
 
 export async function researchAvailable() {
   return Boolean(await getSecret("tavily"));
 }
 
-/** Web research through Tavily. Returns [] when no provider is connected (the article is then flagged as unsourced). */
-export async function searchSources(query: string, max = 6): Promise<Source[]> {
-  const key = await getSecret("tavily");
-  if (!key) return [];
-  const res = await fetch(`${TAVILY()}/search`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ query, max_results: max, search_depth: "advanced", include_answer: false }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  const j = await res.json();
-  if (!res.ok) throw new Error(j.detail?.error ?? j.error ?? `HTTP ${res.status}`);
-  return ((j.results ?? []) as { title: string; url: string; content: string }[]).map((r) => ({ title: r.title, url: r.url, snippet: r.content.slice(0, 700) }));
+/** Web research through Tavily (basic depth, cached, quota-checked). Returns [] when no provider is connected, so the article is flagged as unsourced. */
+export async function searchSources(query: string, max = 6, module = "content") {
+  if (!(await getSecret("tavily"))) return [];
+  return (await tavilySearch(query, { max, module, depth: "basic" })).sources;
 }
 
 export async function testProviderKey(provider: "dataforseo" | "tavily"): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     if (provider === "tavily") {
-      const key = await getSecret("tavily");
-      if (!key) return { ok: false, error: "No key stored." };
-      const res = await fetch(`${TAVILY()}/search`, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ query: "test", max_results: 1 }), signal: AbortSignal.timeout(20_000) });
-      return res.ok ? { ok: true } : { ok: false, error: `HTTP ${res.status}` };
+      // The usage endpoint costs no credits, so the 30-minute health check no longer burns research quota.
+      const r = await tavilyCheck();
+      return r.ok ? { ok: true } : { ok: false, error: r.error };
     }
     const auth = await dfsAuth();
     if (!auth) return { ok: false, error: "No credentials stored." };
