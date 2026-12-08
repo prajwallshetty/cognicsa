@@ -4,7 +4,7 @@ import { record, routeName } from "@/lib/perf";
 /** Receives the browser beacon. Authenticated, size-limited, numbers only; always 204 so it never blocks navigation. */
 export async function POST(req: Request) {
   const user = await currentUser();
-  if (!user) return new Response(null, { status: 401 });
+  if (!user) return new Response(null, { status: 204 }); // signed out (e.g. the beacon fired on sign-out): record nothing, raise no console error
   try {
     const text = await req.text();
     if (text.length > 2_000) return new Response(null, { status: 204 });

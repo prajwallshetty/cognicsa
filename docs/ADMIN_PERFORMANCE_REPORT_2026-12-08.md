@@ -137,4 +137,19 @@ All other pages are within noise of the baseline (20–200 ms medians); several 
 
 ## Regression testing
 
-See the end of this file for the results of the e2e suites run after these changes.
+Run on 2026-12-08 against a freshly created and migrated `cognicsa_e2e` database (this also confirms the whole migration chain, including the merged `keyword_research_fields` and `ai_orchestrator` migrations and the new `PerfMetric` table, applies cleanly from empty):
+
+| Suite | Result |
+|---|---|
+| e2e | 45/45 passed, no browser console errors |
+| google | 59/59 passed |
+| ai | 77/77 passed |
+| growth | 89/89 passed |
+| analytics | 88 PASS, 0 FAIL (the suite prints no summary line) |
+| admin | 0 FAIL (the suite prints no summary line) |
+| unit | 24/24 passed |
+
+Issues found and fixed during regression:
+- The first e2e run showed a 401 console error from the new performance beacon firing after sign-out; the endpoint now answers 204 for a signed-out browser and records nothing.
+- Two `ai` assertions depended on the keyword page listing up to 300 rows; they now find a specific keyword through the new server-side search. This is a test change, not a behaviour change.
+- `tests/e2e/run.sh` truncates tables before migrating, so it cannot start on a brand-new empty database; run `npx prisma migrate deploy` once first (not changed here).

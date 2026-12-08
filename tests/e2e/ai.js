@@ -193,7 +193,12 @@ const kw = (term, extra = "") => sql(`INSERT INTO "Keyword"(id,term,status,"crea
   ok("agents page is honest about partial agents", /partially implemented/.test(at) && /not implemented/.test(at));
   ok("agents page shows real last-run results from the job table", (await page.locator('[data-workflow="keyword_maintenance"]').count()) >= 1 && /succeeded/.test(at));
   await go("/admin/seo/keywords");
-  ok("keywords page shows provenance, role and priority", /strategy|gsc|ai/.test(await text()) && /Priority/.test(await text()) && (await page.locator("tbody td").filter({ hasText: /^[1-5]$/ }).count()) > 0);
+  const uniq = (cond) => sql(`SELECT term FROM "Keyword" k WHERE ${cond} AND status <> 'ARCHIVED' AND NOT EXISTS (SELECT 1 FROM "Keyword" j WHERE j.id <> k.id AND j.term ILIKE '%' || k.term || '%') ORDER BY term LIMIT 1`);
+  const prTerm = uniq("priority IS NOT NULL"), srcTerm = uniq("source IS NOT NULL");
+  const rowOf = async (t) => { await go(`/admin/seo/keywords?q=${encodeURIComponent(t)}`); return page.locator("tbody tr", { hasText: t }).first(); };
+  ok("keywords page shows the priority of a prioritised keyword (found by server-side search)", !!prTerm && (await (await rowOf(prTerm)).locator("td").filter({ hasText: /^[1-5]$/ }).count()) > 0, prTerm);
+  ok("keywords page shows provenance (source) of a researched keyword", !!srcTerm && /\b(strategy|ai|gsc|seed|competitor)\b/.test(await (await rowOf(srcTerm)).innerText()), srcTerm);
+  await go("/admin/seo/keywords"); ok("keywords page paginates and reports the total", /Keywords \(\d/.test(await text()));
   const arch = page.locator('[data-archived="best pizza recipe"]'); ok("archived keywords are listed with their reason", (await arch.count()) === 1 && /Off-topic/.test(await arch.innerText()));
   await submit(arch, /Restore/); ok("an archived keyword can be restored", sql(`SELECT status FROM "Keyword" WHERE term='best pizza recipe'`) === "NEW" && sql(`SELECT "archiveReason" IS NULL FROM "Keyword" WHERE term='best pizza recipe'`) === "t");
   const row = page.locator("tr", { hasText: "python training for engineering students" }).first(); await submit(row, /Archive/);
