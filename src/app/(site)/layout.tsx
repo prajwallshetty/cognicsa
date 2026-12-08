@@ -95,8 +95,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </main>
           <SiteFooter />
           <Suspense fallback={null}>
-            <WhatsAppFloatingButton />
             <Analytics />
+          </Suspense>
+          <Suspense fallback={null}>
+            <WhatsAppFloatingButton />
           </Suspense>
         </MotionProvider>
       </body>
