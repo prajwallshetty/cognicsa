@@ -253,7 +253,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const sm = await (await anon("/sitemap.xml")).text(); ok("sitemap and robots are unchanged (CMS pages are not injected without approval)", sm === sitemap0 && !/e2e-landing/.test(sm));
   ok("unknown URLs still 404 (catch-all does not swallow them)", (await anon("/definitely-not-a-page")).status === 404 && (await anon("/x/y/z")).status === 404);
   ok("existing routes are not shadowed by the CMS catch-all", /Cognicsa/.test(await (await anon("/about")).text()));
-  const m = await ctx.newPage(); await m.setViewportSize({ width: 375, height: 800 }); await m.goto(B + "/e2e-landing", { waitUntil: "networkidle" });
+  const m = await ctx.newPage(); await m.setViewportSize({ width: 375, height: 800 }); await m.goto(B + "/e2e-landing", { waitUntil: "load" }); await m.waitForTimeout(1500);
   ok("CMS page has no horizontal overflow at 375px", await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   ok("hero heading is visible on mobile", await m.getByRole("heading", { name: /Edited heading in draft|Welcome/ }).first().isVisible());
   await m.close();
