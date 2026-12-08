@@ -16,3 +16,4 @@ export GROQ_BASE_URL=http://localhost:3200/v1
 export ANTHROPIC_BASE_URL=http://localhost:3200/anthropic
 export GEMINI_BASE_URL=http://localhost:3200/gemini
 export PAGESPEED_BASE_URL=http://localhost:3200
+export CMS_MEDIA_DIR=/tmp/cms-media-e2e
