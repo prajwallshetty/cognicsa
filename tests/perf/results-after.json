@@ -1,6 +1,6 @@
 {
   "label": "after",
-  "at": "2026-12-08T15:41:16.395Z",
+  "at": "2026-12-08T15:42:54.799Z",
   "env": {
     "node": "v22.23.5",
     "cpus": 4,
@@ -11,33 +11,33 @@
     "GscRow": 255500,
     "Job": 25000,
     "AiUsage": 60000,
-    "AuditLog": 60008,
+    "AuditLog": 60010,
     "Article": 600,
     "AuditIssue": 20000,
     "ContentPlan": 3000,
     "LinkSuggestion": 4000,
     "Report": 300
   },
-  "login": 280,
+  "login": 332,
   "pages": {
     "Overview": {
       "path": "/admin/dashboard",
       "status": 200,
       "htmlKB": 83.9,
-      "cold": 78,
-      "median": 74.3,
-      "p95": 82.1,
-      "ttfbMedian": 5.1,
+      "cold": 94.4,
+      "median": 63.3,
+      "p95": 135.6,
+      "ttfbMedian": 4.8,
       "browser": {
-        "wall": 92,
-        "ttfb": 4.6,
-        "dcl": 48.8,
-        "load": 88.5,
-        "fcp": 48,
-        "lcp": 352,
+        "wall": 121,
+        "ttfb": 5.7,
+        "dcl": 117.8,
+        "load": 118,
+        "fcp": 76,
+        "lcp": 388,
         "rows": 9,
         "dom": 417,
-        "jsKB": 29,
+        "jsKB": 57,
         "jsFiles": 10
       }
     },
@@ -45,71 +45,71 @@
       "path": "/admin/seo",
       "status": 200,
       "htmlKB": 96.9,
-      "cold": 178.8,
-      "median": 84.1,
-      "p95": 637.3,
-      "ttfbMedian": 5.6,
+      "cold": 695.1,
+      "median": 75.3,
+      "p95": 164.6,
+      "ttfbMedian": 5.1,
       "browser": {
-        "wall": 490,
-        "ttfb": 21.9,
-        "dcl": 487.3,
-        "load": 487.4,
-        "fcp": 164,
-        "lcp": 504,
+        "wall": 157,
+        "ttfb": 23.7,
+        "dcl": 150.7,
+        "load": 151.1,
+        "fcp": 96,
+        "lcp": 420,
         "rows": 22,
         "dom": 492,
-        "jsKB": 223,
+        "jsKB": 136,
         "jsFiles": 8
       }
     },
     "Keywords": {
       "path": "/admin/seo/keywords",
       "status": 200,
-      "htmlKB": 598.6,
-      "cold": 2824.4,
-      "median": 74.5,
-      "p95": 99.6,
-      "ttfbMedian": 3.7,
+      "htmlKB": 598.5,
+      "cold": 387.3,
+      "median": 80.7,
+      "p95": 90.9,
+      "ttfbMedian": 4.5,
       "browser": {
-        "wall": 157,
-        "ttfb": 49.7,
-        "dcl": 155.1,
-        "load": 155.5,
-        "fcp": 84,
-        "lcp": 440,
+        "wall": 257,
+        "ttfb": 53.5,
+        "dcl": 251.5,
+        "load": 252.1,
+        "fcp": 136,
+        "lcp": 488,
         "rows": 132,
         "dom": 4312,
-        "jsKB": 223,
+        "jsKB": 226,
         "jsFiles": 10
       }
     },
     "Keywords: search": {
       "path": "/admin/seo/keywords?q=python+course&status=NEW",
       "status": 200,
-      "htmlKB": 599.3,
-      "cold": 79.9,
-      "median": 71.1,
-      "p95": 82.1,
-      "ttfbMedian": 3.4
+      "htmlKB": 599.2,
+      "cold": 106.5,
+      "median": 101.8,
+      "p95": 113.8,
+      "ttfbMedian": 5
     },
     "Content": {
       "path": "/admin/seo/content",
       "status": 200,
       "htmlKB": 237.9,
-      "cold": 46.3,
-      "median": 45.5,
-      "p95": 60.4,
-      "ttfbMedian": 3.5,
+      "cold": 94.3,
+      "median": 59.9,
+      "p95": 85.7,
+      "ttfbMedian": 4.7,
       "browser": {
-        "wall": 99,
-        "ttfb": 3.2,
-        "dcl": 87.1,
-        "load": 96.7,
-        "fcp": 44,
-        "lcp": 368,
+        "wall": 153,
+        "ttfb": 5.1,
+        "dcl": 138.3,
+        "load": 150.1,
+        "fcp": 68,
+        "lcp": 380,
         "rows": 101,
-        "dom": 1448,
-        "jsKB": 280,
+        "dom": 1447,
+        "jsKB": 42,
         "jsFiles": 10
       }
     },
@@ -117,20 +117,20 @@
       "path": "/admin/seo/audit",
       "status": 200,
       "htmlKB": 514,
-      "cold": 70.8,
-      "median": 55.4,
-      "p95": 66.3,
-      "ttfbMedian": 3.3,
+      "cold": 102.9,
+      "median": 69.4,
+      "p95": 102.1,
+      "ttfbMedian": 7,
       "browser": {
-        "wall": 158,
-        "ttfb": 4.2,
-        "dcl": 154,
-        "load": 154.5,
-        "fcp": 64,
-        "lcp": 420,
+        "wall": 127,
+        "ttfb": 6,
+        "dcl": 123.7,
+        "load": 124.2,
+        "fcp": 48,
+        "lcp": 396,
         "rows": 202,
-        "dom": 3404,
-        "jsKB": 265,
+        "dom": 3405,
+        "jsKB": 266,
         "jsFiles": 10
       }
     },
@@ -138,20 +138,20 @@
       "path": "/admin/seo/reports",
       "status": 200,
       "htmlKB": 130.6,
-      "cold": 30.5,
-      "median": 26.8,
-      "p95": 32.8,
-      "ttfbMedian": 3.1,
+      "cold": 53.6,
+      "median": 35.2,
+      "p95": 49.1,
+      "ttfbMedian": 5.3,
       "browser": {
-        "wall": 138,
-        "ttfb": 27.2,
-        "dcl": 87.7,
-        "load": 135.4,
-        "fcp": 80,
-        "lcp": 404,
+        "wall": 129,
+        "ttfb": 5.3,
+        "dcl": 116.1,
+        "load": 126.3,
+        "fcp": 48,
+        "lcp": 360,
         "rows": 51,
-        "dom": 753,
-        "jsKB": 164,
+        "dom": 752,
+        "jsKB": 165,
         "jsFiles": 10
       }
     },
@@ -159,20 +159,20 @@
       "path": "/admin/analytics",
       "status": 200,
       "htmlKB": 113.5,
-      "cold": 616.5,
-      "median": 29.7,
-      "p95": 33.3,
-      "ttfbMedian": 2.9,
+      "cold": 678.8,
+      "median": 31.8,
+      "p95": 37,
+      "ttfbMedian": 3.9,
       "browser": {
-        "wall": 157,
-        "ttfb": 16,
-        "dcl": 143.6,
-        "load": 154.4,
-        "fcp": 72,
-        "lcp": 392,
+        "wall": 108,
+        "ttfb": 4.7,
+        "dcl": 65.7,
+        "load": 104.7,
+        "fcp": 56,
+        "lcp": 372,
         "rows": 0,
-        "dom": 458,
-        "jsKB": 269,
+        "dom": 467,
+        "jsKB": 18,
         "jsFiles": 11
       }
     },
@@ -180,130 +180,130 @@
       "path": "/admin/seo/growth",
       "status": 200,
       "htmlKB": 106.6,
-      "cold": 48,
-      "median": 52.2,
-      "p95": 60.4,
-      "ttfbMedian": 3.4
+      "cold": 66.9,
+      "median": 63.5,
+      "p95": 77.1,
+      "ttfbMedian": 4.2
     },
     "Automation": {
       "path": "/admin/seo/automations",
       "status": 200,
       "htmlKB": 314.3,
-      "cold": 53,
-      "median": 50.9,
-      "p95": 56,
-      "ttfbMedian": 3.4
+      "cold": 76.7,
+      "median": 64.7,
+      "p95": 78,
+      "ttfbMedian": 4.2
     },
     "Activity": {
       "path": "/admin/seo/activity",
       "status": 200,
       "htmlKB": 162.2,
-      "cold": 39.6,
-      "median": 33.5,
-      "p95": 37,
-      "ttfbMedian": 3.6
+      "cold": 37.9,
+      "median": 33.7,
+      "p95": 45.8,
+      "ttfbMedian": 4.1
     },
     "Internal links": {
       "path": "/admin/seo/links",
       "status": 200,
-      "htmlKB": 345.5,
-      "cold": 46.4,
-      "median": 39.1,
-      "p95": 40,
-      "ttfbMedian": 2.9
+      "htmlKB": 340.2,
+      "cold": 60,
+      "median": 53.7,
+      "p95": 60.9,
+      "ttfbMedian": 4.1
     },
     "AI usage": {
       "path": "/admin/seo/ai-usage",
       "status": 200,
-      "htmlKB": 167.9,
-      "cold": 150.1,
-      "median": 137.3,
-      "p95": 160.4,
-      "ttfbMedian": 3.7
+      "htmlKB": 168,
+      "cold": 164,
+      "median": 175.8,
+      "p95": 201.7,
+      "ttfbMedian": 3.9
     },
     "Agents": {
       "path": "/admin/seo/agents",
       "status": 200,
       "htmlKB": 133.6,
-      "cold": 154.7,
-      "median": 155.4,
-      "p95": 164.4,
-      "ttfbMedian": 3.9
+      "cold": 156.2,
+      "median": 179.9,
+      "p95": 224,
+      "ttfbMedian": 4.6
     },
     "Integration audit": {
       "path": "/admin/seo/integration-audit",
       "status": 200,
       "htmlKB": 57.2,
-      "cold": 21.4,
-      "median": 21.8,
+      "cold": 17.3,
+      "median": 20,
       "p95": 25,
-      "ttfbMedian": 3.3
+      "ttfbMedian": 3.1
     },
     "Search Console": {
       "path": "/admin/seo/search-console",
       "status": 200,
       "htmlKB": 56.7,
-      "cold": 21.1,
-      "median": 23.6,
-      "p95": 26.7,
-      "ttfbMedian": 3.1
+      "cold": 19.7,
+      "median": 24.2,
+      "p95": 24.5,
+      "ttfbMedian": 3.2
     },
     "Settings": {
       "path": "/admin/settings",
       "status": 200,
       "htmlKB": 60,
-      "cold": 17.8,
-      "median": 16.5,
-      "p95": 20.3,
-      "ttfbMedian": 2.6
+      "cold": 26.8,
+      "median": 17.9,
+      "p95": 39.1,
+      "ttfbMedian": 3.1
     },
     "Users": {
       "path": "/admin/users",
       "status": 200,
-      "htmlKB": 63.8,
-      "cold": 22.8,
-      "median": 20.8,
-      "p95": 34.6,
-      "ttfbMedian": 2.5
+      "htmlKB": 63.9,
+      "cold": 22.4,
+      "median": 28.8,
+      "p95": 32.8,
+      "ttfbMedian": 4.5
     },
     "Admin performance": {
       "path": "/admin/seo/admin-performance",
       "status": 200,
       "htmlKB": 111.8,
-      "cold": 38.6,
-      "median": 36.4,
-      "p95": 43.6,
-      "ttfbMedian": 2.9
+      "cold": 56.5,
+      "median": 47.9,
+      "p95": 61.1,
+      "ttfbMedian": 5
     }
   },
   "nav": [
     {
       "to": "SEO overview",
-      "ms": 162.9
+      "ms": 138.1
     },
     {
       "to": "Keywords",
-      "ms": 387
+      "ms": 387.3
     },
     {
       "to": "Site audit",
-      "ms": 236.8
+      "ms": 309.9
     },
     {
       "to": "Reports",
-      "ms": 120.2
+      "ms": 135.8
     },
     {
       "to": "Automation",
-      "ms": 184.4
+      "ms": 196.1
     },
     {
       "to": "Dashboard",
-      "ms": 119.3
+      "ms": 105.3
     }
   ],
   "crud": {
-    "addKeywords": 1787.5
+    "addKeywords": 2015.7
   },
   "db": {
     "seqScans": {
@@ -349,73 +349,73 @@
       }
     },
     "keywords_list_300": {
-      "executionMs": 25.3,
-      "planningMs": 0.6,
-      "seqScan": true
-    },
-    "keywords_search": {
-      "executionMs": 26.6,
-      "planningMs": 0.7,
-      "seqScan": true
-    },
-    "keywords_count_status": {
-      "executionMs": 8.3,
-      "planningMs": 0.3,
-      "seqScan": true
-    },
-    "gsc_top_queries_28d": {
-      "executionMs": 5.9,
-      "planningMs": 0.5,
-      "seqScan": false
-    },
-    "aiusage_month_rows": {
-      "executionMs": 6.1,
-      "planningMs": 0.5,
-      "seqScan": false
-    },
-    "jobs_recent": {
       "executionMs": 14.8,
       "planningMs": 0.4,
       "seqScan": true
     },
-    "jobs_last_by_type": {
-      "executionMs": 6.3,
+    "keywords_search": {
+      "executionMs": 17.4,
+      "planningMs": 0.7,
+      "seqScan": true
+    },
+    "keywords_count_status": {
+      "executionMs": 7.7,
       "planningMs": 0.4,
+      "seqScan": true
+    },
+    "gsc_top_queries_28d": {
+      "executionMs": 7.2,
+      "planningMs": 0.7,
+      "seqScan": false
+    },
+    "aiusage_month_rows": {
+      "executionMs": 4.5,
+      "planningMs": 0.6,
+      "seqScan": false
+    },
+    "jobs_recent": {
+      "executionMs": 20.7,
+      "planningMs": 0.6,
+      "seqScan": true
+    },
+    "jobs_last_by_type": {
+      "executionMs": 10.6,
+      "planningMs": 0.7,
       "seqScan": true
     },
     "auditlog_recent": {
       "executionMs": 0.1,
-      "planningMs": 0.4,
+      "planningMs": 0.5,
       "seqScan": false
     },
     "articles_list": {
-      "executionMs": 0.5,
-      "planningMs": 0.7,
+      "executionMs": 0.4,
+      "planningMs": 0.4,
       "seqScan": true
     },
     "articles_status_count": {
       "executionMs": 0.2,
-      "planningMs": 0.3,
-      "seqScan": false
-    },
-    "audit_issues_by_severity": {
-      "executionMs": 0.3,
       "planningMs": 0.4,
       "seqScan": false
     },
-    "reports_list": {
-      "executionMs": 0.1,
+    "audit_issues_by_severity": {
+      "executionMs": 0.2,
       "planningMs": 0.3,
+      "seqScan": false
+    },
+    "reports_list": {
+      "executionMs": 0.2,
+      "planningMs": 0.5,
       "seqScan": true
     },
     "plans_planned": {
-      "executionMs": 0.5,
+      "executionMs": 0.3,
       "planningMs": 0.4,
       "seqScan": true
     },
     "links_pending": {
-      "executionMs": 0.6,
-      "planningMs": 0.4,
+      "executionMs": 0.4,
+      "planningMs": 0.3,
       "seqScan": true
     }
   },
