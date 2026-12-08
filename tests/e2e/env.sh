@@ -1,6 +1,6 @@
 export DATABASE_URL=postgresql://postgres@localhost:5433/cognicsa_e2e
 export CREDENTIALS_ENCRYPTION_KEY=ESIpLzT7QhfZuVyGKNfrj0gznLRrDqgoBn6vXSpjF34=
-export ADMIN_SETUP_TOKEN=setup-token-1234567890
+export ADMIN_PASSKEY=246810
 export CRON_SECRET=cron-secret-1234567890
 export OPENAI_BASE_URL=http://localhost:3200/v1
 export TAVILY_BASE_URL=http://localhost:3200

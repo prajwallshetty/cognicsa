@@ -21,9 +21,7 @@ const CTRL = [["/technologies/artificial-intelligence", "ai course in bengaluru"
   const poll = async (fn, n = 15) => { for (let i = 0; i < n; i++) { if (await fn()) return true; await sleep(900); } return false; };
 
   // ---------- setup ----------
-  await go("/admin/setup");
-  await page.fill("#name", "Test Owner"); await page.fill("#email", "owner@example.com"); await page.fill("#password", "correct-horse-battery"); await page.fill("#token", "setup-token-1234567890");
-  await submit(page, /Create Super Admin/); await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {});
+  await go("/admin"); await page.fill("#passkey", "246810"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {});
   await go("/admin/settings/integrations");
   const groq = page.locator("div.rounded-\\[var\\(--radius-md\\)\\]", { hasText: /^Groq/ }).filter({ has: page.locator('input[name="key"]') }).first();
   await groq.locator('input[name="key"]').fill("sk-test-valid-key-1234"); await submit(groq, /Save & test/);
@@ -253,22 +251,13 @@ const CTRL = [["/technologies/artificial-intelligence", "ai course in bengaluru"
   ok("job that exhausts retries is DEAD and raises a failure notification", sql(`SELECT status FROM "Job" WHERE id='j_fail'`) === "DEAD" && Number(sql(`SELECT count(*) FROM "Notification" WHERE title LIKE '%no_such_handler%'`)) >= 1);
   ok("idempotency: duplicate dedupeKey cannot create a second job", (() => { try { sql(`INSERT INTO "Job"(id,type,status,"dedupeKey") VALUES ('d1','x','QUEUED','k1'),('d2','x','QUEUED','k1')`); return false; } catch { return true; } })());
 
-  // ---------- 12. Roles ----------
-  await go("/admin/users");
-  for (const [n, e, r] of [["Con Manager", "cm@example.com", "CONTENT_MANAGER"], ["Ed Itor", "ed@example.com", "EDITOR"]]) { await page.fill("#n", n); await page.fill("#e", e); await page.selectOption("#r", r); await page.fill("#p", "role-password-1234"); await submit(page, /^Add$/); }
-  await submit(page, /Sign out/);
-  const login = async (email) => { await page.fill("#email", email); await page.fill("#password", "role-password-1234"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/).catch(() => {}); };
-  await login("ed@example.com");
-  ok("Editor has no Growth engine access", !/Growth engine/.test(await page.locator("nav[aria-label='Admin']").innerText()));
-  await page.goto(B + "/admin/seo/growth", { waitUntil: "networkidle" }); ok("Editor is redirected away from /growth", /does not have access/.test(await text()));
-  await submit(page, /Sign out/); await login("cm@example.com");
-  await go("/admin/seo/growth/queue"); ok("Content manager can view the queue but has no decision buttons", await page.getByRole("button", { name: "Approve" }).count() === 0 && await page.locator("article").count() > 0);
-  await go("/admin/seo/growth/settings"); ok("autonomy settings are read-only for non-admins", /Only a super administrator/.test(await text()));
+  // ---------- 12. Roles: not applicable (the admin panel signs in with one passkey as Super Admin) ----------
+
   await submit(page, /Sign out/);
 
   // ---------- 13. SSRF / private hosts refused (restart app without the test-only flag) ----------
   execSync(`bash ${__dirname}/restart-noflag.sh`, { stdio: "ignore" }); await sleep(6000);
-  await go("/admin"); await page.fill("#email", "owner@example.com"); await page.fill("#password", "correct-horse-battery"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/).catch(() => {});
+  await go("/admin"); if (await page.locator("#passkey").count()) { await page.fill("#passkey", "246810"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {}); }
   for (const d of ["localhost:3200", "127.0.0.1", "169.254.169.254", "10.0.0.5"]) { await go("/admin/seo/growth/competitors"); await page.fill("#domain", d); await submit(page, /^Add$/); const tx = await text(); ok(`private/internal competitor host refused: ${d}`, /not allowed|private network|Enter a domain/.test(tx), tx.match(/(Private[^\n]*|This host[^\n]*|Enter a domain[^\n]*)/)?.[0]); }
 
   console.log("CONSOLE ERRORS:", errors.slice(0, 6));

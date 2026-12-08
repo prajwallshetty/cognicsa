@@ -16,10 +16,9 @@ const sql = (q) => execSync(`psql -h localhost -p 5433 -U postgres -d cognicsa_e
   const bare = await fetch("http://localhost:3100/academy/admin", { redirect: "manual" });
   ok("legacy /academy/admin redirects permanently to /admin", bare.status === 308 && /\/admin$/.test(bare.headers.get("location") || ""), `${bare.status} ${bare.headers.get("location")}`);
   const bare2 = await fetch("http://localhost:3100/academy/admin/settings/environment", { redirect: "manual" }); ok("legacy deep admin paths redirect too", /\/admin\/settings\/environment$/.test(bare2.headers.get("location") || "") && !/academy/.test(bare2.headers.get("location") || ""));
-  await go("/admin"); ok("fresh install: /admin leads to first-run setup", /admin\/setup/.test(page.url()), page.url());
-  await page.fill("#name", "Test Owner"); await page.fill("#email", "owner@example.com"); await page.fill("#password", "correct-horse-battery"); await page.fill("#token", "setup-token-1234567890");
-  await submit(page, /Create Super Admin/); await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {});
-  ok("setup signs in and lands on /admin/dashboard", /\/admin\/dashboard$/.test(page.url()), page.url());
+  await go("/admin"); ok("/admin shows the passkey sign-in", (await page.locator("#passkey").count()) === 1, page.url());
+  await page.fill("#passkey", "246810"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {});
+  ok("passkey signs in and lands on /admin/dashboard", /\/admin\/dashboard$/.test(page.url()), page.url());
 
   // ---- all routes exist and are reachable when signed in; nav links work
   for (const p of paths) { const r = await page.goto(B + p, { waitUntil: "networkidle" }); ok(`route ${p} loads (200, stays on page)`, r.status() === 200 && page.url().endsWith(p), `${r.status()} ${page.url()}`); }
@@ -85,14 +84,14 @@ const sql = (q) => execSync(`psql -h localhost -p 5433 -U postgres -d cognicsa_e
   await submit(page, /Run validation/); await go("/admin/settings/environment");
   ok("validation results are stored and shown with a time", /Valid/.test(await row("DATABASE_URL").innerText()) && /\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/.test(await row("DATABASE_URL").innerText()));
   ok("encryption key validated against a stored credential", /decrypts correctly/.test(await row("CREDENTIALS_ENCRYPTION_KEY").innerText()));
-  ok("secret values are never displayed", !/setup-token-1234567890|cron-secret-1234567890|ESIpLzT7QhfZuVyG|postgresql:\/\/postgres@localhost/.test(await page.content()));
+  ok("secret values are never displayed", !/246810|cron-secret-1234567890|ESIpLzT7QhfZuVyG|postgresql:\/\/postgres@localhost/.test(await page.content()));
   ok("non-secret values are shown", /http:\/\/localhost:3100/.test(await row("NEXT_PUBLIC_SITE_URL").innerText()));
   ok("API-key services are listed as managed in-app with status", (await page.locator('tr[data-managed="openai"]').getAttribute("data-set")) === "true" && (await page.locator('tr[data-managed="gemini"]').getAttribute("data-set")) === "false");
   ok("explains names that this app does not use", /AUTH_SECRET/.test(await text()) && /ADMIN_ACCESS_CODE_HASH/.test(await text()) && /DIRECT_URL/.test(await text()));
 
   // ---- secrets never leaked
   const all = bodies.join("\n");
-  ok("no secret appears in any browser response", !/sk-test-valid-key-1234|sk-ant-valid-key-1234|GOCSPX-super-secret-value|supersecretpw|setup-token-1234567890|cron-secret-1234567890|ESIpLzT7QhfZuVyGKNfrj0gznLRrDqgoBn6vXSpjF34/.test(all));
+  ok("no secret appears in any browser response", !/sk-test-valid-key-1234|sk-ant-valid-key-1234|GOCSPX-super-secret-value|supersecretpw|246810|cron-secret-1234567890|ESIpLzT7QhfZuVyGKNfrj0gznLRrDqgoBn6vXSpjF34/.test(all));
   ok("no secret in server logs", !/sk-test-valid-key-1234|sk-ant-valid-key-1234|GOCSPX-super-secret-value|supersecretpw/.test(execSync("cat /tmp/start.log 2>/dev/null || true").toString()));
 
   // ---- throttle
@@ -102,12 +101,12 @@ const sql = (q) => execSync(`psql -h localhost -p 5433 -U postgres -d cognicsa_e
 
   // ---- logout, protection, public site
   await submit(page, /Sign out/); ok("sign out returns to /admin", /\/admin$/.test(page.url()), page.url());
-  ok("login page is shown at /admin", (await page.locator("#email").count()) === 1);
+  ok("login page is shown at /admin", (await page.locator("#passkey").count()) === 1);
   let prot = true; for (const p of paths) { await go(p); if (!/\/admin$/.test(page.url())) { prot = false; console.log("  unprotected", p, page.url()); } }
   ok("every admin route redirects unauthenticated visitors to /admin", prot);
   const api = await fetch(B + "/api/admin/analytics/report?kind=enquiry&format=csv"); ok("admin API refuses anonymous requests", api.status === 403);
-  await go("/admin"); await page.fill("#email", "owner@example.com"); await page.fill("#password", "wrong"); await submit(page, /Sign in/); ok("wrong password shows an error and stays on /admin", /Incorrect email or password/.test(await text()) && /\/admin$/.test(page.url()));
-  await page.fill("#password", "correct-horse-battery"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {});
+  await go("/admin"); await page.fill("#passkey", "000000"); await submit(page, /Sign in/); ok("wrong passkey shows an error and stays on /admin", /Incorrect passkey/.test(await text()) && /\/admin$/.test(page.url()));
+  await page.fill("#passkey", "246810"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {});
   ok("sign in lands on /admin/dashboard", /\/admin\/dashboard$/.test(page.url()), page.url());
   for (const p of ["/", "/technologies", "/academy/programmes/software-development-training", "/academy/workshops", "/innovations", "/blog", "/contact", "/sitemap.xml", "/robots.txt"]) { const r = await fetch(B + p); ok(`public ${p} still 200`, r.status === 200); }
   const home = await (await fetch(B + "/")).text(); ok("public website does not link to the admin panel", !/href="\/admin/.test(home));

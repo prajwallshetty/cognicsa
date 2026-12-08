@@ -11,17 +11,12 @@ const ok = (name, cond, extra = "") => { results.push([cond ? "PASS" : "FAIL", n
 
   // Auth gate
   await go("/admin/seo"); ok("unauthenticated is redirected to login/setup", /\/admin\/?(setup)?$/.test(page.url()), page.url());
-  // Setup
-  await go("/admin/setup");
-  await page.fill("#name", "Test Owner"); await page.fill("#email", "owner@example.com"); await page.fill("#password", "correct-horse-battery"); await page.fill("#token", "wrong-token-000000000");
-  await submit(page, /Create Super Admin/); ok("setup rejects wrong token", (await text()).includes("Setup token is incorrect"));
-  await page.fill("#name", "Test Owner"); await page.fill("#email", "owner@example.com"); await page.fill("#token", "setup-token-1234567890"); await page.fill("#password", "correct-horse-battery"); await submit(page, /Create Super Admin/);
-  await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {}); await page.waitForLoadState("networkidle"); ok("setup creates Super Admin and signs in", /admin\/dashboard/.test(page.url()), page.url());
+  // Passkey sign-in
+  await go("/admin"); await page.fill("#passkey", "000000"); await submit(page, /Sign in/); ok("wrong passkey rejected", (await text()).includes("Incorrect passkey"));
+  await page.fill("#passkey", "246810"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {}); await page.waitForLoadState("networkidle"); ok("passkey signs in", /admin\/dashboard/.test(page.url()), page.url());
   await go("/admin/seo"); ok("overview shows unconnected labels (no fabricated metrics)", /Search Console not connected/.test(await text()));
-  // Logout / login
   await submit(page, /Sign out/); ok("sign out", /admin$/.test(page.url()));
-  await page.fill("#email", "owner@example.com"); await page.fill("#password", "bad-password-zzzz"); await submit(page, /Sign in/); ok("bad password rejected", (await text()).includes("Incorrect email or password"));
-  await page.fill("#password", "correct-horse-battery"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/).catch(() => {}); await page.waitForLoadState("networkidle"); ok("login works", /admin\/dashboard/.test(page.url()));
+  await page.fill("#passkey", "246810"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/, { timeout: 15000 }).catch(() => {}); await page.waitForLoadState("networkidle"); ok("login works", /admin\/dashboard/.test(page.url()));
 
   // AI control centre
   await go("/admin/settings/integrations");
@@ -118,12 +113,7 @@ const ok = (name, cond, extra = "") => { results.push([cond ? "PASS" : "FAIL", n
   await go("/admin/users");
   await page.fill("#n", "Ed Itor"); await page.fill("#e", "editor@example.com"); await page.selectOption("#r", "EDITOR"); await page.fill("#p", "editor-password-123"); await submit(page, /^Add$/);
   ok("create Editor", /User created/.test(await text()));
-  await submit(page, /Sign out/);
-  await page.fill("#email", "editor@example.com"); await page.fill("#password", "editor-password-123"); await submit(page, /Sign in/); await page.waitForURL(/admin\/dashboard/).catch(() => {});
-  const nav = await page.locator("nav[aria-label='Admin']").innerText().catch(() => ""); ok("Editor nav hides admin-only sections", /Content/.test(nav) && !/Users/.test(nav) && !/AI control centre/.test(nav) && !/Keywords/.test(nav), nav.replace(/\n/g, ","));
-  for (const p of ["/admin/users", "/admin/settings/environment", "/admin/seo/keywords"]) { await page.goto(B + p, { waitUntil: "networkidle" }); const t = await text(); ok(`Editor blocked from ${p}`, /does not have access/.test(t));}
-  await page.goto(B + "/admin/seo/content", { waitUntil: "networkidle" });
-  ok("Editor can open content", /Articles/.test(await text()));
+  // (Role-based sign-in no longer exists: the admin panel uses one passkey.)
   // Encryption at rest
   console.log("CONSOLE ERRORS:", errors.slice(0, 8));
   await br.close();
