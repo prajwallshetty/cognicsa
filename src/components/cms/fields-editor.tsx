@@ -16,7 +16,7 @@ export function MediaPicker({ onPick, onClose, kind = "image" }: { onPick: (m: M
     setBusy(true);
     try { const r = await fetch(`/api/admin/cms/media?q=${encodeURIComponent(query)}&page=${p}&kind=${kind}`, { cache: "no-store" }); const j = await r.json(); setItems(j.items ?? []); setTotal(j.total ?? 0); } finally { setBusy(false); }
   }, [kind]);
-  useEffect(() => { void load(q, page); }, [page, load]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(() => void load(q, page), 0); return () => clearTimeout(t); }, [page, load]); // eslint-disable-line react-hooks/exhaustive-deps
   const onSearch = (v: string) => { setQ(v); clearTimeout(timer.current); timer.current = setTimeout(() => { setPage(1); void load(v, 1); }, 300); };
   async function upload(file: File) {
     setUploadErr(""); setBusy(true);

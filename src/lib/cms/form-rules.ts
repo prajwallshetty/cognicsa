@@ -36,7 +36,7 @@ export function validateSubmission(fields: FormField[], raw: Record<string, unkn
   const values: Record<string, string> = {};
   for (const f of fields) {
     const v = raw[f.key];
-    let s = f.type === "checkbox" || f.type === "consent" ? (v === true || v === "true" || v === "on" || v === "yes" ? "Yes" : "") : Array.isArray(v) ? v.map((x) => clip(x, 80)).join(", ") : clip(v, f.max ?? 200).trim();
+    const s = f.type === "checkbox" || f.type === "consent" ? (v === true || v === "true" || v === "on" || v === "yes" ? "Yes" : "") : Array.isArray(v) ? v.map((x) => clip(x, 80)).join(", ") : clip(v, f.max ?? 200).trim();
     if (f.required && !s) { errors[f.key] = f.type === "consent" ? "Please tick to continue." : "This field is required."; continue; }
     if (!s) { values[f.key] = ""; continue; }
     if (f.type === "email" && !EMAIL.test(s)) errors[f.key] = "Enter a valid email address.";

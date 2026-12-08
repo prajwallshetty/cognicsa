@@ -41,13 +41,13 @@ function embedUrl(src: string): { kind: "iframe" | "file"; url: string } | null 
 
 const Heading = ({ d, align }: { d: D; align?: "left" | "center" }) => (str(d.heading) ? <SectionHeading title={str(d.heading)} description={str(d.intro) || undefined} align={align} /> : null);
 
-async function Body({ s, ctx }: { s: Section; ctx: { path: string; title: string; heroUsed: { v: boolean } } }) {
+async function Body({ s, ctx }: { s: Section; ctx: { path: string; title: string; claimHero: () => boolean } }) {
   const d = s.data as D;
   switch (s.type) {
     case "hero": {
       const actions = <>{<Btn label={str(d.ctaLabel)} href={str(d.ctaHref)} />}{<Btn label={str(d.secondaryLabel)} href={str(d.secondaryHref)} variant="secondary" />}</>;
       const visual = d.image ? <CmsImg src={str(d.image)} alt={str(d.imageAlt)} className="w-full rounded-[var(--radius-lg)] object-cover" priority /> : undefined;
-      if (!ctx.heroUsed.v) { ctx.heroUsed.v = true; return <PageHero crumbs={[{ name: ctx.title, path: ctx.path }]} eyebrow={str(d.eyebrow) || "Cognicsa"} title={str(d.heading)} intro={str(d.text)} actions={actions} visual={visual} />; }
+      if (ctx.claimHero()) { return <PageHero crumbs={[{ name: ctx.title, path: ctx.path }]} eyebrow={str(d.eyebrow) || "Cognicsa"} title={str(d.heading)} intro={str(d.text)} actions={actions} visual={visual} />; }
       return <div className="container-x py-16"><p className="eyebrow">{str(d.eyebrow)}</p><h2 className="mt-2 max-w-3xl font-display text-4xl font-semibold tracking-tight">{str(d.heading)}</h2><p className="mt-4 max-w-2xl text-lg text-ink/70">{str(d.text)}</p><div className="mt-6 flex flex-wrap gap-3">{actions}</div></div>;
     }
     case "text": return <div className="container-x max-w-3xl py-12"><Heading d={d} />{str(d.body) && <Prose html={str(d.body)} className="mt-6" />}</div>;
@@ -110,7 +110,7 @@ function Cards({ d, items }: { d: D; items: D[] }) {
 
 const bgCls = { white: "", soft: "bg-mist", dark: "bg-navy-950 text-white" } as const;
 
-async function Wrapped({ s, ctx }: { s: Section; ctx: { path: string; title: string; heroUsed: { v: boolean } } }) {
+async function Wrapped({ s, ctx }: { s: Section; ctx: { path: string; title: string; claimHero: () => boolean } }) {
   const l = s.layout ?? {};
   return (
     <section data-cms-section={s.type} className={cn(l.bg && bgCls[l.bg], l.align === "center" && "text-center", l.mobile === "hide" && "max-md:hidden", l.desktop === "hide" && "md:hidden", l.width === "narrow" && "[&>.container-x]:max-w-3xl", l.width === "wide" && "[&>.container-x]:max-w-[90rem]")}>
@@ -121,6 +121,7 @@ async function Wrapped({ s, ctx }: { s: Section; ctx: { path: string; title: str
 
 /** Renders a page's sections with the site's own components, so CMS pages share the Cognicsa look. Hidden sections are skipped. */
 export async function SectionsView({ sections, path, title }: { sections: Section[]; path: string; title: string }) {
-  const ctx = { path, title, heroUsed: { v: false } };
+  const hero = { taken: false };
+  const ctx = { path, title, claimHero: () => { const free = !hero.taken; hero.taken = true; return free; } };
   return <>{sections.filter((s) => !s.hidden).map((s) => <Wrapped key={s.id} s={s} ctx={ctx} />)}</>;
 }
