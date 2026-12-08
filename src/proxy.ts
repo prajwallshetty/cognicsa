@@ -16,7 +16,7 @@ export async function proxy(req: NextRequest) {
     const r = await fetch(new URL(`/api/cms/exists?slug=${encodeURIComponent(path.slice(1))}`, req.url), { headers: { "x-proxy-check": "1" } });
     if (r.status === 200) return NextResponse.next();
   } catch { /* fall through: treat as unknown */ }
-  return NextResponse.rewrite(new URL("/__not-found", req.url));
+  return NextResponse.rewrite(new URL("/_not-found", req.url));
 }
 
 export const config = { matcher: ["/((?!_next/|api/|admin|media/|cms-preview/|.*\\..*).*)"] };

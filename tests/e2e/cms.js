@@ -174,7 +174,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let ann = ""; for (let i = 0; i < 6; i++) { ann = await (await anon("/about")).text(); if (/E2E announcement banner/.test(ann)) break; await sleep(1200); }
   ok("announcement bar appears on public pages", /E2E announcement banner/.test(ann));
   await go("/admin/cms/settings"); await page.getByLabel("Show on every page").uncheck(); await click(/^Save$/);
-  ok("settings page offers no environment-variable or credential editing", !/API key|secret|DATABASE_URL/i.test(await text()));
+  ok("settings page offers no environment-variable or credential editing", !/API key|secret|DATABASE_URL|CREDENTIALS_ENCRYPTION/i.test(await text()));
 
   // 12. forms: build, publish, place on a page, submit, spam, duplicate, rate limit, inbox, CSV
   await go("/admin/cms/forms?id=new"); await page.locator("#fn").fill("E2E enquiry"); await page.locator("#fs").fill("e2e-enquiry"); await page.locator("#fst").selectOption("PUBLISHED");
@@ -192,12 +192,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const post = (body, h = {}) => fetch(B + "/api/cms/forms/e2e-enquiry", { method: "POST", headers: { "content-type": "application/json", ...h }, body: JSON.stringify(body) });
   const good = { name: "Asha Rao", email: "asha@example.com", message: "I would like details about the AI course.", consent: true };
   await post(good); ok("duplicate enquiries within 24 h are not stored twice", sql(`SELECT count(*) FROM "CmsSubmission" WHERE data->>'email'='asha@example.com'`) === "1");
-  const hp = await post({ ...good, email: "bot@example.com", website: "http://spam" }); ok("honeypot submissions look successful but are discarded", hp.status === 200 && sql(`SELECT count(*) FROM "CmsSubmission" WHERE data->>'email'='bot@example.com'`) === "0");
-  await post({ ...good, email: "spam@example.com", message: "buy now http://a.com http://b.com http://c.com http://d.com" });
+  const hp = await post({ ...good, name: "Honey Bot", email: "bot@example.com", website: "http://spam" }); ok("honeypot submissions look successful but are discarded", hp.status === 200 && sql(`SELECT count(*) FROM "CmsSubmission" WHERE data->>'email'='bot@example.com'`) === "0");
+  await post({ ...good, name: "Spam Bot", email: "spam@example.com", message: "buy now http://a.com http://b.com http://c.com http://d.com" });
   ok("link-stuffed messages are stored but flagged as spam", Number(sql(`SELECT coalesce(max("spamScore"),0) FROM "CmsSubmission" WHERE data->>'email'='spam@example.com'`)) >= 2);
   ok("cross-origin form posts are refused", (await post(good, { origin: "http://evil.example" })).status === 403);
   ok("malformed / oversized bodies are rejected", (await fetch(B + "/api/cms/forms/e2e-enquiry", { method: "POST", body: "{{" })).status === 400 && (await fetch(B + "/api/cms/forms/e2e-enquiry", { method: "POST", body: "x".repeat(30000) })).status === 413);
-  let limited = false; for (let i = 0; i < 15 && !limited; i++) limited = (await post({ ...good, email: `r${i}@example.com` })).status === 429; ok("per-IP rate limiting engages", limited);
+  let limited = false; for (let i = 0; i < 15 && !limited; i++) limited = (await post({ ...good, name: "Rate Test", email: `r${i}@example.com` })).status === 429; ok("per-IP rate limiting engages", limited);
   ok("a draft/unknown form accepts nothing", (await fetch(B + "/api/cms/forms/nope", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "10.9.9.9" }, body: "{}" })).status === 400);
   await go("/admin/cms/submissions"); ok("inbox lists submissions", /Asha Rao/.test(await text()));
   await page.locator("summary", { hasText: "Asha Rao" }).click(); await page.locator('select[name="status"]').first().selectOption("CONTACTED"); await page.locator('textarea[name="notes"]').first().fill("Called back"); await page.locator('input[name="assignee"]').first().fill("owner@example.com");
