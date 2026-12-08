@@ -1,0 +1,433 @@
+{
+  "label": "after",
+  "at": "2026-12-08T15:35:31.793Z",
+  "env": {
+    "node": "v22.23.5",
+    "cpus": 4,
+    "note": "Local container, production build, Postgres on the same host: network latency is ~0, so these figures isolate server and rendering cost."
+  },
+  "data": {
+    "Keyword": 30002,
+    "GscRow": 255500,
+    "Job": 25000,
+    "AiUsage": 60000,
+    "AuditLog": 60002,
+    "Article": 600,
+    "AuditIssue": 20000,
+    "ContentPlan": 3000,
+    "LinkSuggestion": 4000,
+    "Report": 300
+  },
+  "login": 297,
+  "pages": {
+    "Overview": {
+      "path": "/admin/dashboard",
+      "status": 200,
+      "htmlKB": 83.8,
+      "cold": 69.4,
+      "median": 71.3,
+      "p95": 133.2,
+      "ttfbMedian": 4.4,
+      "browser": {
+        "wall": 97,
+        "ttfb": 4.3,
+        "dcl": 94.7,
+        "load": 94.9,
+        "fcp": 52,
+        "lcp": 376,
+        "rows": 9,
+        "dom": 420,
+        "jsKB": 29,
+        "jsFiles": 10
+      }
+    },
+    "SEO overview": {
+      "path": "/admin/seo",
+      "status": 200,
+      "htmlKB": 96.8,
+      "cold": 618.7,
+      "median": 74.5,
+      "p95": 170.9,
+      "ttfbMedian": 9.1,
+      "browser": {
+        "wall": 103,
+        "ttfb": 4.4,
+        "dcl": 100.3,
+        "load": 100.6,
+        "fcp": 64,
+        "lcp": 364,
+        "rows": 22,
+        "dom": 491,
+        "jsKB": 251,
+        "jsFiles": 8
+      }
+    },
+    "Keywords": {
+      "path": "/admin/seo/keywords",
+      "status": 200,
+      "htmlKB": 598.2,
+      "cold": 3735.8,
+      "median": 80,
+      "p95": 87.1,
+      "ttfbMedian": 3.7,
+      "browser": {
+        "wall": 159,
+        "ttfb": 46.6,
+        "dcl": 157.3,
+        "load": 157.7,
+        "fcp": 88,
+        "lcp": 444,
+        "rows": 132,
+        "dom": 4310,
+        "jsKB": 226,
+        "jsFiles": 10
+      }
+    },
+    "Keywords: search": {
+      "path": "/admin/seo/keywords?q=python+course&status=NEW",
+      "status": 200,
+      "htmlKB": 598.9,
+      "cold": 100.9,
+      "median": 90.5,
+      "p95": 91,
+      "ttfbMedian": 3.8
+    },
+    "Content": {
+      "path": "/admin/seo/content",
+      "status": 200,
+      "htmlKB": 237.9,
+      "cold": 58,
+      "median": 54.8,
+      "p95": 77.5,
+      "ttfbMedian": 4.3,
+      "browser": {
+        "wall": 388,
+        "ttfb": 90.1,
+        "dcl": 385.4,
+        "load": 385.9,
+        "fcp": 172,
+        "lcp": 504,
+        "rows": 101,
+        "dom": 1448,
+        "jsKB": 252,
+        "jsFiles": 10
+      }
+    },
+    "Technical audit": {
+      "path": "/admin/seo/audit",
+      "status": 200,
+      "htmlKB": 514,
+      "cold": 75.4,
+      "median": 61.2,
+      "p95": 84.4,
+      "ttfbMedian": 4.9,
+      "browser": {
+        "wall": 267,
+        "ttfb": 108.7,
+        "dcl": 255.2,
+        "load": 264.3,
+        "fcp": 156,
+        "lcp": 512,
+        "rows": 202,
+        "dom": 3405,
+        "jsKB": 252,
+        "jsFiles": 10
+      }
+    },
+    "Reports": {
+      "path": "/admin/seo/reports",
+      "status": 200,
+      "htmlKB": 130.6,
+      "cold": 42.3,
+      "median": 35.7,
+      "p95": 39.2,
+      "ttfbMedian": 4.3,
+      "browser": {
+        "wall": 243,
+        "ttfb": 79.9,
+        "dcl": 235.8,
+        "load": 241,
+        "fcp": 136,
+        "lcp": 452,
+        "rows": 51,
+        "dom": 753,
+        "jsKB": 165,
+        "jsFiles": 10
+      }
+    },
+    "Analytics": {
+      "path": "/admin/analytics",
+      "status": 200,
+      "htmlKB": 113.5,
+      "cold": 154.9,
+      "median": 43.5,
+      "p95": 49.8,
+      "ttfbMedian": 4.8,
+      "browser": {
+        "wall": 231,
+        "ttfb": 63.5,
+        "dcl": 228.9,
+        "load": 229.1,
+        "fcp": 128,
+        "lcp": 460,
+        "rows": 0,
+        "dom": 467,
+        "jsKB": 242,
+        "jsFiles": 11
+      }
+    },
+    "Growth": {
+      "path": "/admin/seo/growth",
+      "status": 200,
+      "htmlKB": 106.6,
+      "cold": 82.2,
+      "median": 68.5,
+      "p95": 76.8,
+      "ttfbMedian": 4.4
+    },
+    "Automation": {
+      "path": "/admin/seo/automations",
+      "status": 200,
+      "htmlKB": 314.3,
+      "cold": 69.8,
+      "median": 63.7,
+      "p95": 98,
+      "ttfbMedian": 4.9
+    },
+    "Activity": {
+      "path": "/admin/seo/activity",
+      "status": 200,
+      "htmlKB": 161.8,
+      "cold": 58,
+      "median": 41,
+      "p95": 47,
+      "ttfbMedian": 5.1
+    },
+    "Internal links": {
+      "path": "/admin/seo/links",
+      "status": 200,
+      "htmlKB": 345.5,
+      "cold": 62.9,
+      "median": 55.1,
+      "p95": 83.4,
+      "ttfbMedian": 4.5
+    },
+    "AI usage": {
+      "path": "/admin/seo/ai-usage",
+      "status": 200,
+      "htmlKB": 167.9,
+      "cold": 167.4,
+      "median": 140.7,
+      "p95": 163.2,
+      "ttfbMedian": 3.8
+    },
+    "Agents": {
+      "path": "/admin/seo/agents",
+      "status": 200,
+      "htmlKB": 133.5,
+      "cold": 148,
+      "median": 163.4,
+      "p95": 197.6,
+      "ttfbMedian": 4.1
+    },
+    "Integration audit": {
+      "path": "/admin/seo/integration-audit",
+      "status": 200,
+      "htmlKB": 57.2,
+      "cold": 31.5,
+      "median": 22.5,
+      "p95": 28.5,
+      "ttfbMedian": 3.2
+    },
+    "Search Console": {
+      "path": "/admin/seo/search-console",
+      "status": 200,
+      "htmlKB": 56.7,
+      "cold": 21.4,
+      "median": 20.7,
+      "p95": 25.4,
+      "ttfbMedian": 3
+    },
+    "Settings": {
+      "path": "/admin/settings",
+      "status": 200,
+      "htmlKB": 60,
+      "cold": 22.4,
+      "median": 15.6,
+      "p95": 18.5,
+      "ttfbMedian": 2.7
+    },
+    "Users": {
+      "path": "/admin/users",
+      "status": 200,
+      "htmlKB": 63.8,
+      "cold": 23.1,
+      "median": 18.3,
+      "p95": 22.2,
+      "ttfbMedian": 3.1
+    },
+    "Admin performance": {
+      "path": "/admin/seo/admin-performance",
+      "status": 200,
+      "htmlKB": 92.9,
+      "cold": 35.4,
+      "median": 36.9,
+      "p95": 37.7,
+      "ttfbMedian": 3.4
+    }
+  },
+  "nav": [
+    {
+      "to": "SEO overview",
+      "ms": 111.5
+    },
+    {
+      "to": "Keywords",
+      "ms": 356.8
+    },
+    {
+      "to": "Site audit",
+      "ms": 187.7
+    },
+    {
+      "to": "Reports",
+      "ms": 137
+    },
+    {
+      "to": "Automation",
+      "ms": 147
+    },
+    {
+      "to": "Dashboard",
+      "ms": 80.5
+    }
+  ],
+  "crud": {
+    "addKeywords": 5587.5
+  },
+  "db": {
+    "seqScans": {
+      "Keyword": {
+        "scans": 177,
+        "rowsRead": 5310354
+      },
+      "AiUsage": {
+        "scans": 64,
+        "rowsRead": 3840000
+      },
+      "Job": {
+        "scans": 54,
+        "rowsRead": 1350000
+      },
+      "LinkSuggestion": {
+        "scans": 88,
+        "rowsRead": 352000
+      },
+      "ContentPlan": {
+        "scans": 60,
+        "rowsRead": 180000
+      },
+      "Article": {
+        "scans": 49,
+        "rowsRead": 29400
+      },
+      "Notification": {
+        "scans": 14,
+        "rowsRead": 21000
+      },
+      "GscDaily": {
+        "scans": 31,
+        "rowsRead": 11315
+      },
+      "Ga4Daily": {
+        "scans": 15,
+        "rowsRead": 5475
+      },
+      "Report": {
+        "scans": 14,
+        "rowsRead": 4200
+      }
+    },
+    "keywords_list_300": {
+      "executionMs": 15,
+      "planningMs": 0.4,
+      "seqScan": true
+    },
+    "keywords_search": {
+      "executionMs": 19.4,
+      "planningMs": 0.7,
+      "seqScan": true
+    },
+    "keywords_count_status": {
+      "executionMs": 8.4,
+      "planningMs": 0.4,
+      "seqScan": true
+    },
+    "gsc_top_queries_28d": {
+      "executionMs": 8.4,
+      "planningMs": 0.7,
+      "seqScan": false
+    },
+    "aiusage_month_rows": {
+      "executionMs": 6.1,
+      "planningMs": 0.7,
+      "seqScan": false
+    },
+    "jobs_recent": {
+      "executionMs": 14.6,
+      "planningMs": 0.4,
+      "seqScan": true
+    },
+    "jobs_last_by_type": {
+      "executionMs": 7.9,
+      "planningMs": 0.6,
+      "seqScan": true
+    },
+    "auditlog_recent": {
+      "executionMs": 0.1,
+      "planningMs": 0.4,
+      "seqScan": false
+    },
+    "articles_list": {
+      "executionMs": 0.5,
+      "planningMs": 0.5,
+      "seqScan": true
+    },
+    "articles_status_count": {
+      "executionMs": 0.2,
+      "planningMs": 0.5,
+      "seqScan": false
+    },
+    "audit_issues_by_severity": {
+      "executionMs": 0.3,
+      "planningMs": 0.4,
+      "seqScan": false
+    },
+    "reports_list": {
+      "executionMs": 0.3,
+      "planningMs": 0.5,
+      "seqScan": true
+    },
+    "plans_planned": {
+      "executionMs": 0.6,
+      "planningMs": 0.5,
+      "seqScan": true
+    },
+    "links_pending": {
+      "executionMs": 0.5,
+      "planningMs": 0.4,
+      "seqScan": true
+    }
+  },
+  "bundles": {
+    "totalJsKB": 1187,
+    "chunkCount": 34,
+    "largest": [
+      "223 KB 3z-62-ifnb0u2.js",
+      "152 KB 0cbf13cp377cz.js",
+      "136 KB 1z-60hogj48g_.js",
+      "119 KB 2a8lzzalaije4.js",
+      "110 KB 0cz1d0mv5g_q7.js"
+    ]
+  }
+}

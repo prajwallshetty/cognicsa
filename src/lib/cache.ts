@@ -50,9 +50,18 @@ export function cachedAt(key: string): Date | null {
   return e ? new Date(e.at) : null;
 }
 
-/** Drops every entry carrying `tag` (call after the data it summarises changes). */
-export function invalidate(...tags: string[]) {
-  for (const [k, e] of m.store) if (e.tags.some((t: string) => tags.includes(t))) m.store.delete(k);
+/**
+ * Marks every entry carrying a tag as out of date (call after the data it summarises changes). Entries with a stale window are
+ * still served once while a background refresh runs, so the write that triggered this is never made to wait for a recompute;
+ * entries without one are dropped. Pass `hard` to drop everything immediately (use for anything that must never be stale).
+ */
+export function invalidate(opts: { hard?: boolean } | string, ...tags: string[]) {
+  const hard = typeof opts === "object" && !!opts.hard;
+  const all = typeof opts === "string" ? [opts, ...tags] : tags;
+  for (const [k, e] of m.store) {
+    if (!e.tags.some((t: string) => all.includes(t))) continue;
+    if (hard || !e.stale) m.store.delete(k); else e.at = Math.min(e.at, Date.now() - e.ttl - 1);
+  }
 }
 
 export function cacheStats() {
