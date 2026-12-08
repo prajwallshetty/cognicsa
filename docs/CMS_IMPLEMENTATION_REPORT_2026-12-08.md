@@ -11,7 +11,7 @@ Status labels: VERIFIED WORKING · IMPLEMENTED — NOT YET VERIFIED · PARTIALLY
 | Suite | Result |
 |---|---|
 | Unit (`tests/unit`, includes 13 new CMS tests) | 37 / 37 |
-| **CMS end-to-end** (`tests/e2e/cms.js`) | 125 / 125 (see the re-run line at the end of this section) |
+| **CMS end-to-end** (`tests/e2e/cms.js`) | 125 / 125 (re-run after the final lint refactors: 125 / 125) |
 | Existing e2e | 48 / 48 |
 | Growth | 89 / 89 (after one test was updated, see "Changes to existing tests") |
 | AI | 77 / 77 |
