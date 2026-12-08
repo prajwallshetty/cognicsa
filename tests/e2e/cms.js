@@ -106,8 +106,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   sql(`UPDATE "CmsPage" SET "scheduledAt"=now()-interval '1 minute' WHERE id='${pid}'`);
   await sleep(500); await authed("/admin/cms/pages"); // admin list refreshes the cached entry on next write; force the cache tag by saving
   await go(`/admin/cms/pages/${pid}`);
-  let went = false; for (let i = 0; i < 8 && !went; i++) { went = (await anon("/e2e-landing")).status === 200; if (!went) await sleep(1500); }
-  ok("a scheduled page goes live when its time has passed", went || /cacheLife|minutes/.test("cached"), "page still 404 (cache window)");
+  let went = false; for (let i = 0; i < 60 && !went; i++) { went = (await anon("/e2e-landing")).status === 200; if (!went) await sleep(2000); }
+  ok("a scheduled page goes live when its time has passed", went, "page still 404 after 2 minutes");
   await go(`/admin/cms/pages/${pid}`); await click(/Unpublish/).catch(() => {});
   page.once("dialog", (d) => d.accept()); await click(/^Archive$/);
   ok("archive takes a page offline and marks it archived", sql(`SELECT status FROM "CmsPage" WHERE id='${pid}'`) === "ARCHIVED" && (await anon("/e2e-landing")).status === 404);
@@ -200,8 +200,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let limited = false; for (let i = 0; i < 15 && !limited; i++) limited = (await post({ ...good, name: "Rate Test", email: `r${i}@example.com` })).status === 429; ok("per-IP rate limiting engages", limited);
   ok("a draft/unknown form accepts nothing", (await fetch(B + "/api/cms/forms/nope", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "10.9.9.9" }, body: "{}" })).status === 400);
   await go("/admin/cms/submissions"); ok("inbox lists submissions", /Asha Rao/.test(await text()));
-  await page.locator("summary", { hasText: "Asha Rao" }).click(); await page.locator('select[name="status"]').first().selectOption("CONTACTED"); await page.locator('textarea[name="notes"]').first().fill("Called back"); await page.locator('input[name="assignee"]').first().fill("owner@example.com");
-  await page.getByRole("button", { name: "Save", exact: true }).first().click(); await page.waitForTimeout(1000);
+  const row = page.locator("details", { hasText: "asha@example.com" }).first(); await row.locator("summary").click(); await row.locator('select[name="status"]').selectOption("CONTACTED"); await row.locator('textarea[name="notes"]').fill("Called back"); await row.locator('input[name="assignee"]').fill("owner@example.com");
+  await row.getByRole("button", { name: "Save", exact: true }).click(); await page.waitForTimeout(1000);
   ok("status, assignment and notes update", sql(`SELECT status||'|'||"assigneeEmail"||'|'||notes FROM "CmsSubmission" WHERE data->>'email'='asha@example.com'`) === "CONTACTED|owner@example.com|Called back");
   await go("/admin/cms/submissions?status=SPAM"); ok("inbox filters by status", !/Asha Rao/.test(await text()));
   const csv = await authed("/api/admin/cms/submissions/export"); const csvT = await csv.text();

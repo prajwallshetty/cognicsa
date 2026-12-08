@@ -185,6 +185,8 @@ export async function getPublicPage(slug: string) {
   cacheTag(tagFor(slug), "cms-pages");
   cacheLife("minutes");
   const p = await db().cmsPage.findUnique({ where: { slug }, select: { id: true, status: true, scheduledAt: true, published: true, visibility: true, publishedAt: true, updatedAt: true } });
+  // A scheduled page must appear on time without anyone touching the cache: re-check at least once a minute (sooner when the time is near).
+  if (p?.status === "SCHEDULED" && p.scheduledAt) cacheLife({ stale: 0, revalidate: Math.max(1, Math.min(60, Math.ceil((p.scheduledAt.getTime() - Date.now()) / 1000))), expire: 300 });
   if (!p || !p.published) return null;
   const live = p.status === "PUBLISHED" || (p.status === "SCHEDULED" && p.scheduledAt != null && p.scheduledAt.getTime() <= Date.now());
   if (!live) return null;
