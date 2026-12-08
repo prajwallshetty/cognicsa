@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/auth/session";
 import { db } from "@/lib/prisma";
 import { guard, str, type Res } from "@/lib/admin-action";
-import { addSeeds, suggestForPages } from "@/lib/seo/keywords";
+import { addSeeds, importStudentKeywords, suggestForPages } from "@/lib/seo/keywords";
 import { runNow } from "@/lib/services/jobs/run-now";
 import { archiveKeyword, restoreKeyword, seedStrategy } from "@/lib/seo/keyword-engine";
 
@@ -61,4 +61,24 @@ export async function archiveAction(_p: Res, fd: FormData): Promise<Res> {
 }
 export async function restoreAction(_p: Res, fd: FormData): Promise<Res> {
   return guard("seo.keywords", async (u) => { const id = str(fd, "id"); await restoreKeyword(id); await audit(u, "keyword.restore", "Keyword", id); done(); return "Restored."; });
+}
+
+export async function importStudentSet(): Promise<Res> {
+  return guard("seo.keywords", async (u) => {
+    const r = await importStudentKeywords();
+    await audit(u, "keywords.import", undefined, undefined, r);
+    done();
+    return `${r.added} added, ${r.updated} updated, ${r.unchanged} already imported. ${r.flagged} need verification before use. ${r.flaggedOlder ? `${r.flaggedOlder} older keyword(s) were also flagged. ` : ""}${r.enriched ? `${r.enriched} received provider metrics.` : "No provider metrics (none invented)."}`;
+  });
+}
+
+/** An administrator confirms (or withdraws) that the offering behind a keyword is real. */
+export async function setKeywordVerified(_p: Res, fd: FormData): Promise<Res> {
+  return guard("seo.keywords", async (u) => {
+    const verified = str(fd, "verified") === "1";
+    const k = await db().keyword.update({ where: { id: str(fd, "id") }, data: { needsVerification: !verified, verifiedBy: verified ? u.email : null, verifiedAt: verified ? new Date() : null } });
+    await audit(u, verified ? "keywords.verify" : "keywords.unverify", "Keyword", k.id, { term: k.term });
+    done();
+    return verified ? "Marked verified." : "Flagged for verification.";
+  });
 }

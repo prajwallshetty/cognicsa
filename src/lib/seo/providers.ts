@@ -24,18 +24,20 @@ async function dfs(path: string, body: unknown, auth: string) {
   return j;
 }
 
+export type KeywordMetrics = { volume: number | null; difficulty: number | null; cpc: number | null; competition: number | null };
+
 /** Monthly search volume (Google Ads data) and keyword difficulty for India. Returns only terms the provider answered for. */
-export async function fetchKeywordMetrics(terms: string[]): Promise<Map<string, { volume: number | null; difficulty: number | null }>> {
+export async function fetchKeywordMetrics(terms: string[]): Promise<Map<string, KeywordMetrics>> {
   const auth = await dfsAuth();
-  const out = new Map<string, { volume: number | null; difficulty: number | null }>();
+  const out = new Map<string, KeywordMetrics>();
   if (!auth || !terms.length) return out;
   const loc = { location_code: 2356, language_code: "en" }; // India
   const vol = await dfs("/v3/keywords_data/google_ads/search_volume/live", [{ keywords: terms.slice(0, 700), ...loc }], auth);
-  for (const r of (vol.tasks?.[0]?.result ?? []) as { keyword: string; search_volume: number | null }[]) out.set(r.keyword.toLowerCase(), { volume: r.search_volume ?? null, difficulty: null });
+  for (const r of (vol.tasks?.[0]?.result ?? []) as { keyword: string; search_volume: number | null; cpc?: number | null; competition_index?: number | null }[]) out.set(r.keyword.toLowerCase(), { volume: r.search_volume ?? null, difficulty: null, cpc: r.cpc ?? null, competition: r.competition_index ?? null });
   try {
     const diff = await dfs("/v3/dataforseo_labs/google/bulk_keyword_difficulty/live", [{ keywords: terms.slice(0, 1000), ...loc }], auth);
     for (const r of (diff.tasks?.[0]?.result?.[0]?.items ?? []) as { keyword: string; keyword_difficulty: number | null }[]) {
-      const cur = out.get(r.keyword.toLowerCase()) ?? { volume: null, difficulty: null };
+      const cur = out.get(r.keyword.toLowerCase()) ?? { volume: null, difficulty: null, cpc: null, competition: null };
       out.set(r.keyword.toLowerCase(), { ...cur, difficulty: r.keyword_difficulty ?? null });
     }
   } catch {

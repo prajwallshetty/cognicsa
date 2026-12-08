@@ -227,6 +227,15 @@ model Keyword {
   archiveReason String?
   landingPage   String?
   blogTopic     String?
+  category      String? // Internship | VTU | AI Training | ... (see lib/seo/student-keywords.ts)
+  location      String?
+  cpc           Float? // only when supplied by a connected data provider (USD)
+  competition   Int? // 0-100 ad competition, only from a connected data provider
+  /// True when the phrase implies an offering that nobody has confirmed. Never used in content while true.
+  needsVerification Boolean   @default(false)
+  verificationNote  String?
+  verifiedBy        String?
+  verifiedAt        DateTime?
   plans         ContentPlan[]
 }
 

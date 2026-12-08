@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/prisma";
 import { ai, QuotaDeferred } from "@/lib/integrations/ai/orchestrator";
 import { parseJson } from "@/lib/integrations/ai/tasks";
+import { claimReason } from "./student-keywords";
 import { assignRoles, claimSensitive, findDuplicates, heuristicIntent, normTerm, opportunityFrom, priorityFor, relevance } from "./keyword-rules";
 import { strategySeeds } from "./strategy";
 import { audit as auditLog } from "@/lib/auth/session";
@@ -15,7 +16,7 @@ export async function seedStrategy(log: Log = () => {}) {
   let added = 0;
   for (const s of strategySeeds()) {
     const term = normTerm(s.term);
-    const r = await db().keyword.upsert({ where: { term }, create: { term, isSeed: true, source: "strategy", researchedAt: new Date(), cluster: s.area, notes: claimSensitive(term) ? "Claim-sensitive: target the demand, but do not claim free access, affiliation, certificates or placements unless confirmed." : null }, update: { isSeed: true } });
+    const r = await db().keyword.upsert({ where: { term }, create: { term, isSeed: true, needsVerification: claimReason(term) !== null, verificationNote: claimReason(term), source: "strategy", researchedAt: new Date(), cluster: s.area, notes: claimSensitive(term) ? "Claim-sensitive: target the demand, but do not claim free access, affiliation, certificates or placements unless confirmed." : null }, update: { isSeed: true } });
     if (Date.now() - r.createdAt.getTime() < 5000) added++;
   }
   log(`Strategy seeds: ${added} new`);
@@ -86,7 +87,9 @@ export async function maintainKeywords(log: Log = () => {}) {
   rows = await db().keyword.findMany({ where: { status: ACTIVE }, take: 5000 });
   const roles = assignRoles(rows.map((r) => ({ id: r.id, cluster: r.cluster, score: r.score, isSeed: r.isSeed })));
   for (const r of rows) {
-    const role = roles.get(r.id) ?? null, priority = priorityFor(r.score, r.isSeed);
+    const role = roles.get(r.id) ?? null;
+    // Without a score there is nothing better than the priority already set (for example by an import).
+    const priority = r.score == null && r.priority != null ? r.priority : priorityFor(r.score, r.isSeed);
     if (r.role !== role || r.priority !== priority) { await db().keyword.update({ where: { id: r.id }, data: { role, priority } }); res.roles++; }
   }
 
@@ -121,7 +124,7 @@ export async function gscOpportunities(log: Log = () => {}) {
     const ex = existing.get(term);
     if (ex) { if (ex.status !== "ARCHIVED") { await db().keyword.update({ where: { id: ex.id }, data: { notes: opp.note, researchedAt: new Date() } }); updated++; } continue; }
     if (created >= 50) continue;
-    await db().keyword.create({ data: { term, source: "gsc", researchedAt: new Date(), notes: opp.note, intent: heuristicIntent(term) } });
+    await db().keyword.create({ data: { term, needsVerification: claimReason(term) !== null, verificationNote: claimReason(term), source: "gsc", researchedAt: new Date(), notes: opp.note, intent: heuristicIntent(term) } });
     created++;
   }
   log(`Search Console opportunities: ${found} found, ${created} new keywords, ${updated} refreshed`);

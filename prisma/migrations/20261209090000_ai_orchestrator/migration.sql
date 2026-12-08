@@ -16,7 +16,13 @@ CREATE TABLE "ProviderState" (
   CONSTRAINT "ProviderState_pkey" PRIMARY KEY ("provider")
 );
 
-ALTER TABLE "Keyword" ADD COLUMN "source" TEXT, ADD COLUMN "researchedAt" TIMESTAMP(3), ADD COLUMN "priority" INTEGER, ADD COLUMN "role" TEXT,
+-- "source" and "priority" may already exist as text from 20261208120000_keyword_research_fields.
+ALTER TABLE "Keyword" ADD COLUMN IF NOT EXISTS "source" TEXT, ADD COLUMN "researchedAt" TIMESTAMP(3), ADD COLUMN IF NOT EXISTS "priority" INTEGER, ADD COLUMN "role" TEXT,
   ADD COLUMN "duplicateOfId" TEXT, ADD COLUMN "archivedAt" TIMESTAMP(3), ADD COLUMN "archiveReason" TEXT, ADD COLUMN "landingPage" TEXT, ADD COLUMN "blogTopic" TEXT;
+-- Convert HIGH/MEDIUM/LOW to the 1-5 scale, and the old primary flag to "role".
+ALTER TABLE "Keyword" ALTER COLUMN "priority" TYPE INTEGER
+  USING (CASE "priority"::text WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 3 WHEN 'LOW' THEN 4 ELSE "priority"::text::INTEGER END);
+UPDATE "Keyword" SET "role" = CASE WHEN "isPrimary" THEN 'PRIMARY' ELSE 'SECONDARY' END WHERE "category" IS NOT NULL;
+ALTER TABLE "Keyword" DROP COLUMN "isPrimary";
 ALTER TABLE "ContentPlan" ADD COLUMN "priority" INTEGER, ADD COLUMN "source" TEXT, ADD COLUMN "brief" JSONB, ADD COLUMN "briefAt" TIMESTAMP(3);
 ALTER TABLE "Job" ADD COLUMN "priority" INTEGER NOT NULL DEFAULT 5;

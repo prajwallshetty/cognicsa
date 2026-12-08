@@ -69,6 +69,7 @@ export async function generateArticle(planId: string, log: (m: string) => void =
   }
   const course = offerings.find((o) => o.slug === plan.courseSlug) ?? offerings[0];
   const category = categories.find((c) => c.slug === plan.category)?.slug ?? categories[0].slug;
+  if (plan.keyword?.needsVerification) throw new Error(`The keyword “${plan.keyword.term}” needs verification before it can be used in content. ${plan.keyword.verificationNote ?? ""}`);
   const keyword = plan.keyword?.term ?? null;
 
   log(`Researching "${plan.topic}"`);
