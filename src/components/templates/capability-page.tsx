@@ -27,7 +27,7 @@ function CapabilityEmblem({ c }: { c: Capability }) {
         </div>
       </div>
       <ul aria-hidden className="absolute inset-x-6 bottom-6 flex flex-wrap justify-center gap-2">
-        {c.stack[0].items.slice(0, 3).map((s) => (
+        {(c.stack[0]?.items ?? []).slice(0, 3).map((s) => (
           <li key={s} className="rounded-full border border-line bg-white/90 px-3 py-1 font-mono text-[0.6875rem] text-muted">
             {s}
           </li>
@@ -91,7 +91,7 @@ export function CapabilityPage({ c }: { c: Capability }) {
         </ul>
       </section>
 
-      <section className="relative overflow-hidden bg-navy-900 py-24 text-white lg:py-32">
+      {c.scenarios.length > 0 && <section className="relative overflow-hidden bg-navy-900 py-24 text-white lg:py-32">
         <div aria-hidden className="bg-grid-dark mask-radial absolute inset-0" />
         <div className="container-x relative">
           <SectionHeading tone="dark" eyebrow="Where it applies" title="Problems this work is built to solve." />
@@ -107,7 +107,7 @@ export function CapabilityPage({ c }: { c: Capability }) {
             ))}
           </ul>
         </div>
-      </section>
+      </section>}
 
       <section className="container-x py-24 lg:py-32">
         <div className="grid gap-14 lg:grid-cols-2 lg:gap-20">
@@ -149,9 +149,11 @@ export function CapabilityPage({ c }: { c: Capability }) {
         </div>
       </section>
 
-      <div className="bg-mist">
-        <Faq items={c.faqs} />
-      </div>
+      {c.faqs.length > 0 && (
+        <div className="bg-mist">
+          <Faq items={c.faqs} />
+        </div>
+      )}
 
       <section className="container-x pt-24 lg:pt-32">
         <SectionHeading eyebrow="More capabilities" title="Explore related capabilities." />

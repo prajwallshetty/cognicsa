@@ -1,16 +1,13 @@
-import type { Metadata } from "next";
-import { getCapability } from "@/lib/content/technologies";
-import { pageMetadata } from "@/lib/seo";
 import { CapabilityPage } from "@/components/templates/capability-page";
+import { liveService, serviceMetadata } from "@/lib/cms/live";
 import { withSeoOverrides } from "@/lib/seo/page-metadata";
 
-const c = getCapability("software-engineering");
+// Built-in content, with any published CMS service entry for this slug merged in field by field.
+const slug = "software-engineering";
 
-const metadata: Metadata = pageMetadata({ title: c.metaTitle, description: c.metaDescription, path: c.href });
-
-export default function Page() {
-  return <CapabilityPage c={c} />;
+export default async function Page() {
+  return <CapabilityPage c={(await liveService(slug))!} />;
 }
 
 // Applies SEO titles/descriptions approved in the admin panel (/admin/seo); unchanged when there are none.
-export const generateMetadata = withSeoOverrides(metadata);
+export const generateMetadata = withSeoOverrides(() => serviceMetadata(slug));

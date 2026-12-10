@@ -88,6 +88,7 @@ export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivisi
   const statusRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const programmeRef = useRef<string | undefined>(undefined);
+  const enquiryTypeRef = useRef<string | undefined>(undefined);
 
   // Hidden values only known in the browser: time trap and campaign source.
   // Set after mount (keeps prerendering deterministic) and again after React resets the form.
@@ -108,9 +109,10 @@ export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivisi
     if (state.status === "success") {
       formRef.current?.reset();
       // Only after the enquiry was actually delivered. No names, emails or messages, just what kind of enquiry it was.
-      track("contact_form_submit", { form_type: kind, division });
+      track("contact_form_submit", { form_type: kind, division, enquiry_type: enquiryTypeRef.current });
       trackDivisionEnquiry(division, "form");
       if (kind === "academy") track("course_registration", { programme: programmeRef.current });
+      if (enquiryTypeRef.current === "Technology project") track("service_enquiry", { method: "form" });
     }
   }, [state, kind, division]);
 
@@ -130,6 +132,7 @@ export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivisi
     } else {
       setClientErrors({});
       programmeRef.current = data.programme;
+      enquiryTypeRef.current = data.enquiryType;
     }
   }
 

@@ -13,6 +13,9 @@ import * as forms from "@/lib/cms/forms";
 import { saveCmsSettings } from "@/lib/cms/settings";
 import { deleteMedia, replaceUpload } from "@/lib/cms/media";
 import { SUBMISSION_STATUSES } from "@/lib/cms/form-rules";
+import { capabilities } from "@/lib/content/technologies";
+import { programmes } from "@/lib/content/programmes";
+import { capabilityToEntry, programmeToEntry } from "@/lib/cms/live-content";
 
 type U = { email: string; role: string; id: string };
 const actor = (u: U) => ({ email: u.email, role: u.role as Role });
@@ -84,6 +87,26 @@ export async function entryStatusAction(id: string, to: "PUBLISHED" | "DRAFT" | 
 }
 export async function deleteEntryAction(id: string, type: string): Promise<Res> {
   return guard("cms.publish", async (u) => { await entries.deleteEntry(actor(u), id); await audit(u, "cms.entry.delete", "CmsEntry", id); refresh(`/admin/cms/${type}`); return "Deleted."; });
+}
+
+/**
+ * Copies the website's built-in services or courses into the CMS as drafts, so they can be edited there. Nothing on the
+ * site changes until an entry is published, and a published copy renders exactly like the built-in page. Entries whose
+ * slug already exists are left alone, so running it twice creates no duplicates.
+ */
+export async function importBuiltInAction(_p: Res, fd: FormData): Promise<Res> {
+  const type = str(fd, "type");
+  return guard("cms.edit", async (u) => {
+    const items = type === "service" ? capabilities.map(capabilityToEntry) : type === "course" ? programmes.map(programmeToEntry) : null;
+    if (!items) throw new Error("Only services and courses can be imported.");
+    const have = new Set((await db().cmsEntry.findMany({ where: { type, slug: { in: items.map((i) => i.slug) } }, select: { slug: true } })).map((r) => r.slug));
+    const todo = items.map((it, i) => ({ ...it, sortOrder: (i + 1) * 10 })).filter((it) => !have.has(it.slug));
+    for (const it of todo) await entries.saveEntry(actor(u), type, null, it);
+    await audit(u, "cms.entry.import", "CmsEntry", type, { imported: todo.map((t) => t.slug), skipped: [...have] });
+    refresh(`/admin/cms/${type}`);
+    if (!todo.length) return "Everything is already in the CMS. Nothing was imported.";
+    return `Imported ${todo.length} as draft${todo.length === 1 ? "" : "s"}${have.size ? ` (${have.size} already existed and were left unchanged)` : ""}. The live pages are unchanged until you publish an entry.`;
+  });
 }
 
 // ---------- menus

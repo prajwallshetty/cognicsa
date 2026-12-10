@@ -8,7 +8,7 @@ import { Badge, PageTitle, Panel, Table, fieldCls, labelCls, td, th } from "@/co
 import { createManual, draftFromPlan, saveWeeklyDrafts } from "./actions";
 import { ServerLimits } from "@/components/admin/server-limits";
 
-const tone = { DRAFT: "muted", IN_REVIEW: "warn", APPROVED: "info", PUBLISHED: "ok", REJECTED: "bad" } as const;
+const tone = { DRAFT: "muted", IN_REVIEW: "warn", APPROVED: "info", PUBLISHED: "ok", REJECTED: "bad", ARCHIVED: "muted" } as const;
 
 export default async function ContentPage() {
   const user = await requirePage("content.edit");

@@ -80,14 +80,16 @@ export function ProgrammePage({ p }: { p: Programme }) {
       <section className="container-x py-24 lg:py-32">
         <div className="grid gap-14 lg:grid-cols-2">
           <SectionHeading eyebrow="Overview" title={p.overview.heading} description={p.overview.text} />
-          <Reveal delay={0.1} className="lg:pt-14">
-            <h3 className="font-mono text-xs tracking-[0.12em] text-subtle uppercase">Who it is for</h3>
-            <p className="mt-4 text-lg leading-relaxed text-ink">{p.audience}</p>
-          </Reveal>
+          {p.audience && (
+            <Reveal delay={0.1} className="lg:pt-14">
+              <h3 className="font-mono text-xs tracking-[0.12em] text-subtle uppercase">Who it is for</h3>
+              <p className="mt-4 text-lg leading-relaxed text-ink">{p.audience}</p>
+            </Reveal>
+          )}
         </div>
       </section>
 
-      <section id="curriculum" className="scroll-mt-24 bg-mist py-24 lg:py-32">
+      {p.modules.length > 0 && <section id="curriculum" className="scroll-mt-24 bg-mist py-24 lg:py-32">
         <div className="container-x">
           <SectionHeading eyebrow="Course details" title={p.curriculumHeading} />
           <ol className="mt-14 grid gap-4 md:grid-cols-2">
@@ -110,9 +112,9 @@ export function ProgrammePage({ p }: { p: Programme }) {
           </ol>
           <p className="mt-8 text-sm text-muted">Timings are indicative and may vary by batch and learning mode. Fees and dates are shared during counselling.</p>
         </div>
-      </section>
+      </section>}
 
-      <section className="container-x py-24 lg:py-32">
+      {p.outcomes.length > 0 && <section className="container-x py-24 lg:py-32">
         <div className="grid gap-14 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <SectionHeading eyebrow="Learning outcomes" title="What you will be able to do." />
@@ -126,11 +128,13 @@ export function ProgrammePage({ p }: { p: Programme }) {
             ))}
           </ul>
         </div>
-      </section>
+      </section>}
 
-      <div className="bg-mist">
-        <Faq items={p.faqs} />
-      </div>
+      {p.faqs.length > 0 && (
+        <div className="bg-mist">
+          <Faq items={p.faqs} />
+        </div>
+      )}
 
       <nav aria-label="Other programmes" className="container-x py-16">
         <h2 className="font-mono text-xs tracking-[0.12em] text-subtle uppercase">Other programmes</h2>

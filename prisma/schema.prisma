@@ -20,6 +20,7 @@ enum ArticleStatus {
   APPROVED
   PUBLISHED
   REJECTED
+  ARCHIVED
 }
 
 enum JobStatus {

@@ -24,10 +24,13 @@ async function bundle() {
   } catch { return null; }
 }
 
+/** The reporting window, read once per request (outside render so the component stays pure). */
+const window24h = () => { const now = new Date(); return { now, since: new Date(now.getTime() - 24 * 3_600_000) }; };
+
 export default async function AdminPerformancePage() {
   await requirePage("settings.credentials");
   await flush(); // include what this server instance has buffered but not yet written
-  const now = new Date(), since = new Date(Date.now() - 24 * 3_600_000);
+  const { now, since } = window24h();
   const [dbRows, actions, pages, vitals, jobs, queue, failedAi, bun] = await Promise.all([
     metrics("db", since), metrics("action", since), metrics("page", since), metrics("vital", since),
     db().$queryRaw<{ type: string; n: bigint; avg_ms: number; max_ms: number; failed: bigint }[]>`SELECT type, count(*) n, avg(extract(epoch FROM ("finishedAt" - "startedAt")) * 1000) avg_ms, max(extract(epoch FROM ("finishedAt" - "startedAt")) * 1000) max_ms, count(*) FILTER (WHERE status = 'FAILED') failed FROM "Job" WHERE "finishedAt" >= ${since} AND "startedAt" IS NOT NULL GROUP BY type ORDER BY avg_ms DESC NULLS LAST LIMIT 15`,

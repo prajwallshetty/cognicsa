@@ -11,7 +11,7 @@ import { absoluteUrl } from "@/lib/seo";
 import { ActionForm, Submit } from "@/components/admin/forms";
 import { Blocks } from "@/components/blog/rich-text";
 import { Badge, PageTitle, Panel, fieldCls, labelCls } from "@/components/admin/ui";
-import { assign, regenerate, saveArticle, transition } from "../actions";
+import { assign, deleteArticle, regenerate, saveArticle, transition } from "../actions";
 import type { Research } from "@/lib/blog-engine/engine";
 
 export const maxDuration = 300;
@@ -84,7 +84,14 @@ export default async function ArticlePage({ params }: PageProps<"/admin/seo/cont
               {can(role, "content.publish") && a.status === "IN_REVIEW" && <>{T("approve", "Approve", "secondary")}{T("publish", "Approve & publish", undefined, q && !q.passed ? <label className="mb-2 flex items-center gap-2 text-xs"><input type="checkbox" name="override" value="1" />Publish despite failed checks</label> : null)}</>}
               {can(role, "content.publish") && a.status === "APPROVED" && T("publish", "Publish", undefined, q && !q.passed ? <label className="mb-2 flex items-center gap-2 text-xs"><input type="checkbox" name="override" value="1" />Publish despite failed checks</label> : null)}
               {can(role, "content.publish") && a.status === "PUBLISHED" && T("unpublish", "Unpublish", "danger")}
+              {can(role, "content.publish") && a.status === "ARCHIVED" && T("restore", "Restore as draft", "secondary")}
             </div>
+            {can(role, "content.publish") && a.status !== "ARCHIVED" && (
+              <ActionForm action={transition} className="mt-3" confirm={a.status === "PUBLISHED" ? "Archive this article? It will be removed from the website (kept here with its history)." : "Archive this article?"}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="action" value="archive" /><Submit variant="secondary">Archive</Submit></ActionForm>
+            )}
+            {can(role, "content.publish") && ["DRAFT", "REJECTED", "ARCHIVED"].includes(a.status) && (
+              <ActionForm action={deleteArticle} className="mt-3" confirm="Delete this article permanently, with all its versions? This cannot be undone."><input type="hidden" name="id" value={a.id} /><Submit variant="danger">Delete permanently</Submit></ActionForm>
+            )}
             {can(role, "content.publish") && ["IN_REVIEW", "APPROVED"].includes(a.status) && (
               <ActionForm action={transition} className="mt-4"><input type="hidden" name="id" value={a.id} /><input type="hidden" name="action" value="schedule" />
                 <label className={labelCls} htmlFor="when">Approve and schedule (India time)</label><input id="when" name="when" type="datetime-local" required className={fieldCls} />

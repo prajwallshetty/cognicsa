@@ -27,8 +27,8 @@ export function Submit({ children, className, variant = "primary", pendingText =
   );
 }
 
-/** A form bound to a server action that shows its success/error message inline. */
-export function ActionForm({ action, children, className, resetOnSuccess, onData, refreshOnSuccess }: { refreshOnSuccess?: boolean; action: (prev: Res, fd: FormData) => Promise<Res>; children: React.ReactNode; className?: string; resetOnSuccess?: boolean; onData?: (d: unknown) => void }) {
+/** A form bound to a server action. `confirm` asks before running it (for deletions and other irreversible steps). */
+export function ActionForm({ action, children, className, resetOnSuccess, onData, refreshOnSuccess, confirm }: { confirm?: string; refreshOnSuccess?: boolean; action: (prev: Res, fd: FormData) => Promise<Res>; children: React.ReactNode; className?: string; resetOnSuccess?: boolean; onData?: (d: unknown) => void }) {
   const [state, formAction] = useActionState(action, null as Res);
   const ref = useRef<HTMLFormElement>(null);
   const router = useRouter();
@@ -39,7 +39,7 @@ export function ActionForm({ action, children, className, resetOnSuccess, onData
     if (state?.data && onData) onData(state.data);
   }, [state, resetOnSuccess, onData, refreshOnSuccess, router]);
   return (
-    <form ref={ref} action={formAction} className={className}>
+    <form ref={ref} action={formAction} className={className} onSubmit={confirm ? (e) => { if (!window.confirm(confirm)) e.preventDefault(); } : undefined}>
       {children}
       <div aria-live="polite" className="mt-2 empty:hidden">
         {state?.ok && <p className="flex items-start gap-2 text-sm text-success"><CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />{state.ok}</p>}

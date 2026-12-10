@@ -87,7 +87,7 @@ export async function assign(_p: Res, fd: FormData): Promise<Res> {
   });
 }
 
-type Action = "submit" | "approve" | "schedule" | "reject" | "publish" | "unpublish";
+type Action = "submit" | "approve" | "schedule" | "reject" | "publish" | "unpublish" | "archive" | "restore";
 export async function transition(_p: Res, fd: FormData): Promise<Res> {
   const action = str(fd, "action") as Action;
   const cap = action === "submit" ? "content.edit" : "content.publish";
@@ -111,11 +111,14 @@ export async function transition(_p: Res, fd: FormData): Promise<Res> {
       await publishArticle(id, u.name);
       if (a.source === "AI") await announcePublished(a.slug);
     } else if (action === "unpublish") { await db().article.update({ where: { id }, data: { status: "DRAFT", approvedHash: null, scheduledFor: null } }); updateTag("posts"); updateTag("links"); }
+    // Archiving keeps the article and its history but takes it off the site; restoring returns it as a draft.
+    else if (action === "archive") { await db().article.update({ where: { id }, data: { status: "ARCHIVED", approvedHash: null, scheduledFor: null } }); if (a.status === "PUBLISHED") { updateTag("posts"); updateTag("links"); } }
+    else if (action === "restore") { if (a.status !== "ARCHIVED") throw new Error("Only archived articles can be restored."); await db().article.update({ where: { id }, data: { status: "DRAFT" } }); }
     else throw new Error("Unknown action.");
     await snapshot(id, u, action);
     await audit(u, `article.${action}`, "Article", id);
     refresh(id);
-    return { submit: "Submitted for review.", approve: "Approved. Publish when ready.", schedule: "Approved and scheduled.", reject: "Sent back with your note.", publish: "Published — it is live on the site.", unpublish: "Unpublished and removed from the site." }[action];
+    return { submit: "Submitted for review.", approve: "Approved. Publish when ready.", schedule: "Approved and scheduled.", reject: "Sent back with your note.", publish: "Published — it is live on the site.", unpublish: "Unpublished and removed from the site.", archive: "Archived. It is off the site and kept with its history.", restore: "Restored as a draft." }[action];
   });
 }
 
@@ -138,4 +141,22 @@ export async function saveWeeklyDrafts(_p: Res, fd: FormData): Promise<Res> {
     refresh();
     return `Weekly drafts set to ${n}.`;
   });
+}
+
+/** Permanently deletes an article that is not live (draft, rejected or archived). Its revisions go with it; a research topic that produced it is kept. */
+export async function deleteArticle(_p: Res, fd: FormData): Promise<Res> {
+  let done = false;
+  const r = await guard("content.publish", async (u) => {
+    const id = str(fd, "id");
+    const a = await db().article.findUniqueOrThrow({ where: { id }, select: { status: true, slug: true, title: true } });
+    if (!["DRAFT", "REJECTED", "ARCHIVED"].includes(a.status)) throw new Error("Unpublish or archive the article before deleting it.");
+    await db().blogTopic.updateMany({ where: { articleId: id }, data: { articleId: null, status: "RESEARCHED", note: `Article "${a.title.slice(0, 80)}" was deleted.` } });
+    await db().article.delete({ where: { id } });
+    await audit(u, "article.delete", "Article", id, { slug: a.slug, title: a.title });
+    refresh();
+    done = true;
+    return "Deleted.";
+  });
+  if (done) redirect("/admin/cms/blog");
+  return r;
 }
