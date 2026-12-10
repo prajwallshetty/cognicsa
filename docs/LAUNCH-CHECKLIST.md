@@ -6,7 +6,7 @@ checklist covers deploying it together with the admin modules.
 ## A. Website
 - [ ] Items in README → *Content that needs confirming before launch* resolved (contact details, legal pages, products)
 - [ ] Form delivery configured (`RESEND_*` or `ENQUIRY_WEBHOOK_URL`) and a real test submission received from each form
-- [ ] `NEXT_PUBLIC_SITE_URL=https://cognicsa.com` in production
+- [ ] `NEXT_PUBLIC_SITE_URL=https://cognicsa.com` in production, **and the hosting platform serves that same host** (apex primary, `www` redirecting to it). A mismatch makes every canonical and sitemap URL a redirect and Google reports "URL is unknown"
 
 ## B. Deploy
 - [ ] Deploy the repository root (one app) to the host; HTTPS
