@@ -23,6 +23,7 @@ const nav: { href: string; label: string; icon: typeof Gauge; cap: Capability }[
   { href: "/admin/seo/tracking", label: "Tracking", icon: Radar, cap: "seo.audit" },
   { href: "/admin/seo/performance", label: "Core Web Vitals", icon: Zap, cap: "seo.audit" },
   { href: "/admin/seo/search-console", label: "Search Console", icon: Globe, cap: "seo.audit" },
+  { href: "/admin/seo/visibility", label: "Visibility & brand", icon: Radar, cap: "seo.audit" },
   { href: "/admin/seo/optimizer", label: "Page optimizer", icon: Wand2, cap: "seo.optimizer" },
   { href: "/admin/seo/links", label: "Internal links", icon: Link2, cap: "seo.links" },
   { href: "/admin/seo/reports", label: "Reports", icon: BarChart3, cap: "seo.reports" },

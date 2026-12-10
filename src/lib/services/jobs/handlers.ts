@@ -1,4 +1,5 @@
 import "server-only";
+import { indexingSyncJob, brandAnalysisJob, socialReportJob, servicePerformanceJob } from "@/lib/seo/visibility-jobs";
 import { automationConfig } from "@/lib/services/system/automation-config";
 import { db } from "@/lib/prisma";
 import { credentialStatus, getSecret, recordTest, type CredentialProvider } from "@/lib/credentials";
@@ -232,6 +233,10 @@ export const handlers: Record<string, Handler> = {
     const briefs = await briefPendingPlans(3, log);
     return { ...g, briefs };
   },
+  async indexing_sync(_p, log) { return indexingSyncJob(log); },
+  async brand_query_analysis(_p, log) { return brandAnalysisJob(log); },
+  async social_referral_report(_p, log) { return socialReportJob(log); },
+  async service_page_analysis(_p, log) { return servicePerformanceJob(log); },
   async seo_maintenance(_p, log) { return maintenanceCheck(log); },
   async daily_report(_p, log) { return saveOps("daily", log); },
   async weekly_report(_p, log) { return saveOps("weekly", log, true); },

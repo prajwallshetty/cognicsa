@@ -194,6 +194,8 @@ const CTRL = [["/technologies/artificial-intelligence", "ai course in bengaluru"
   // ---------- 9. Leads / enquiries ----------
   const pg2 = await ctx.newPage();
   await pg2.goto(B + "/academy/programmes/software-development-training", { referer: "https://www.google.com/", waitUntil: "networkidle" });
+  // The landing page records the referrer once it has hydrated; wait for that instead of racing it (networkidle can fire first).
+  await pg2.waitForFunction(() => sessionStorage.getItem("cognicsa-attribution"), null, { timeout: 15000 });
   await pg2.goto(B + "/contact", { waitUntil: "networkidle" });
   await pg2.getByRole("tab", { name: /Academy/ }).click();
   await pg2.fill('input[name="name"]', "Asha Rao"); await pg2.fill('input[name="phone"]', "9876543210"); await pg2.fill('input[name="email"]', "asha@example.com");

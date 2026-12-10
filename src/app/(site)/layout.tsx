@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Inter, Geist, Geist_Mono } from "next/font/google";
 import { site } from "@/lib/site";
-import { JsonLd, ORG_ID, WEBSITE_ID, locality } from "@/lib/seo";
+import { JsonLd, ORG_ID, WEBSITE_ID } from "@/lib/seo";
+import { OrganizationSchema } from "@/components/seo/org-schema";
 import { CmsHeader, CmsAnnouncement } from "@/components/cms/site-chrome";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { Logo } from "@/components/layout/logo";
@@ -46,26 +47,6 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
-const organizationLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  "@id": ORG_ID,
-  name: site.name,
-  url: site.url,
-  logo: `${site.url}/brand/cognicsa-logo.png`,
-  slogan: site.tagline,
-  description: site.description,
-  email: site.contact.email,
-  address: locality,
-  areaServed: "IN",
-  sameAs: site.social.map((s) => s.href).filter(Boolean),
-  department: [
-    { "@type": "Organization", name: "Cognicsa Technologies", url: `${site.url}/technologies` },
-    { "@type": "EducationalOrganization", name: "Cognicsa Academy", url: `${site.url}/academy` },
-    { "@type": "Organization", name: "Cognicsa Innovations", url: `${site.url}/innovations` },
-  ],
-};
-
 const websiteLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -84,7 +65,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* Without JavaScript, show scroll-revealed content immediately. */}
           <style>{`[style*="opacity:0"]{opacity:1!important;transform:none!important}`}</style>
         </noscript>
-        <JsonLd data={organizationLd} />
+        <Suspense fallback={null}>
+          <OrganizationSchema />
+        </Suspense>
         <JsonLd data={websiteLd} />
         <IntroScreen />
         <MotionProvider>

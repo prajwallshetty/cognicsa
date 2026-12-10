@@ -32,7 +32,7 @@ const mock = (q) => fetch("http://localhost:3200/__set?" + q);
   await submit(page, /Sync now/);
   t = await text();
   ok("Sync now runs GA4 and Search Console jobs", /GA4:/.test(t) && /Search Console:/.test(t), t.match(/GA4:[^\n]*/)?.[0]);
-  ok("breakdowns stored (channel/device/country/city/visitor/campaign/event)", sql(`SELECT count(DISTINCT kind) FROM "Ga4Dim"`) === "7", sql(`SELECT string_agg(DISTINCT kind, ',') FROM "Ga4Dim"`));
+  ok("breakdowns stored (channel/device/country/city/visitor/campaign/event/social)", sql(`SELECT count(DISTINCT kind) FROM "Ga4Dim"`) === "8", sql(`SELECT string_agg(DISTINCT kind, ',') FROM "Ga4Dim"`));
   ok("GSC country/device stored", sql(`SELECT count(DISTINCT kind) FROM "GscDim"`) === "2");
   ok("daily + page rows carry the new metrics", Number(sql(`SELECT sum(views) FROM "Ga4Daily"`)) === 3000 && Number(sql(`SELECT sum(views) FROM "Ga4Page"`)) > 0);
   ok("sync is audit-logged", Number(sql(`SELECT count(*) FROM "AuditLog" WHERE action='analytics.sync'`)) === 1);

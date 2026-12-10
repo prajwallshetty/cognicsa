@@ -21,13 +21,16 @@ export const strategyAreas: { key: string; label: string; seeds: string[] }[] = 
   { key: "industrial-training", label: "Industrial training", seeds: ["industrial training for engineering students bengaluru", "industrial training in bengaluru for btech students"] },
   { key: "internships", label: "Engineering student internships", seeds: ["internship for engineering students in bengaluru", "software internship bengaluru for students", "ai internship for engineering students"] },
   { key: "vtu", label: "VTU internship demand", seeds: ["vtu internship", "vtu internship portal", "vtu internship for engineering students"] },
+  { key: "poland", label: "Technology services in Poland and Warsaw", seeds: ["software development company in warsaw", "custom software development in poland", "ai development services in poland", "ai automation solutions in poland", "hardware and iot solutions in poland", "digital transformation services in poland", "technology consulting in warsaw"] },
+  { key: "brand", label: "Brand", seeds: ["cognicsa", "cognicsa software", "cognicsa ai"] },
   { key: "free-internship", label: "Free internship demand (subject to availability)", seeds: ["free internship for engineering students", "free ai internship india"] },
 ];
 
 export const strategySeeds = () => strategyAreas.flatMap((a) => a.seeds.map((term) => ({ term, area: a.label })));
 
 export const strategyGuardrails = [
-  "Prioritise India and Bengaluru intent where relevant.",
+  "Prioritise India and Bengaluru intent where relevant, and Poland and Warsaw intent for the Poland terms.",
+  "Do not invent a Warsaw office address, local registration, certifications, client references or local presence beyond what the team has confirmed.",
   "Do not create many thin pages to target keywords: one strong landing page or article per cluster.",
   "Do not claim free internships, VTU approval or affiliation, guaranteed certificates or placements, or hiring partnerships unless an administrator has confirmed them.",
   "Do not invent statistics, customer stories, case studies or certifications.",

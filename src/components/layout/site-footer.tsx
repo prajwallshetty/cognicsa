@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, Clock, Mail, MapPin, Phone } from "lucide-rea
 import { mainNav, site } from "@/lib/site";
 import { Logo } from "./logo";
 import { CmsFooterLinks } from "@/components/cms/site-chrome";
+import { SocialLinks } from "./social-links";
 
 async function CopyrightYear() {
   "use cache";
@@ -51,7 +52,6 @@ const divisionCols = [
 ];
 
 export function SiteFooter() {
-  const social = site.social.filter((s) => s.href);
   return (
     <footer className="relative overflow-hidden bg-navy-950 text-white">
       <div aria-hidden className="bg-grid-dark absolute inset-0 opacity-50 [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" />
@@ -146,19 +146,7 @@ export function SiteFooter() {
           <p>
             © <CopyrightYear /> Cognicsa. All rights reserved.
           </p>
-          {social.length > 0 && (
-            <ul className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Social media">
-              {social.map((s) => (
-                <li key={s.label}>
-                  <a href={s.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 transition-colors hover:text-white">
-                    {s.label}
-                    <ArrowUpRight className="size-3" aria-hidden />
-                    <span className="sr-only">(opens in a new tab)</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+          <SocialLinks ariaLabel="Social media" className="flex flex-wrap gap-x-6 gap-y-2" linkClass="inline-flex items-center gap-1 transition-colors hover:text-white" />
           <ul className="flex gap-6">
             {legal.map((l) => (
               <li key={l.href}>

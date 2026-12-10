@@ -8,6 +8,10 @@ export type Cadence = "DAILY" | "WEEKLY" | "MONTHLY" | "INTERVAL";
 export const workflows: { key: string; label: string; description: string; cadence: Cadence; weekday?: number; hour?: number; everyMinutes?: number }[] = [
   { key: "gsc_sync", label: "Synchronise Search Console data", description: "Pulls the latest clicks, impressions, queries and pages.", cadence: "INTERVAL", everyMinutes: 360 },
   { key: "ga4_sync", label: "Synchronise GA4 data", description: "Pulls sessions, organic sessions and key events.", cadence: "INTERVAL", everyMinutes: 360 },
+  { key: "indexing_sync", label: "Synchronise Google indexing status", description: "Checks host/sitemap/robots.txt consistency and asks Google (URL Inspection) about important pages whose last answer is older than a day. Capped per run and per day.", cadence: "DAILY", hour: 3 },
+  { key: "brand_query_analysis", label: "Analyse brand search performance", description: "Splits stored Search Console queries into branded and non-branded and records a dated measurement. Uses no Google or AI quota.", cadence: "DAILY", hour: 6 },
+  { key: "social_referral_report", label: "Report LinkedIn and Instagram referrals", description: "Summarises stored GA4 social visits and enquiries and records a dated measurement. Uses no Google or AI quota.", cadence: "WEEKLY", weekday: 1, hour: 7 },
+  { key: "service_page_analysis", label: "Analyse service page coverage and performance", description: "Maps service areas to pages and records their Search Console and GA4 performance. Uses no Google or AI quota.", cadence: "WEEKLY", weekday: 2, hour: 6 },
   { key: "quota_housekeeping", label: "Quota & queue housekeeping", description: "Lifts expired provider pauses, releases jobs that were waiting for quota, clears expired cache. Uses no AI quota.", cadence: "INTERVAL", everyMinutes: 15 },
   { key: "keyword_maintenance", label: "Keyword maintenance", description: "Merges duplicates, classifies intent (rules first, then Groq), assigns primary/secondary roles and priorities, archives off-topic terms. Nothing is deleted.", cadence: "DAILY", hour: 1 },
   { key: "keyword_opportunities", label: "Keyword opportunities from Search Console", description: "Creates keyword records from real queries with low CTR or just off page one. Uses no AI quota.", cadence: "DAILY", hour: 4 },
@@ -42,7 +46,7 @@ export const workflows: { key: string; label: string; description: string; caden
 ];
 
 /** Lower runs first. Housekeeping and data syncs go ahead of AI-heavy and reporting work, so quota recovery is never queued behind a long job. */
-export const priorityOf = (key: string) => (key === "quota_housekeeping" ? 1 : ["gsc_sync", "ga4_sync", "integration_health", "failed_jobs_check"].includes(key) ? 3 : key.endsWith("_report") ? 6 : ["draft_articles", "content_gap_analysis", "competitor_scan", "blog_drafts", "blog_research"].includes(key) ? 7 : 5);
+export const priorityOf = (key: string) => (key === "quota_housekeeping" ? 1 : ["gsc_sync", "ga4_sync", "integration_health", "failed_jobs_check", "indexing_sync"].includes(key) ? 3 : key.endsWith("_report") ? 6 : ["draft_articles", "content_gap_analysis", "competitor_scan", "blog_drafts", "blog_research"].includes(key) ? 7 : 5);
 
 export function nextRun(a: { cadence: string; hour: number; weekday: number; monthDay: number; everyMinutes?: number | null }, from = new Date()) {
   if (a.cadence === "INTERVAL") return new Date(from.getTime() + Math.max(5, a.everyMinutes ?? 360) * 60_000);

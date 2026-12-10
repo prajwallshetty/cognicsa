@@ -7,12 +7,13 @@ import { DivisionCards } from "@/components/sections/division-cards";
 import { CtaBand } from "@/components/sections/cta-band";
 import { Reveal } from "@/components/motion/reveal";
 import { pageMetadata } from "@/lib/seo";
+import { SocialLinks } from "@/components/layout/social-links";
 import { withSeoOverrides } from "@/lib/seo/page-metadata";
 
 const metadata: Metadata = pageMetadata({
   title: "About Us",
   description:
-    "Cognicsa is a technology and engineering company combining software, artificial intelligence, connected systems, education and product innovation.",
+    "Cognicsa is a technology and engineering company in Bengaluru, India and Warsaw, Poland, combining software, artificial intelligence, connected systems, education and product innovation.",
   path: "/about",
 });
 
@@ -94,7 +95,15 @@ export default function AboutPage() {
             </Reveal>
           ))}
         </ul>
-        <Reveal className="mt-16 flex flex-col items-start justify-between gap-6 rounded-[var(--radius-xl)] border border-line bg-mist p-8 sm:flex-row sm:items-center sm:p-10">
+        <Reveal className="mt-16 rounded-[var(--radius-xl)] border border-line p-8 sm:p-10" data-section="reach">
+          <h3 className="font-display text-2xl font-semibold">Working across India and Poland.</h3>
+          <p className="mt-3 max-w-3xl leading-relaxed text-muted">
+            Cognicsa works from Bengaluru, India and Warsaw, Poland. Our software, AI and automation, hardware and IoT, and digital transformation teams work with organisations in both countries, and the Academy trains people for the same technology industry.
+          </p>
+          <p className="mt-4 text-sm text-muted">Follow Cognicsa:</p>
+          <SocialLinks ariaLabel="Cognicsa on social media" className="mt-2 flex flex-wrap gap-x-6 gap-y-2" linkClass="inline-flex items-center gap-1 font-medium text-royal hover:text-cobalt" />
+        </Reveal>
+        <Reveal className="mt-8 flex flex-col items-start justify-between gap-6 rounded-[var(--radius-xl)] border border-line bg-mist p-8 sm:flex-row sm:items-center sm:p-10">
           <div>
             <h3 className="font-display text-2xl font-semibold">Work with us, or join us.</h3>
             <p className="mt-2 text-muted">We are always glad to hear from engineers, educators and partners who share our standards.</p>

@@ -6,12 +6,13 @@ import { ContactTabs, ContactTabsFallback } from "@/components/forms/contact-tab
 import { Reveal } from "@/components/motion/reveal";
 import { divisions, site } from "@/lib/site";
 import { pageMetadata } from "@/lib/seo";
+import { SocialLinks } from "@/components/layout/social-links";
 import { withSeoOverrides } from "@/lib/seo/page-metadata";
 
 const metadata: Metadata = pageMetadata({
   title: "Contact",
   description:
-    "Contact Cognicsa in Bengaluru about AI and software projects, Academy courses and admissions, or product and research partnerships with Cognicsa Innovations.",
+    "Contact Cognicsa in Bengaluru, India and Warsaw, Poland about AI and software projects, Academy courses and admissions, or product and research partnerships with Cognicsa Innovations.",
   path: "/contact",
 });
 
@@ -60,11 +61,21 @@ export default function ContactPage() {
                   )}
                   <li className="flex items-center gap-4">
                     <span className="flex size-11 items-center justify-center rounded-full bg-royal-soft text-royal">
+                      <MapPin className="size-5" aria-hidden />
+                    </span>
+                    <span>Bengaluru, India · Warsaw, Poland</span>
+                  </li>
+                  <li className="flex items-center gap-4">
+                    <span className="flex size-11 items-center justify-center rounded-full bg-royal-soft text-royal">
                       <Clock className="size-5" aria-hidden />
                     </span>
                     <span className="text-muted">{site.contact.hours}</span>
                   </li>
                 </ul>
+              </div>
+              <div data-section="follow">
+                <h2 className="font-mono text-xs tracking-[0.12em] text-subtle uppercase">Follow Cognicsa</h2>
+                <SocialLinks ariaLabel="Cognicsa on social media" className="mt-3 flex flex-wrap gap-x-6 gap-y-2" linkClass="inline-flex items-center gap-1 font-medium text-royal hover:text-cobalt" />
               </div>
               <div className="rounded-[var(--radius-lg)] border border-line bg-mist p-6">
                 <h2 className="font-mono text-xs tracking-[0.12em] text-subtle uppercase">Our divisions</h2>
