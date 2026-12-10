@@ -8,6 +8,7 @@ import { sanitizeHtml } from "./sanitize";
 import { safeUrl, validateSections, type Field } from "./sections";
 import { emitContentChange } from "./events";
 import type { Actor } from "./pages";
+import { safeRead } from "./safe-read";
 
 const fail = (m: string): never => { throw new Error(m); };
 
@@ -131,15 +132,19 @@ export async function publicEntries(type: string, opts: { limit?: number; catego
   "use cache";
   cacheTag("cms-entries");
   cacheLife("minutes");
-  const rows = await db().cmsEntry.findMany({ where: { type, status: "PUBLISHED" }, orderBy: [{ sortOrder: "asc" }, { title: "asc" }], take: Math.min(opts.limit || 24, 100) });
-  const mapped = rows.map((r) => ({ id: r.id, slug: r.slug, title: r.title, data: r.data as Record<string, unknown> }));
-  return opts.category ? mapped.filter((r) => r.data.category === opts.category) : mapped;
+  return safeRead("entries", [], async () => {
+    const rows = await db().cmsEntry.findMany({ where: { type, status: "PUBLISHED" }, orderBy: [{ sortOrder: "asc" }, { title: "asc" }], take: Math.min(opts.limit || 24, 100) });
+    const mapped = rows.map((r) => ({ id: r.id, slug: r.slug, title: r.title, data: r.data as Record<string, unknown> }));
+    return opts.category ? mapped.filter((r) => r.data.category === opts.category) : mapped;
+  });
 }
 
 export async function publicEntry(id: string) {
   "use cache";
   cacheTag("cms-entries");
   cacheLife("minutes");
-  const r = await db().cmsEntry.findFirst({ where: { id, status: "PUBLISHED" } });
-  return r ? { id: r.id, slug: r.slug, title: r.title, data: r.data as Record<string, unknown> } : null;
+  return safeRead("entry", null, async () => {
+    const r = await db().cmsEntry.findFirst({ where: { id, status: "PUBLISHED" } });
+    return r ? { id: r.id, slug: r.slug, title: r.title, data: r.data as Record<string, unknown> } : null;
+  });
 }

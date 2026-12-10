@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag, updateTag } from "next/cache";
 import { db } from "@/lib/prisma";
 import { safeUrl } from "./sections";
+import { safeRead } from "./safe-read";
 
 export type CmsSettings = {
   name: string; logo: string; favicon: string; defaultImage: string;
@@ -34,8 +35,10 @@ export async function getCmsSettings(): Promise<CmsSettings> {
   "use cache";
   cacheTag("cms-settings");
   cacheLife("minutes");
-  const row = await db().setting.findUnique({ where: { key: KEY } });
-  return row ? cleanSettings(row.value) : EMPTY_SETTINGS;
+  return safeRead("site settings", EMPTY_SETTINGS, async () => {
+    const row = await db().setting.findUnique({ where: { key: KEY } });
+    return row ? cleanSettings(row.value) : EMPTY_SETTINGS;
+  });
 }
 
 export async function saveCmsSettings(raw: unknown) {

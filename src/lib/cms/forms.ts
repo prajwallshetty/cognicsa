@@ -6,6 +6,7 @@ import { deliverEnquiry } from "@/lib/enquiry/deliver";
 import { cleanFields, csvCell, FORM_KINDS, SUBMISSION_STATUSES, validateSubmission, type FormField } from "./form-rules";
 import { spamScore } from "./rules";
 import type { Actor } from "./pages";
+import { safeRead } from "./safe-read";
 
 const fail = (m: string): never => { throw new Error(m); };
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
@@ -37,8 +38,10 @@ export async function publicForm(slug: string) {
   "use cache";
   cacheTag("cms-forms");
   cacheLife("minutes");
-  const f = await db().cmsForm.findFirst({ where: { slug, status: "PUBLISHED" } });
-  return f ? { id: f.id, slug: f.slug, name: f.name, fields: f.fields as unknown as FormField[], successMessage: f.successMessage, consentText: f.consentText } : null;
+  return safeRead("form", null, async () => {
+    const f = await db().cmsForm.findFirst({ where: { slug, status: "PUBLISHED" } });
+    return f ? { id: f.id, slug: f.slug, name: f.name, fields: f.fields as unknown as FormField[], successMessage: f.successMessage, consentText: f.consentText } : null;
+  });
 }
 
 // ---- simple in-memory rate limit (per instance; add a shared store for multi-instance deployments)
