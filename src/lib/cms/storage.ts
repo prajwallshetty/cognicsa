@@ -7,11 +7,11 @@ import path from "node:path";
  * (CMS_MEDIA_DIR, default ./.cms-media). Files are never stored in PostgreSQL. In production mount a persistent volume at
  * CMS_MEDIA_DIR (a container or serverless filesystem without one loses uploads on restart).
  */
-export const mediaDir = () => path.resolve(process.env.CMS_MEDIA_DIR || path.join(process.cwd(), ".cms-media"));
+export const mediaDir = () => path.resolve(/*turbopackIgnore: true*/ process.env.CMS_MEDIA_DIR || path.join(/*turbopackIgnore: true*/ process.cwd(), ".cms-media"));
 
 function resolveKey(key: string) {
   const root = mediaDir();
-  const p = path.resolve(root, key);
+  const p = path.resolve(/*turbopackIgnore: true*/ root, key);
   if (!p.startsWith(root + path.sep) || key.includes("\0")) throw new Error("Invalid media key.");
   return p;
 }

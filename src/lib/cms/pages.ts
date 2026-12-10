@@ -7,6 +7,7 @@ import { diffSnapshots, normalizeSlug, slugProblem, type Snapshot } from "./rule
 import { sanitizeHtml } from "./sanitize";
 import { validateSections, type Section } from "./sections";
 import { emitContentChange } from "./events";
+import { safeRead } from "./safe-read";
 
 export type Actor = { email: string; role: Role };
 export const PAGE_STATUSES = ["DRAFT", "IN_REVIEW", "SCHEDULED", "PUBLISHED", "ARCHIVED"] as const;
@@ -184,14 +185,16 @@ export async function getPublicPage(slug: string) {
   "use cache";
   cacheTag(tagFor(slug), "cms-pages");
   cacheLife("minutes");
-  const p = await db().cmsPage.findUnique({ where: { slug }, select: { id: true, status: true, scheduledAt: true, published: true, visibility: true, publishedAt: true, updatedAt: true } });
-  // A scheduled page must appear on time without anyone touching the cache: re-check at least once a minute (sooner when the time is near).
-  if (p?.status === "SCHEDULED" && p.scheduledAt) cacheLife({ stale: 0, revalidate: Math.max(1, Math.min(60, Math.ceil((p.scheduledAt.getTime() - Date.now()) / 1000))), expire: 300 });
-  if (!p || !p.published) return null;
-  const live = p.status === "PUBLISHED" || (p.status === "SCHEDULED" && p.scheduledAt != null && p.scheduledAt.getTime() <= Date.now());
-  if (!live) return null;
-  const s = p.published as unknown as Snapshot;
-  return { id: p.id, slug, title: s.title ?? "", description: s.description ?? null, metaTitle: s.metaTitle ?? null, ogImage: s.ogImage ?? null, sections: (s.sections ?? []) as Section[], visibility: p.visibility, updatedAt: p.updatedAt.toISOString() };
+  return safeRead("page", null, async () => {
+    const p = await db().cmsPage.findUnique({ where: { slug }, select: { id: true, status: true, scheduledAt: true, published: true, visibility: true, publishedAt: true, updatedAt: true } });
+    // A scheduled page must appear on time without anyone touching the cache: re-check at least once a minute (sooner when the time is near).
+    if (p?.status === "SCHEDULED" && p.scheduledAt) cacheLife({ stale: 0, revalidate: Math.max(1, Math.min(60, Math.ceil((p.scheduledAt.getTime() - Date.now()) / 1000))), expire: 300 });
+    if (!p || !p.published) return null;
+    const live = p.status === "PUBLISHED" || (p.status === "SCHEDULED" && p.scheduledAt != null && p.scheduledAt.getTime() <= Date.now());
+    if (!live) return null;
+    const s = p.published as unknown as Snapshot;
+    return { id: p.id, slug, title: s.title ?? "", description: s.description ?? null, metaTitle: s.metaTitle ?? null, ogImage: s.ogImage ?? null, sections: (s.sections ?? []) as Section[], visibility: p.visibility, updatedAt: p.updatedAt.toISOString() };
+  });
 }
 
 /** Marks scheduled pages whose time has passed as published (the public site already serves them; this keeps the admin status honest). */

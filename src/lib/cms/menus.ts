@@ -3,6 +3,7 @@ import { cacheLife, cacheTag, updateTag } from "next/cache";
 import { db } from "@/lib/prisma";
 import { safeUrl } from "./sections";
 import type { Actor } from "./pages";
+import { safeRead } from "./safe-read";
 
 export const MENU_LOCATIONS = ["header", "footer", "mobile", "secondary"] as const;
 export type MenuNode = { id?: string; label: string; kind: "page" | "external" | "custom"; pageId?: string | null; url?: string; target?: "_self" | "_blank"; visible?: boolean; children?: MenuNode[] };
@@ -78,16 +79,18 @@ export async function publicMenu(location: string): Promise<PublicLink[] | null>
   "use cache";
   cacheTag("cms-menus", "cms-pages");
   cacheLife("minutes");
-  const m = await db().cmsMenu.findFirst({ where: { location, active: true } });
-  if (!m) return null;
-  const items = await db().cmsMenuItem.findMany({ where: { menuId: m.id, visible: true }, orderBy: { sortOrder: "asc" } });
-  const pageIds = items.map((i) => i.pageId).filter((x): x is string => !!x);
-  const pages = pageIds.length ? await db().cmsPage.findMany({ where: { id: { in: pageIds }, OR: [{ status: "PUBLISHED" }, { status: "SCHEDULED", scheduledAt: { lte: new Date() } }] }, select: { id: true, slug: true } }) : [];
-  const slugOf = new Map(pages.map((p) => [p.id, p.slug]));
-  const build = (parent: string | null): PublicLink[] => items.filter((i) => i.parentId === parent).flatMap((i) => {
-    const href = i.kind === "page" ? (slugOf.has(i.pageId ?? "") ? `/${slugOf.get(i.pageId!)}` : null) : i.url;
-    if (!href) return [];
-    return [{ label: i.label, href, external: i.target === "_blank" || /^https?:\/\//i.test(href), children: build(i.id) }];
+  return safeRead("menu", null, async () => {
+    const m = await db().cmsMenu.findFirst({ where: { location, active: true } });
+    if (!m) return null;
+    const items = await db().cmsMenuItem.findMany({ where: { menuId: m.id, visible: true }, orderBy: { sortOrder: "asc" } });
+    const pageIds = items.map((i) => i.pageId).filter((x): x is string => !!x);
+    const pages = pageIds.length ? await db().cmsPage.findMany({ where: { id: { in: pageIds }, OR: [{ status: "PUBLISHED" }, { status: "SCHEDULED", scheduledAt: { lte: new Date() } }] }, select: { id: true, slug: true } }) : [];
+    const slugOf = new Map(pages.map((p) => [p.id, p.slug]));
+    const build = (parent: string | null): PublicLink[] => items.filter((i) => i.parentId === parent).flatMap((i) => {
+      const href = i.kind === "page" ? (slugOf.has(i.pageId ?? "") ? `/${slugOf.get(i.pageId!)}` : null) : i.url;
+      if (!href) return [];
+      return [{ label: i.label, href, external: i.target === "_blank" || /^https?:\/\//i.test(href), children: build(i.id) }];
+    });
+    return build(null);
   });
-  return build(null);
 }
