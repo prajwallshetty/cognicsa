@@ -21,6 +21,10 @@ export type Post = {
   sections: Section[];
   faqs?: { q: string; a: string }[];
   isDb?: boolean;
+  /** External references retrieved while researching the article. */
+  references?: { title: string; url: string }[];
+  /** Image hosted on this site, with its credit. */
+  image?: { url: string; alt: string; credit: string };
   /** Subject-matter reviewer. Leave null until an expert has reviewed the article. */
   reviewedBy: string | null;
 };

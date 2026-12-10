@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, BarChart3, LayoutDashboard, LayoutTemplate, LineChart, Settings, SlidersHorizontal, Bot, FileText, Gauge, Globe, KeyRound, Link2, LogOut, PlugZap, ScanSearch, Search, Timer, TrendingUp, Users, Radar, ShieldCheck, Wand2, Zap } from "lucide-react";
+import { Activity, BarChart3, LayoutDashboard, LayoutTemplate, LineChart, Settings, SlidersHorizontal, Bot, FileText, Gauge, Globe, KeyRound, Link2, LogOut, PlugZap, ScanSearch, Search, Timer, TrendingUp, Users, Radar, ShieldCheck, Wand2, Zap, Newspaper } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { can, roleLabels, type Capability, type Role } from "@/lib/auth/permissions";
 import { logout } from "./actions";
@@ -17,6 +17,7 @@ const nav: { href: string; label: string; icon: typeof Gauge; cap: Capability }[
   { href: "/admin/seo/admin-performance", label: "Admin performance", icon: Activity, cap: "settings.credentials" },
   { href: "/admin/seo/keywords", label: "Keywords", icon: Search, cap: "seo.keywords" },
   { href: "/admin/seo/content", label: "Content", icon: FileText, cap: "content.edit" },
+  { href: "/admin/seo/trending", label: "Trending blog", icon: Newspaper, cap: "content.edit" },
   { href: "/admin/seo/audit", label: "Site audit", icon: ScanSearch, cap: "seo.audit" },
   { href: "/admin/seo/integration-audit", label: "Integration audit", icon: ShieldCheck, cap: "seo.audit" },
   { href: "/admin/seo/tracking", label: "Tracking", icon: Radar, cap: "seo.audit" },

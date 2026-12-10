@@ -38,7 +38,10 @@ export const tasks = {
   "link.anchor": { prefer: G, tier: "light", maxTokens: 1500, ttlHours: 24 * 14, module: "links", json: true },
   "page.basic": { prefer: G, tier: "light", maxTokens: 2500, ttlHours: 24 * 3, module: "on-page", json: true },
   "data.transform": { prefer: G, tier: "light", maxTokens: 3000, ttlHours: 24, module: "data", json: true },
+  "blog.topics": { prefer: G, tier: "heavy", maxTokens: 3500, ttlHours: 12, module: "blog", json: true },
   // --- Gemini: reasoning and long-form ---
+  "blog.research": { prefer: M, tier: "heavy", maxTokens: 4000, ttlHours: 24 * 3, module: "blog", json: true },
+  "blog.factcheck": { prefer: M, tier: "heavy", maxTokens: 2500, ttlHours: 0, module: "blog", json: true },
   "keyword.strategy": { prefer: M, tier: "heavy", maxTokens: 4000, ttlHours: 24 * 3, module: "keywords", json: true },
   "intent.analysis": { prefer: M, tier: "heavy", maxTokens: 3000, ttlHours: 24 * 14, module: "keywords", json: true },
   "content.gap": { prefer: M, tier: "heavy", maxTokens: 4000, ttlHours: 24 * 3, module: "content", json: true },

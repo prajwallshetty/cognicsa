@@ -70,6 +70,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
     author: { "@type": "Organization", name: author?.name ?? site.name },
     publisher: { "@id": ORG_ID },
     articleSection: getCategory(post.category)?.name,
+    ...(post.image ? { image: absoluteUrl(post.image.url) } : {}),
   };
   const faqLd = post.faqs?.length
     ? {
@@ -97,6 +98,13 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
           {author?.name ?? site.name} · {fmt(post.published)} · {post.readMinutes} min read
           {post.reviewedBy && <> · Reviewed by {post.reviewedBy}</>}
         </p>
+        {post.image && (
+          <figure className="mt-8">
+            {/* eslint-disable-next-line @next/next/no-img-element -- dimensions of uploaded images are not known */}
+            <img src={post.image.url} alt={post.image.alt} className="w-full rounded-[var(--radius-md)]" />
+            <figcaption className="mt-2 text-xs text-muted">{post.image.credit}</figcaption>
+          </figure>
+        )}
         {sections.map((s) => (
           <section key={s.h} className="mt-12 space-y-5">
             <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-navy-900">{s.h}</h2>
@@ -112,6 +120,20 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
                 <p className="mt-2 leading-relaxed text-ink/80">{f.a}</p>
               </div>
             ))}
+          </section>
+        ) : null}
+        {post.references?.length ? (
+          <section className="mt-14">
+            <h2 className="font-display text-xl font-semibold text-navy-900">Sources and further reading</h2>
+            <ul className="mt-4 list-disc space-y-2 pl-5 text-sm">
+              {post.references.map((r) => (
+                <li key={r.url}>
+                  <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="break-words text-royal underline underline-offset-2 hover:text-cobalt">
+                    {r.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </section>
         ) : null}
         {offering && (

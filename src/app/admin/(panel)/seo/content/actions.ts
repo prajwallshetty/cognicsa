@@ -9,6 +9,8 @@ import { categories, slugify } from "@/lib/blog/types";
 import { offerings } from "@/lib/seo/catalogue";
 import { generateArticle, publishArticle, readMinutes, structuredDataFor } from "@/lib/seo/content";
 import { faqsToText, textToFaqs, textToSections } from "@/lib/seo/article-text";
+import { announcePublished, regenerateSection } from "@/lib/blog-engine/engine";
+import { contentHash } from "@/lib/blog-engine/rules";
 
 void faqsToText;
 const refresh = (id?: string) => { revalidatePath("/admin/seo/content"); if (id) revalidatePath(`/admin/seo/content/${id}`); };
@@ -58,9 +60,13 @@ export async function saveArticle(_p: Res, fd: FormData): Promise<Res> {
     if (!categories.some((c) => c.slug === category)) throw new Error("Choose a category.");
     if (!offerings.some((o) => o.slug === courseSlug)) throw new Error("Choose a related page.");
     const shape = { title, description, intro: str(fd, "intro"), sections, faqs };
+    const imageUrl = str(fd, "imageUrl"), imageCredit = str(fd, "imageCredit");
+    // Own-site images only: nothing is hotlinked from another website.
+    if (imageUrl && !/^\/(?!\/)[\w\-./]+\.(png|jpe?g|webp|avif|svg)$/i.test(imageUrl) && !/^\/media\/[\w\-./]+$/.test(imageUrl)) throw new Error("The image must be a file hosted on this website (a path starting with /).");
+    if (imageUrl && (!imageCredit || !str(fd, "imageAlt"))) throw new Error("Add the image credit (source and licence) and alt text.");
     const a = await db().article.update({
       where: { id },
-      data: { title, metaTitle: metaTitle || null, description, intro: shape.intro, sections: sections as never, faqs: faqs as never, category, courseSlug, targetKeyword: str(fd, "targetKeyword") || null, imagePrompt: str(fd, "imagePrompt") || null, imageAlt: str(fd, "imageAlt") || null, readMinutes: readMinutes(shape) },
+      data: { title, metaTitle: metaTitle || null, description, intro: shape.intro, sections: sections as never, faqs: faqs as never, category, courseSlug, targetKeyword: str(fd, "targetKeyword") || null, tags: str(fd, "tags").split(",").map((t) => t.trim()).filter(Boolean).slice(0, 8), imageUrl: imageUrl || null, imageCredit: imageCredit || null, imagePrompt: str(fd, "imagePrompt") || null, imageAlt: str(fd, "imageAlt") || null, readMinutes: readMinutes(shape) },
     });
     await db().article.update({ where: { id }, data: { structuredData: structuredDataFor(a.slug, shape, "Cognicsa Team", a.publishedAt ?? new Date()) as never } });
     await snapshot(id, u, str(fd, "note") || "Edited");
@@ -81,7 +87,7 @@ export async function assign(_p: Res, fd: FormData): Promise<Res> {
   });
 }
 
-type Action = "submit" | "approve" | "reject" | "publish" | "unpublish";
+type Action = "submit" | "approve" | "schedule" | "reject" | "publish" | "unpublish";
 export async function transition(_p: Res, fd: FormData): Promise<Res> {
   const action = str(fd, "action") as Action;
   const cap = action === "submit" ? "content.edit" : "content.publish";
@@ -89,19 +95,37 @@ export async function transition(_p: Res, fd: FormData): Promise<Res> {
     const id = str(fd, "id");
     const a = await db().article.findUniqueOrThrow({ where: { id } });
     if (action === "submit") await db().article.update({ where: { id }, data: { status: "IN_REVIEW", rejectionNote: null } });
-    else if (action === "approve") { if (a.status !== "IN_REVIEW") throw new Error("Only articles in review can be approved."); await db().article.update({ where: { id }, data: { status: "APPROVED", reviewedBy: u.name } }); }
-    else if (action === "reject") { const note = str(fd, "note"); if (!note) throw new Error("Add a note explaining what to change."); await db().article.update({ where: { id }, data: { status: "REJECTED", rejectionNote: note } }); }
+    else if (action === "approve") { if (a.status !== "IN_REVIEW") throw new Error("Only articles in review can be approved."); await db().article.update({ where: { id }, data: { status: "APPROVED", reviewedBy: u.name, approvedHash: contentHash(a) } }); }
+    else if (action === "schedule") {
+      if (!["IN_REVIEW", "APPROVED"].includes(a.status)) throw new Error("Only articles in review or approved can be scheduled.");
+      const when = new Date(`${str(fd, "when")}+05:30`); // the field is entered in India time
+      if (Number.isNaN(when.getTime()) || when <= new Date()) throw new Error("Choose a future date and time.");
+      if ((a.qualityReport as { passed?: boolean } | null)?.passed === false) throw new Error("This draft failed quality checks, so it cannot be published automatically.");
+      await db().article.update({ where: { id }, data: { status: "APPROVED", reviewedBy: u.name, approvedHash: contentHash(a), scheduledFor: when } });
+    }
+    else if (action === "reject") { const note = str(fd, "note"); if (!note) throw new Error("Add a note explaining what to change."); await db().article.update({ where: { id }, data: { status: "REJECTED", rejectionNote: note, approvedHash: null, scheduledFor: null } }); }
     else if (action === "publish") {
       if (!["IN_REVIEW", "APPROVED"].includes(a.status)) throw new Error("Only approved articles can be published.");
       const q = a.qualityReport as { passed?: boolean } | null;
       if (q && q.passed === false && str(fd, "override") !== "1") throw new Error("This draft failed automated quality checks. Fix the issues, or tick “publish despite failed checks”.");
       await publishArticle(id, u.name);
-    } else if (action === "unpublish") { await db().article.update({ where: { id }, data: { status: "DRAFT" } }); updateTag("posts"); updateTag("links"); }
+      if (a.source === "AI") await announcePublished(a.slug);
+    } else if (action === "unpublish") { await db().article.update({ where: { id }, data: { status: "DRAFT", approvedHash: null, scheduledFor: null } }); updateTag("posts"); updateTag("links"); }
     else throw new Error("Unknown action.");
     await snapshot(id, u, action);
     await audit(u, `article.${action}`, "Article", id);
     refresh(id);
-    return { submit: "Submitted for review.", approve: "Approved. Publish when ready.", reject: "Sent back with your note.", publish: "Published — it is live on the site.", unpublish: "Unpublished and removed from the site." }[action];
+    return { submit: "Submitted for review.", approve: "Approved. Publish when ready.", schedule: "Approved and scheduled.", reject: "Sent back with your note.", publish: "Published — it is live on the site.", unpublish: "Unpublished and removed from the site." }[action];
+  });
+}
+
+export async function regenerate(_p: Res, fd: FormData): Promise<Res> {
+  return guard("content.generate", async (u) => {
+    const id = str(fd, "id");
+    const q = await regenerateSection(id, Number(str(fd, "section")), str(fd, "instruction"), u.email);
+    await audit(u, "article.regenerate", "Article", id);
+    refresh(id);
+    return `Section rewritten. Quality ${q.score}/100 — review and approve again.`;
   });
 }
 

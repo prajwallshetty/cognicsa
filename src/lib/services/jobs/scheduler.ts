@@ -33,10 +33,16 @@ export const workflows: { key: string; label: string; description: string; caden
   { key: "declining_pages", label: "Identify declining pages", description: "Finds pages losing clicks versus the previous period.", cadence: "MONTHLY" },
   { key: "content_updates", label: "Recommend content updates", description: "Suggests refreshes for declining pages.", cadence: "MONTHLY" },
   { key: "technical_review", label: "Review technical SEO health", description: "Audits the site and summarises the health trend.", cadence: "MONTHLY" },
+  { key: "blog_discovery", label: "Blog: discover topics", description: "Reads the configured feeds and a few news searches, groups them into evidence-backed topics and marks duplicates.", cadence: "DAILY", hour: 2 },
+  { key: "blog_scoring", label: "Blog: rescore & deduplicate", description: "Recomputes topic scores and archives stale news topics (recoverable). Uses no AI quota.", cadence: "DAILY", hour: 3 },
+  { key: "blog_research", label: "Blog: research selected topics", description: "Collects and cross-checks sources for approved and top-scoring topics.", cadence: "DAILY", hour: 4 },
+  { key: "blog_drafts", label: "Blog: draft & quality-check", description: "Writes the configured number of drafts and runs the quality gate. Never publishes.", cadence: "DAILY", hour: 5 },
+  { key: "blog_publish", label: "Blog: publish approved articles", description: "Publishes approved articles that are scheduled or in an auto-publish category.", cadence: "INTERVAL", everyMinutes: 30 },
+  { key: "blog_weekly_report", label: "Blog: weekly report", description: "Counts topics, drafts, publications, provider use and measured performance.", cadence: "WEEKLY", weekday: 1, hour: 10 },
 ];
 
 /** Lower runs first. Housekeeping and data syncs go ahead of AI-heavy and reporting work, so quota recovery is never queued behind a long job. */
-export const priorityOf = (key: string) => (key === "quota_housekeeping" ? 1 : ["gsc_sync", "ga4_sync", "integration_health", "failed_jobs_check"].includes(key) ? 3 : key.endsWith("_report") ? 6 : ["draft_articles", "content_gap_analysis", "competitor_scan"].includes(key) ? 7 : 5);
+export const priorityOf = (key: string) => (key === "quota_housekeeping" ? 1 : ["gsc_sync", "ga4_sync", "integration_health", "failed_jobs_check"].includes(key) ? 3 : key.endsWith("_report") ? 6 : ["draft_articles", "content_gap_analysis", "competitor_scan", "blog_drafts", "blog_research"].includes(key) ? 7 : 5);
 
 export function nextRun(a: { cadence: string; hour: number; weekday: number; monthDay: number; everyMinutes?: number | null }, from = new Date()) {
   if (a.cadence === "INTERVAL") return new Date(from.getTime() + Math.max(5, a.everyMinutes ?? 360) * 60_000);

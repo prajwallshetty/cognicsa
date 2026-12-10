@@ -173,6 +173,13 @@ model Article {
   targetKeyword  String?
   imagePrompt    String?
   imageAlt       String?
+  /// Own-site image path only (never hotlinked) and its attribution.
+  imageUrl       String?
+  imageCredit    String?
+  tags           String[]          @default([])
+  /// Set by an approver. The scheduler publishes only an APPROVED article whose content still matches approvedHash.
+  scheduledFor   DateTime?
+  approvedHash   String?
   sources        Json?
   qualityReport  Json?
   structuredData Json?
@@ -822,4 +829,42 @@ model CmsEvent {
   consumedAt  DateTime?
 
   @@index([consumedAt, at])
+}
+
+/// A candidate blog subject found by the trending-blog engine. Rows are never deleted automatically.
+model BlogTopic {
+  id                String    @id @default(cuid())
+  title             String
+  canonKey          String
+  category          String
+  /// feed | search | evergreen | manual
+  discoverySource   String
+  sourceName        String?
+  sourceUrl         String?
+  sourcePublishedAt DateTime?
+  discoveredAt      DateTime  @default(now())
+  /// Evidence items [{name,url,title,publishedAt,type,summary}] backing the topic.
+  signals           Json      @default("[]")
+  /// trending | recent | evergreen, decided from the evidence, not by a model.
+  trend             String    @default("evergreen")
+  score             Int       @default(0)
+  scoreBreakdown    Json?
+  audience          String?
+  intent            String?
+  primaryKeyword    String?
+  secondaryKeywords String[]  @default([])
+  /// DISCOVERED | APPROVED | RESEARCHED | DRAFTED | REJECTED | DUPLICATE | ARCHIVED | FAILED
+  status            String    @default("DISCOVERED")
+  duplicateOf       String?
+  sensitiveReason   String?
+  research          Json?
+  researchedAt      DateTime?
+  articleId         String?   @unique
+  note              String?
+  lastError         String?
+  updatedAt         DateTime  @updatedAt
+
+  @@index([status, score])
+  @@index([canonKey])
+  @@index([discoveredAt])
 }
