@@ -49,7 +49,7 @@ export function CapabilityPage({ c }: { c: Capability }) {
           serviceType: c.title,
           description: c.metaDescription,
           provider: { "@type": "Organization", name: "Cognicsa Technologies", url: `${site.url}/technologies`, parentOrganization: { "@id": ORG_ID } },
-          areaServed: "IN",
+          areaServed: site.areaServed,
           url: new URL(c.href, site.url).toString(),
         }}
       />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { site } from "@/lib/site";
 import { useRouter } from "next/navigation";
 import { ImageField } from "@/components/cms/fields-editor";
 import { fieldCls, labelCls } from "@/components/admin/ui";
@@ -13,7 +14,7 @@ export function SettingsEditor({ initial, group, canEdit }: { initial: CmsSettin
   const [s, setS] = useState(initial);
   const [msg, setMsg] = useState<{ ok?: string; error?: string } | null>(null);
   const t = (k: keyof CmsSettings, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => <div><label className={labelCls} htmlFor={`s-${k}`}>{label}</label><input id={`s-${k}`} value={String(s[k] as string)} onChange={(e) => setS({ ...s, [k]: e.target.value })} className={fieldCls} {...props} /></div>;
-  const soc = (k: keyof CmsSettings["social"], label: string) => <div><label className={labelCls} htmlFor={`s-${k}`}>{label}</label><input id={`s-${k}`} value={s.social[k]} placeholder="https://…" onChange={(e) => setS({ ...s, social: { ...s.social, [k]: e.target.value } })} className={fieldCls} /></div>;
+  const soc = (k: keyof CmsSettings["social"], label: string) => <div><label className={labelCls} htmlFor={`s-${k}`}>{label}</label><input id={`s-${k}`} value={s.social[k]} placeholder={(site.social.find((x) => x.label.toLowerCase() === k)?.href) ?? "https://…"} onChange={(e) => setS({ ...s, social: { ...s.social, [k]: e.target.value } })} className={fieldCls} /></div>;
   const save = () => start(async () => { const r = await saveSettingsAction(s); setMsg(r); if (r?.ok) router.refresh(); });
   return (
     <div className="max-w-3xl space-y-5">
@@ -33,7 +34,7 @@ export function SettingsEditor({ initial, group, canEdit }: { initial: CmsSettin
         </>}
         <section className="space-y-3 rounded-[10px] border border-line bg-white p-4"><h2 className="font-medium">Footer</h2>
           <div className="grid gap-3 sm:grid-cols-2"><div className="sm:col-span-2"><label className={labelCls} htmlFor="f-t">Footer text</label><textarea id="f-t" rows={2} maxLength={400} value={s.footerText} onChange={(e) => setS({ ...s, footerText: e.target.value })} className={`${fieldCls} h-auto py-2`} /></div>{t("copyright", "Copyright line", { maxLength: 160 })}</div>
-          <h3 className="pt-2 text-sm font-medium">Social links</h3><div className="grid gap-3 sm:grid-cols-2">{soc("linkedin", "LinkedIn")}{soc("x", "X")}{soc("facebook", "Facebook")}{soc("instagram", "Instagram")}{soc("youtube", "YouTube")}</div>
+          <h3 className="pt-2 text-sm font-medium">Social links</h3><p className="text-xs text-muted">Leave a field empty to use the official profile shown as its placeholder. These links feed the footer, the Contact and About pages and the Organization structured data (sameAs).</p><div className="grid gap-3 sm:grid-cols-2">{soc("linkedin", "LinkedIn")}{soc("x", "X")}{soc("facebook", "Facebook")}{soc("instagram", "Instagram")}{soc("youtube", "YouTube")}</div>
           <p className="text-xs text-muted">Footer link columns are managed in Navigation (a Footer menu).</p></section>
       </fieldset>
       {canEdit ? <button disabled={pending} onClick={save} className="rounded-full bg-navy-900 px-5 py-2 text-sm text-white disabled:opacity-50">{pending ? "Saving…" : "Save"}</button> : <p className="text-sm text-muted">Only a Super Admin can change site settings.</p>}

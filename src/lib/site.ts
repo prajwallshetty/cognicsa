@@ -17,6 +17,16 @@ export const site = {
   // structured data. A street address is deliberately not published until it is verified.
   location: { city: "Bengaluru", region: "Karnataka", country: "IN" },
   /**
+   * Every place the business operates from, as confirmed by the Cognicsa team: Bengaluru, India and Warsaw, Poland.
+   * Only the city and country are published. No street address, registration or local-office claim is made for either.
+   */
+  locations: [
+    { city: "Bengaluru", region: "Karnataka", country: "IN" },
+    { city: "Warsaw", region: null, country: "PL" },
+  ],
+  /** ISO 3166-1 alpha-2 countries the business serves. */
+  areaServed: ["IN", "PL"],
+  /**
    * WhatsApp click-to-chat number in international format, digits only (e.g. 9198XXXXXXXX).
    * Set NEXT_PUBLIC_WHATSAPP_NUMBER to a verified company number. While it is empty, every WhatsApp
    * button on the site stays hidden — no number is ever invented.
@@ -25,19 +35,18 @@ export const site = {
   contact: {
     // PLACEHOLDER — confirm the public enquiry mailbox.
     email: "hello@cognicsa.com",
-    // PLACEHOLDER — add a phone number, e.g. "+91 00000 00000". Hidden while null.
-    phone: null as string | null,
+    // Official company telephone, confirmed by the Cognicsa team. Can be overridden under CMS → Settings.
+    phone: "+48 729 495 004" as string | null,
     // PLACEHOLDER — add a registered / office address. Hidden while null.
     address: null as string | null,
     hours: "Monday to Friday, 9:30 am – 6:30 pm IST",
   },
-  // PLACEHOLDER — replace with verified profile URLs. Entries with an empty
-  // href are not rendered.
+  // Official profiles, confirmed by the Cognicsa team. Only profiles that are verified to exist belong here:
+  // these URLs feed the footer, the Contact and About pages and the Organization `sameAs` list. Other networks can be
+  // added under CMS → Settings → Social links once the profiles exist.
   social: [
     { label: "LinkedIn", href: "https://www.linkedin.com/company/cognicsa" },
-    { label: "Instagram", href: "https://www.instagram.com/cognicsa" },
-    { label: "X", href: "https://x.com/cognicsa" },
-    { label: "YouTube", href: "https://www.youtube.com/@cognicsa" },
+    { label: "Instagram", href: "https://www.instagram.com/cognicsa/" },
   ],
 } as const;
 

@@ -616,6 +616,9 @@ model UrlInspection {
   crawledAs       String?
   mobileVerdict   String?
   richResults     Json?
+  /// Sitemaps Google says it found the URL in, and pages that link to it (from the API; absent when Google reports none).
+  sitemaps        Json?
+  referringUrls   Json?
   inspectedBy     String?
   inspectedAt     DateTime  @default(now())
 

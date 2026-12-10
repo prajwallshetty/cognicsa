@@ -218,7 +218,7 @@ type GaRow = { dimensionValues: { value: string }[]; metricValues: { value: stri
 const TRACKED_EVENTS = ["page_view", "whatsapp_click", "generate_lead", "counselling_request", "workshop_enquiry", "phone_click", "email_click"];
 
 /**
- * GA4 breakdowns by day (channel, device, country, city, new vs returning, campaign, tracked events).
+ * GA4 breakdowns by day (channel, device, country, city, new vs returning, campaign, LinkedIn/Instagram visits, tracked events).
  * Only aggregate counts are stored. Each kind is replaced for the synced window, so reruns are idempotent.
  */
 export async function syncGa4Breakdowns(days = 28) {
@@ -252,6 +252,8 @@ export async function syncGa4Breakdowns(days = 28) {
     ["city", ["city"], async () => store("city", (await run(["city"], std)).map((r) => ({ date: gaDate(r.dimensionValues[0].value), key: r.dimensionValues[1].value || "(not set)", v: stdV(r) })))],
     ["visitor", ["newVsReturning"], async () => store("visitor", (await run(["newVsReturning"], std)).map((r) => ({ date: gaDate(r.dimensionValues[0].value), key: r.dimensionValues[1].value || "(not set)", v: stdV(r) })))],
     ["campaign", ["sessionCampaignName", "sessionSource", "sessionMedium"], async () => store("campaign", (await run(["sessionCampaignName", "sessionSource", "sessionMedium"], std)).map((r) => ({ date: gaDate(r.dimensionValues[0].value), key: `${r.dimensionValues[1].value}|${r.dimensionValues[2].value}|${r.dimensionValues[3].value}`, v: stdV(r) })))],
+    // LinkedIn / Instagram visits by landing page. Only aggregate counts; no user-level data is requested.
+    ["social", ["sessionSource", "landingPage"], async () => store("social", (await run(["sessionSource", "landingPage"], std, { orGroup: { expressions: ["linkedin", "lnkd.in", "instagram"].map((value) => ({ filter: { fieldName: "sessionSource", stringFilter: { matchType: "CONTAINS", value, caseSensitive: false } } })) } })).map((r) => ({ date: gaDate(r.dimensionValues[0].value), key: `${r.dimensionValues[1].value}|${(r.dimensionValues[2].value || "/").replace(/[?#].*$/, "")}`, v: stdV(r) })))],
     ["event", ["eventName"], async () => store("event", (await run(["eventName"], ["eventCount"], { andGroup: { expressions: [pageFilter, { filter: { fieldName: "eventName", inListFilter: { values: TRACKED_EVENTS } } }] } })).map((r) => ({ date: gaDate(r.dimensionValues[0].value), key: r.dimensionValues[1].value, v: { events: n(r, 0) } })))],
   ];
   for (const [kind, , fn] of jobs) { try { out[kind] = await fn(); } catch (e) { errors.push(`${kind}: ${e instanceof Error ? e.message : e}`); } }
@@ -361,11 +363,12 @@ export async function inspectUrl(rawUrl: string, by?: string) {
   const ix = (r.indexStatusResult ?? {}) as Record<string, unknown>;
   const s = (v: unknown) => (typeof v === "string" && v ? v : null);
   const last = s(ix.lastCrawlTime);
+  const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 20) : []);
   return db().urlInspection.create({
     data: {
       url, siteUrl: meta.gscSite, verdict: s(ix.verdict), coverageState: s(ix.coverageState), indexingState: s(ix.indexingState), robotsTxtState: s(ix.robotsTxtState),
       pageFetchState: s(ix.pageFetchState), googleCanonical: s(ix.googleCanonical), userCanonical: s(ix.userCanonical), lastCrawlTime: last ? new Date(last) : null,
-      crawledAs: s(ix.crawledAs), mobileVerdict: s(r.mobileUsabilityResult?.verdict), richResults: (r.richResultsResult ?? undefined) as never, inspectedBy: by ?? null,
+      crawledAs: s(ix.crawledAs), mobileVerdict: s(r.mobileUsabilityResult?.verdict), richResults: (r.richResultsResult ?? undefined) as never, sitemaps: list(ix.sitemap), referringUrls: list(ix.referringUrls), inspectedBy: by ?? null,
     },
   });
 }

@@ -114,9 +114,10 @@ http.createServer((req, res) => {
     if (p === "/google/searchconsole.googleapis.com/v1/urlInspection/index:inspect") {
       if (global.INSPECT_QUOTA) return send(res, 429, { error: { message: "Quota exceeded (mock)" } });
       const j = JSON.parse(body || "{}"); const bad = /not-indexed/.test(j.inspectionUrl || "");
+      if (/\/technologies\/embedded-systems/.test(j.inspectionUrl || "")) return send(res, 200, { inspectionResult: { indexStatusResult: { verdict: "NEUTRAL", coverageState: "URL is unknown to Google", indexingState: "INDEXING_ALLOWED", robotsTxtState: "ALLOWED", pageFetchState: "SUCCESSFUL", userCanonical: j.inspectionUrl } } });
       return send(res, 200, { inspectionResult: { indexStatusResult: bad
         ? { verdict: "NEUTRAL", coverageState: "Discovered - currently not indexed", indexingState: "INDEXING_ALLOWED", robotsTxtState: "ALLOWED", pageFetchState: "SUCCESSFUL", userCanonical: j.inspectionUrl }
-        : { verdict: "PASS", coverageState: "Submitted and indexed", indexingState: "INDEXING_ALLOWED", robotsTxtState: "ALLOWED", pageFetchState: "SUCCESSFUL", lastCrawlTime: "2026-12-01T08:30:00Z", crawledAs: "MOBILE", userCanonical: j.inspectionUrl, googleCanonical: /dup/.test(j.inspectionUrl) ? "https://cognicsa.com/" : j.inspectionUrl },
+        : { verdict: "PASS", coverageState: "Submitted and indexed", indexingState: "INDEXING_ALLOWED", robotsTxtState: "ALLOWED", pageFetchState: "SUCCESSFUL", lastCrawlTime: "2026-12-01T08:30:00Z", crawledAs: "MOBILE", sitemap: ["https://cognicsa.com/sitemap.xml"], referringUrls: ["https://cognicsa.com/"], userCanonical: j.inspectionUrl, googleCanonical: /dup/.test(j.inspectionUrl) ? "https://cognicsa.com/" : j.inspectionUrl },
         mobileUsabilityResult: { verdict: "PASS" } } });
     }
     if (/\/google\/www\.googleapis\.com\/webmasters\/v3\/sites\/[^/]+\/sitemaps/.test(p)) {
@@ -166,6 +167,7 @@ http.createServer((req, res) => {
       else if (d1 === "city") spread([[["Bengaluru"], std(50, 40, 150, 35)], [["Mumbai"], std(20, 16, 60, 14)], [["(not set)"], std(10, 8, 30, 7)]]);
       else if (d1 === "newVsReturning") spread([[["new"], std(60, 60, 180, 40)], [["returning"], std(40, 30, 120, 30)]]);
       else if (d1 === "sessionCampaignName") spread([[["spring-ai-launch", "instagram", "social"], std(12, 10, 36, 8)], [["(not set)", "google", "organic"], std(40, 30, 120, 28)]]);
+      else if (d1 === "sessionSource") spread([[["linkedin.com", "/technologies/software-engineering?utm_source=linkedin"], std(6, 5, 18, 4)], [["l.instagram.com", "/"], std(9, 8, 27, 6)], [["lnkd.in", "/about"], std(3, 3, 9, 2)]]);
       else if (d1 === "eventName") spread([[["whatsapp_click"], { eventCount: 4 }], [["generate_lead"], { eventCount: 2 }]]);
       if (global.GA_BREAKDOWN_FAIL && d1) return send(res, 400, { error: { message: "breakdown denied (mock)" } });
       return send(res, 200, { rows });

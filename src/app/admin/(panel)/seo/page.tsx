@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requirePage } from "@/lib/auth/session";
 import { overview } from "@/lib/seo/dashboard";
+import { indexingReport, lastHostCheck } from "@/lib/seo/indexing";
 import { Badge, NotConnected, PageTitle, Panel, Sparkline, Stat, Table, td, th } from "@/components/admin/ui";
 
 const n = (v: number) => v.toLocaleString("en-IN");
@@ -8,13 +9,22 @@ const delta = (a: number, b: number) => (b ? `${a >= b ? "+" : ""}${(((a - b) / 
 
 export default async function Overview({ searchParams }: PageProps<"/admin/seo">) {
   await requirePage("seo.view");
-  const o = await overview();
+  const [o, ix, host] = await Promise.all([overview(), indexingReport(), lastHostCheck()]);
   const denied = (await searchParams).denied;
   const sev = o.audit?.bySeverity ?? {};
   return (
     <>
       {denied && <p role="alert" className="mb-4 rounded-[10px] border border-line-strong bg-[#fff4de] p-3 text-sm">Your role does not have access to that section.</p>}
       <PageTitle title="SEO overview" description={`Live figures for ${o.siteUrl}. Anything shown as unavailable is not connected yet — nothing here is estimated.`} />
+
+      <Panel title="Brand visibility & indexing health" description="From Google's own URL Inspection answers and the live host check." className="mb-4" action={<Link href="/admin/seo/visibility" className="text-sm font-medium text-royal hover:underline">Open Visibility &amp; brand →</Link>}>
+        <dl className="grid gap-3 text-sm sm:grid-cols-4" data-visibility-card>
+          <div><dt className="text-xs text-muted">Indexed per Google</dt><dd>{ix.indexed} of {ix.total}</dd></div>
+          <div><dt className="text-xs text-muted">Not indexed</dt><dd>{ix.notIndexed}</dd></div>
+          <div><dt className="text-xs text-muted">Not inspected yet</dt><dd>{ix.notChecked}</dd></div>
+          <div><dt className="text-xs text-muted">Host / sitemap check</dt><dd>{host ? (host.problems.length ? <Badge tone="bad">{host.problems.length} problem(s)</Badge> : <Badge tone="ok">consistent</Badge>) : <Badge tone="muted">not run</Badge>}</dd></div>
+        </dl>
+      </Panel>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {o.gsc ? (<>
