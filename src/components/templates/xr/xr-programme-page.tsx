@@ -31,6 +31,13 @@ export function xrMetadata(c: XrContent): Metadata {
 
 const section = "py-20 lg:py-28";
 
+/** CMS images: local media goes through next/image; an external https URL (allowed by the CMS) renders as a plain img. */
+function CmsImage({ src, alt, size, className, priority }: { src: string; alt: string; size: number; className?: string; priority?: boolean }) {
+  if (src.startsWith("/")) return <Image src={src} alt={alt} width={size} height={size} priority={priority} className={className} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={alt} width={size} height={size} loading={priority ? "eager" : "lazy"} decoding="async" className={className} />;
+}
+
 /** Flagship Academy programme page. All text comes from the CMS-editable content model (see xr-programme.ts). */
 export function XrProgrammePage({ c }: { c: XrContent }) {
   const dive = (k: DeepDiveKey) => c.deepDives.find((d) => d.key === k)!;
@@ -74,7 +81,7 @@ export function XrProgrammePage({ c }: { c: XrContent }) {
             <p className="mt-8 font-mono text-xs tracking-[0.14em] text-subtle uppercase">{c.positioning}</p>
           </div>
           <div className="animate-fade-up lg:col-span-5" style={{ animationDelay: "0.2s" }}>
-            {c.heroImage ? <Image src={c.heroImage} alt={c.heroImageAlt} width={640} height={640} priority className="mx-auto w-full max-w-[26rem] rounded-[var(--radius-xl)] object-cover" /> : <XrHeroVisual />}
+            {c.heroImage ? <CmsImage src={c.heroImage} alt={c.heroImageAlt} size={640} priority className="mx-auto w-full max-w-[26rem] rounded-[var(--radius-xl)] object-cover" /> : <XrHeroVisual />}
           </div>
         </div>
       </section>
@@ -262,7 +269,7 @@ export function XrProgrammePage({ c }: { c: XrContent }) {
           <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {c.faculty.map((f) => (
               <li key={f.name} className="rounded-[var(--radius-lg)] border border-line p-6">
-                {f.image && <Image src={f.image} alt={f.name} width={96} height={96} className="size-20 rounded-full object-cover" />}
+                {f.image && <CmsImage src={f.image} alt={f.name} size={96} className="size-20 rounded-full object-cover" />}
                 <h3 className="mt-4 font-display text-lg font-semibold text-navy-900">{f.name}</h3>
                 <p className="text-sm text-royal">{f.role}</p>
                 <p className="mt-3 text-muted">{f.bio}</p>

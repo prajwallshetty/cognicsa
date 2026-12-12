@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { XrProgrammePage, xrMetadata } from "@/components/templates/xr/xr-programme-page";
 import { xrContent } from "@/lib/content/xr-programme-data";
 import { withSeoOverrides } from "@/lib/seo/page-metadata";
@@ -9,6 +8,4 @@ export default async function ArVrXrSpatialComputingPage() {
 }
 
 // CMS metadata first, then any SEO title/description approved in the SEO Engine (/admin/seo).
-export async function generateMetadata(): Promise<Metadata> {
-  return withSeoOverrides(xrMetadata(await xrContent()))();
-}
+export const generateMetadata = withSeoOverrides(async () => xrMetadata(await xrContent()));

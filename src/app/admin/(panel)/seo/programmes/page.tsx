@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { requirePage } from "@/lib/auth/session";
 import { xrPerformance } from "@/lib/seo/xr-performance";
-import { PILLARS, PROGRAMME_PRIORITY } from "@/lib/seo/programme-priority";
+import { PROGRAMME_PRIORITY } from "@/lib/seo/programme-priority";
+import { PILLARS } from "@/lib/seo/pillars";
 import { workflows } from "@/lib/services/jobs/scheduler";
+import { getAutopilotConfig } from "@/lib/seo/autopilot-config";
 import { Badge, NotConnected, PageTitle, Panel, Stat, Table, td, th } from "@/components/admin/ui";
 
 export const metadata = { title: "AR / VR / XR programme" };
@@ -14,7 +16,7 @@ const delta = (a: number, b: number) => (b ? `${a >= b ? "+" : ""}${(((a - b) / 
 
 export default async function XrProgrammeSeoPage() {
   await requirePage("seo.view");
-  const x = await xrPerformance(28);
+  const [x, autopilot] = await Promise.all([xrPerformance(28), getAutopilotConfig()]);
   const contentJobs = workflows.filter((w) => ["content_gap_analysis", "draft_articles", "keyword_maintenance", "gsc_sync", "ga4_sync"].includes(w.key));
   return (
     <>
@@ -56,11 +58,12 @@ export default async function XrProgrammeSeoPage() {
           : <p className="text-sm text-muted">No programme articles published yet.</p>}
       </Panel>
 
-      <Panel title="Priorities and schedule" description="How this programme sits in the existing SEO engine. There is no separate scheduler for it.">
+      <Panel title="Priorities and schedule" description="How this programme sits in the existing SEO engine. There is no separate scheduler for it. Workflow times are UTC, as configured in Automations.">
         <div className="grid gap-6 text-sm lg:grid-cols-3">
-          <div><h3 className="font-medium">Business pillars</h3><ul className="mt-2 list-disc pl-5">{PILLARS.map((p) => <li key={p.key}>{p.label}</li>)}</ul></div>
+          <div><h3 className="font-medium">Business pillars</h3><ul className="mt-2 list-disc pl-5">{PILLARS.map((p) => <li key={p.key}>{p.name} · {p.priorityLabel}</li>)}</ul></div>
           <div><h3 className="font-medium">Academy programme priority</h3><ol className="mt-2 list-decimal pl-5" data-xr-priority>{PROGRAMME_PRIORITY.map((p) => <li key={p.slug}>{p.name}</li>)}</ol></div>
-          <div><h3 className="font-medium">Jobs that serve it (times in UTC, as configured in Automations)</h3><ul className="mt-2 list-disc pl-5">{contentJobs.map((w) => <li key={w.key}>{w.label}: {w.cadence === "INTERVAL" ? `every ${w.everyMinutes} min` : `${w.cadence.toLowerCase()}${w.hour != null ? ` at ${String(w.hour).padStart(2, "0")}:00` : ""}`}</li>)}</ul></div>
+          <div><h3 className="font-medium">Schedules that serve it</h3><ul className="mt-2 list-disc pl-5" data-xr-schedule>
+            <li>SEO campaign autopilot: {String(autopilot.morningHourIst).padStart(2, "0")}:00 and {String(autopilot.nightHourIst).padStart(2, "0")}:00 IST · {autopilot.enabled && !autopilot.paused && !autopilot.emergencyStopped ? "enabled" : "not running"} · auto-publish {autopilot.autoPublish ? "on (safety and quality checks must pass)" : "off"}</li>{contentJobs.map((w) => <li key={w.key}>{w.label}: {w.cadence === "INTERVAL" ? `every ${w.everyMinutes} min` : `${w.cadence.toLowerCase()}${w.hour != null ? ` at ${String(w.hour).padStart(2, "0")}:00` : ""}`}</li>)}</ul></div>
         </div>
       </Panel>
     </>

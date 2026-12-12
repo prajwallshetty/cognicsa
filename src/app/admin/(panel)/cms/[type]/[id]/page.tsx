@@ -3,7 +3,7 @@ import { requirePage } from "@/lib/auth/session";
 import { can, type Role } from "@/lib/auth/permissions";
 import { db } from "@/lib/prisma";
 import { entryDef } from "@/lib/cms/entry-types";
-import { reusableUsage } from "@/lib/cms/entries";
+import { entryUrl, reusableUsage } from "@/lib/cms/entries";
 import { PageTitle } from "@/components/admin/ui";
 import { EntryEditor } from "./editor";
 
@@ -21,7 +21,7 @@ export default async function EntryPage({ params }: PageProps<"/admin/cms/[type]
   return (
     <>
       <PageTitle title={row ? row.title : `New ${def!.label.toLowerCase()}`} description={def!.description} />
-      <EntryEditor key={row?.id ?? "new"} def={def!} entry={row ? { id: row.id, title: row.title, slug: row.slug, status: row.status, sortOrder: row.sortOrder, version: row.version, data: row.data as Record<string, unknown> } : null} usage={usage.map((x) => ({ type: "page", id: x.id, label: x.title }))} caps={{ edit: can(role, "cms.edit"), publish: can(role, "cms.publish") }} />
+      <EntryEditor key={row?.id ?? "new"} def={def!} liveUrl={row && (type === "service" || type === "course") ? entryUrl(type, row.slug) : undefined} entry={row ? { id: row.id, title: row.title, slug: row.slug, status: row.status, sortOrder: row.sortOrder, version: row.version, data: row.data as Record<string, unknown> } : null} usage={usage.map((x) => ({ type: "page", id: x.id, label: x.title }))} caps={{ edit: can(role, "cms.edit"), publish: can(role, "cms.publish") }} />
     </>
   );
 }

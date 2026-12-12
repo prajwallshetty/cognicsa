@@ -16,3 +16,50 @@ export function trackingWarnings(ids: TagIds, raw: { gtm: string; ga4: string; m
 
 /** Which destination receives an event: one only, so nothing is counted twice. */
 export const eventDestination = (ids: TagIds): "gtm" | "ga4" | null => (ids.gtm ? "gtm" : ids.ga4 ? "ga4" : null);
+
+// ---------------------------------------------------------------- effective configuration
+
+export const TAG_FORMATS = { gtm: /^GTM-[A-Z0-9]{4,12}$/, ga4: /^G-[A-Z0-9]{4,15}$/, metaPixel: /^\d{6,20}$/ } as const;
+const valid = (v: string | undefined | null, re: RegExp) => { const x = (v ?? "").trim().toUpperCase(); return re.test(x) ? x : null; };
+
+/** Stored by an administrator (Setting "tracking"). Values left empty fall back to the build-time environment variables. */
+export type TrackingSetting = { enabled?: boolean; gtmId?: string; ga4Id?: string };
+export type TagSource = "admin" | "environment" | null;
+export type ResolvedTracking = {
+  enabled: boolean;
+  /** What the website loads. All null when tracking is disabled. */
+  ids: TagIds;
+  /** What is configured, valid or not, and where it came from. */
+  configured: { gtm: string; ga4: string; metaPixel: string };
+  source: { gtm: TagSource; ga4: TagSource; metaPixel: TagSource };
+  invalid: ("gtm" | "ga4" | "metaPixel")[];
+};
+
+export function resolveTracking(setting: TrackingSetting | null | undefined, env: { gtm?: string; ga4?: string; metaPixel?: string }): ResolvedTracking {
+  const s = setting ?? {};
+  const pick = (admin: string | undefined, fromEnv: string | undefined): [string, TagSource] => (admin?.trim() ? [admin.trim(), "admin"] : fromEnv?.trim() ? [fromEnv.trim(), "environment"] : ["", null]);
+  const [gtm, gs] = pick(s.gtmId, env.gtm), [ga4, as] = pick(s.ga4Id, env.ga4), [metaPixel, ms] = pick(undefined, env.metaPixel);
+  const found = { gtm: valid(gtm, TAG_FORMATS.gtm), ga4: valid(ga4, TAG_FORMATS.ga4), metaPixel: valid(metaPixel, TAG_FORMATS.metaPixel) };
+  const invalid = (["gtm", "ga4", "metaPixel"] as const).filter((k) => ({ gtm, ga4, metaPixel })[k] && !found[k]);
+  const enabled = s.enabled !== false;
+  return { enabled, ids: enabled ? found : { gtm: null, ga4: null, metaPixel: null }, configured: { gtm, ga4, metaPixel }, source: { gtm: gs, ga4: as, metaPixel: ms }, invalid: [...invalid] };
+}
+
+export type TagStatus = "VERIFIED WORKING" | "INSTALLED — NOT VERIFIED" | "CONFIGURED" | "INVALID ID" | "DISABLED" | "CONFIGURATION REQUIRED" | "FAILED";
+
+/**
+ * Status of one tag. "VERIFIED WORKING" needs a real browser to have reported the tag loaded (after consent) within
+ * the last 7 days; "INSTALLED — NOT VERIFIED" needs the live page to have been checked and found to carry the ID.
+ */
+export function tagStatus(o: { enabled: boolean; value: string; valid: boolean; check?: { ok: boolean; at: string } | null; seenAt?: string | null; now?: Date }): TagStatus {
+  const now = o.now ?? new Date();
+  if (!o.value) return "CONFIGURATION REQUIRED";
+  if (!o.valid) return "INVALID ID";
+  if (!o.enabled) return "DISABLED";
+  if (o.seenAt && now.getTime() - new Date(o.seenAt).getTime() < 7 * 86_400_000) return "VERIFIED WORKING";
+  if (o.check) return o.check.ok ? "INSTALLED — NOT VERIFIED" : "FAILED";
+  return "CONFIGURED";
+}
+
+/** Measurement IDs a published GTM container sends to, read from its public gtm.js. */
+export const containerDestinations = (js: string) => [...new Set(js.match(/\bG-[A-Z0-9]{4,15}\b/g) ?? [])];

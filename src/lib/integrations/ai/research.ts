@@ -8,8 +8,8 @@ import { QuotaDeferred, AllProvidersFailed } from "./orchestrator";
 const BASE = () => (process.env.TAVILY_BASE_URL || "https://api.tavily.com").replace(/\/$/, "");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export type Source = { title: string; url: string; snippet: string; retrievedAt: string };
-export type SearchOpts = { depth?: "basic" | "advanced"; max?: number; module?: string; priority?: Priority; fresh?: boolean; ttlHours?: number; topic?: "general" | "news" };
+export type Source = { title: string; url: string; snippet: string; retrievedAt: string; publishedAt?: string | null };
+export type SearchOpts = { depth?: "basic" | "advanced"; max?: number; module?: string; priority?: Priority; fresh?: boolean; ttlHours?: number; topic?: "general" | "news"; /** Characters of each result kept (default 700). */ chars?: number };
 export type SearchResult = { sources: Source[]; cached: boolean; credits: number | null; creditsEstimated: boolean };
 
 class TavilyError extends Error { constructor(m: string, readonly status: number | null, readonly retryAfterMs: number | null, readonly timeout = false) { super(m); } }
@@ -40,7 +40,7 @@ export async function tavilySearch(query: string, o: SearchOpts = {}): Promise<S
   const task = `research.search.${depth}`;
   const mod = o.module ?? "research";
   const ttl = o.ttlHours ?? 24 * 7;
-  const key = cacheKey(task, undefined, `${o.topic ?? "general"}|${o.max ?? 5}|${query.trim().toLowerCase()}`, true);
+  const key = cacheKey(task, undefined, `${o.topic ?? "general"}|${o.max ?? 5}|${o.chars ? `${o.chars}|` : ""}${query.trim().toLowerCase()}`, true);
   if (ttl > 0 && !o.fresh) {
     const hit = await db().aiCache.findUnique({ where: { key } });
     if (hit && hit.expiresAt > new Date()) {
@@ -61,7 +61,7 @@ export async function tavilySearch(query: string, o: SearchOpts = {}): Promise<S
     try {
       const j = await call("/search", apiKey, { method: "POST", body: JSON.stringify({ query, max_results: o.max ?? 5, search_depth: depth, topic: o.topic ?? "general", include_answer: false, include_usage: true }) });
       const retrievedAt = new Date().toISOString();
-      const sources: Source[] = ((j.results ?? []) as { title?: string; url?: string; content?: string }[]).filter((r) => r.url).map((r) => ({ title: r.title ?? r.url!, url: r.url!, snippet: (r.content ?? "").slice(0, 700), retrievedAt }));
+      const sources: Source[] = ((j.results ?? []) as { title?: string; url?: string; content?: string; published_date?: string }[]).filter((r) => r.url).map((r) => ({ title: r.title ?? r.url!, url: r.url!, snippet: (r.content ?? "").slice(0, o.chars ?? 700), retrievedAt, ...(r.published_date ? { publishedAt: r.published_date } : {}) }));
       const reported = typeof j.usage?.credits === "number" ? (j.usage.credits as number) : null;
       await db().aiUsage.create({ data: { provider: "tavily", model: depth, purpose: task, taskType: task,  module: mod, status: "OK", inputTokens: 0, outputTokens: 0, credits: reported ?? undefined, latencyMs: Date.now() - t0 } });
       await noteSuccess("tavily");

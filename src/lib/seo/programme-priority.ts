@@ -1,17 +1,12 @@
 /**
- * Business pillars and Academy programme priorities for the existing SEO engine (pure: no database).
+ * Academy programme priorities for the existing SEO engine (pure: no database). The business pillars themselves are
+ * defined once in pillars.ts.
  * The AI Finishing School stays first; the AR / VR / XR programme is a new high-priority programme ranked
  * directly after it. Nothing here schedules work: it only feeds the existing keyword, content-gap and reporting jobs.
  */
 
-export const PILLARS = [
-  { key: "academy", label: "Cognicsa Academy" },
-  { key: "software-embedded", label: "Software & Embedded Engineering" },
-  { key: "industrial-ai", label: "Industrial AI & Automation" },
-] as const;
-
 /** Lower rank = higher priority. Programmes not listed rank after these. */
-export const PROGRAMME_PRIORITY: { slug: string; name: string; rank: number; pillar: (typeof PILLARS)[number]["key"] }[] = [
+export const PROGRAMME_PRIORITY: { slug: string; name: string; rank: number; pillar: "academy" | "software_embedded" | "industrial_ai" }[] = [
   { slug: "ai-finishing-school", name: "AI Finishing School", rank: 1, pillar: "academy" },
   { slug: "ar-vr-xr-spatial-computing", name: "AR / VR / XR & Spatial Computing", rank: 2, pillar: "academy" },
 ];

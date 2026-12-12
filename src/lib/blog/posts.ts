@@ -33,6 +33,8 @@ export async function allPosts(): Promise<Post[]> {
       faqs: (a.faqs as { q: string; a: string }[] | null) ?? undefined,
       reviewedBy: a.reviewedBy,
       isDb: true,
+      references: ((a.sources as { title?: string; url?: string }[] | null) ?? []).flatMap((s) => (s.url && /^https?:\/\//.test(s.url) ? [{ title: s.title || s.url, url: s.url }] : [])),
+      image: a.imageUrl ? { url: a.imageUrl, alt: a.imageAlt ?? "", credit: a.imageCredit ?? "" } : undefined,
     }));
   } catch (e) {
     console.error("[blog] could not read published articles:", e instanceof Error ? e.message.split("\n").filter(Boolean).pop() : e);

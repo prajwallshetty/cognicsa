@@ -1,12 +1,12 @@
-"use client";
-
 import Link from "next/link";
-import { track } from "@/lib/analytics";
 
-/** A link that reports a `cta_click` (consent-gated, no personal data) before navigating. */
-export function TrackedCta({ href, cta, placement, pageContext, className, children }: { href: string; cta: string; placement: string; pageContext: string; className?: string; children: React.ReactNode }) {
+/**
+ * A call-to-action link. The site-wide analytics listener (components/analytics) reports clicks on any element with
+ * `data-cta` as `cta_click` (consent-gated, no personal data), so the event is sent once and in the shared format.
+ */
+export function TrackedCta({ href, cta, className, children }: { href: string; cta: string; placement?: string; pageContext?: string; className?: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className={className} data-cta={cta} onClick={() => track("cta_click", { cta, placement, page_context: pageContext })}>
+    <Link href={href} className={className} data-cta={cta}>
       {children}
     </Link>
   );

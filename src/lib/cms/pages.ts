@@ -197,12 +197,23 @@ export async function getPublicPage(slug: string) {
   });
 }
 
+/** Published, indexable CMS pages for the sitemap (cached; empty without a database). */
+export async function sitemapPages() {
+  "use cache";
+  cacheTag("cms-pages");
+  cacheLife("hours");
+  return safeRead("sitemap pages", [] as { slug: string; updatedAt: Date }[], () =>
+    db().cmsPage.findMany({ where: { status: "PUBLISHED", visibility: "PUBLIC" }, select: { slug: true, updatedAt: true }, orderBy: { slug: "asc" }, take: 1000 }),
+  );
+}
+
 /** Marks scheduled pages whose time has passed as published (the public site already serves them; this keeps the admin status honest). */
 export async function promoteDue(): Promise<number> {
   const due = await db().cmsPage.findMany({ where: { status: "SCHEDULED", scheduledAt: { lte: new Date() } }, select: { id: true, slug: true } });
   for (const d of due) {
     await db().cmsPage.update({ where: { id: d.id }, data: { status: "PUBLISHED", publishedAt: new Date() } });
     revalidateTag(tagFor(d.slug), "max");
+    revalidateTag("cms-pages", "max");
     await emitContentChange("page", d.id, `/${d.slug}`, "PUBLISHED");
   }
   return due.length;

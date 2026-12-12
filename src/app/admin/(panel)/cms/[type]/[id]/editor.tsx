@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { FieldsEditor } from "@/components/cms/fields-editor";
@@ -11,7 +11,7 @@ import { saveEntryAction, entryStatusAction, deleteEntryAction } from "../../act
 
 type Entry = { id: string; title: string; slug: string; status: string; sortOrder: number; version: number; data: Record<string, unknown> };
 
-export function EntryEditor({ def, entry, usage, caps }: { def: EntryTypeDef; entry: Entry | null; usage: { type: string; id: string; label: string; path?: string }[]; caps: { edit: boolean; publish: boolean } }) {
+export function EntryEditor({ def, entry, usage, caps, liveUrl }: { def: EntryTypeDef; entry: Entry | null; usage: { type: string; id: string; label: string; path?: string }[]; caps: { edit: boolean; publish: boolean }; liveUrl?: string }) {
   const router = useRouter(), [pending, start] = useTransition();
   const [title, setTitle] = useState(entry?.title ?? ""), [slug, setSlug] = useState(entry?.slug ?? ""), [order, setOrder] = useState(entry?.sortOrder ?? 0);
   const [data, setData] = useState<Record<string, unknown>>(entry?.data ?? {});
@@ -19,14 +19,25 @@ export function EntryEditor({ def, entry, usage, caps }: { def: EntryTypeDef; en
   const sections = (Array.isArray(data.sections) ? data.sections : []) as Section[];
   const setSections = (fn: (s: Section[]) => Section[]) => setData((d) => ({ ...d, sections: fn((Array.isArray(d.sections) ? d.sections : []) as Section[]) }));
   const ro = !caps.edit;
+  // Unsaved-changes guard: compare with what was last loaded from the server.
+  const current = JSON.stringify({ title, slug, order, data });
+  const [saved, setSaved] = useState(() => JSON.stringify({ title: entry?.title ?? "", slug: entry?.slug ?? "", order: entry?.sortOrder ?? 0, data: entry?.data ?? {} }));
+  const dirty = caps.edit && current !== saved;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   const run = (fn: () => Promise<{ ok?: string; error?: string; data?: unknown } | null>, then?: (d: unknown) => void) => start(async () => { const r = await fn(); setMsg(r); if (r?.ok) { then?.(r.data); router.refresh(); } });
-  const save = () => run(() => saveEntryAction(def.type, entry?.id ?? null, { title, slug, sortOrder: order, data }), (d) => { const id = (d as { id?: string } | undefined)?.id; if (id && !entry) router.push(`/admin/cms/${def.type}/${id}`); });
+  const save = () => run(() => saveEntryAction(def.type, entry?.id ?? null, { title, slug, sortOrder: order, data }), (d) => { setSaved(current); const id = (d as { id?: string } | undefined)?.id; if (id && !entry) router.push(`/admin/cms/${def.type}/${id}`); });
   const status = (to: "PUBLISHED" | "DRAFT" | "ARCHIVED") => run(() => entryStatusAction(entry!.id, to, def.type));
   return (
     <div className="max-w-3xl space-y-4">
       {msg?.error && <p role="alert" className="rounded-[10px] bg-red-50 p-3 text-sm text-danger">{msg.error}</p>}
       {msg?.ok && <p role="status" className="rounded-[10px] bg-green-50 p-3 text-sm text-green-800">{msg.ok}</p>}
-      {entry && <p className="text-sm text-muted"><Badge tone={entry.status === "PUBLISHED" ? "ok" : "muted"}>{entry.status}</Badge> · v{entry.version}{entry.status === "PUBLISHED" ? " · edits to published content go live as soon as you save (every change is versioned)" : ""}</p>}
+      {entry && <p className="text-sm text-muted"><Badge tone={entry.status === "PUBLISHED" ? "ok" : "muted"}>{entry.status}</Badge> · v{entry.version}{entry.status === "PUBLISHED" ? " · edits to published content go live as soon as you save (every change is versioned)" : ""}{liveUrl && <> · <a className="text-royal hover:underline" href={liveUrl} target="_blank" rel="noreferrer">{entry.status === "PUBLISHED" ? "View live page ↗" : "View the page as it is now ↗"}</a></>}</p>}
+      {dirty && <p role="status" className="text-sm text-[#9a6200]">You have unsaved changes.</p>}
       <fieldset disabled={ro} className="space-y-4 rounded-[10px] border border-line bg-white p-4">
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_6rem]">
           <div><label className={labelCls} htmlFor="e-t">{def.titleLabel}</label><input id="e-t" value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} className={fieldCls} /></div>

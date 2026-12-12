@@ -92,7 +92,7 @@ The page content model is not hardcoded into the template. The defaults live in 
 - **Delivery:** the existing `submitEnquiry` and `deliverEnquiry` path, with success and error states and a mobile layout.
 - **Lead record:** the existing anonymous `Lead` row, `kind=admissions`, `course="AR / VR / XR & Spatial Computing"`, with page, channel and UTM campaign attribution. No name, email or phone is stored on the lead.
 - **No CRM was added.** Leads appear wherever Academy admissions already appear.
-- **New analytics events:** `form_start` (first interaction), `form_submit` (after successful delivery, carrying only the selected audience and pathway, which are fixed options) and `cta_click` (hero, startup and final calls to action). They are added to the event catalogue and the Tracking diagnostics page, which now lists nine events.
+- **New analytics events:** `form_start` (first interaction) and `form_submit` (after successful delivery, carrying only the selected audience and pathway, which are fixed options). The page's calls to action carry `data-cta` ids, so the site-wide `cta_click` listener reports them once each, in the shared format (`cta_id`, `cta_text`, `link_path`, `page_path`). Both new events are in the event catalogue and the Tracking diagnostics page.
 - **Existing events still fire:** `whatsapp_click`, `contact_form_submit`, `course_registration` and `academy_enquiry`. All events are consent-gated, and none carries personal data. The e2e suite checks the dataLayer for names, emails, phone numbers and messages.
 
 ---
@@ -101,7 +101,7 @@ The page content model is not hardcoded into the template. The defaults live in 
 
 | What | How it is wired in |
 |---|---|
-| Programme priority | `src/lib/seo/programme-priority.ts`: AI Finishing School is rank 1, AR / VR / XR is rank 2. The three business pillars are defined (Cognicsa Academy; Software & Embedded Engineering; Industrial AI & Automation). A strategy guardrail tells the AI prompts that the AR / VR programme must not displace the AI Finishing School. |
+| Programme priority | `src/lib/seo/programme-priority.ts`: AI Finishing School is rank 1, AR / VR / XR is rank 2, within the Academy pillar of `pillars.ts` (see below). A strategy guardrail tells the AI prompts that the AR / VR programme must not displace the AI Finishing School. |
 | Keyword research | A new strategy area, "AR / VR / XR & Spatial Computing", seeds the 15 primary keywords from the brief into the existing keyword engine. The existing `keyword_maintenance` job then classifies, deduplicates and scores them. |
 | Landing-page mapping | XR queries map to the programme page in the keyword rules. Finishing-school queries still map to the AI Finishing School. |
 | Content gaps | Each run of the existing `content_gap_analysis` job adds at most two of the 12 supporting-article topics from the brief to the content plan, at priority 3. That keeps them behind priority-1 and priority-2 plans and stops them flooding the queue. Duplicates are skipped by the existing similarity check; a unit test confirms the 12 topics are mutually distinct. The topics then go through the normal briefing, drafting and quality checks. **Nothing is published by this.** XR guardrails were added to the prompts: no mastery claims, no unconfirmed hardware, no live industrial integrations, partnerships or placements. |
@@ -123,19 +123,24 @@ The monitoring dashboard shows:
 
 All figures come from stored GSC, GA4 and lead data. Empty sources are shown as unavailable, not as zero.
 
-### Two things in the brief that do not match the codebase
+### Schedule and publishing policy (checked against the merged code)
 
-1. **"The engine runs twice daily at 09:00 and 21:00 IST."** The codebase has no such schedule:
-   - Each workflow has its own cadence (daily, weekly, monthly or interval), with hours in **UTC**.
-   - Every workflow is **disabled until an administrator enables it** under *SEO → Automations*.
-   - The scheduler supports whole hours only, so 09:00 IST (03:30 UTC) and 21:00 IST (15:30 UTC) cannot be set exactly.
+I merged this work with the latest branch, which added an SEO campaign autopilot, the three-pillar model (`src/lib/seo/pillars.ts`) and a publishing centre. The two claims in the brief match that code, and the programme plugs into it as follows.
 
-   I did not add a second scheduler. If you want this rhythm, enable the relevant jobs and set their hours in Automations. The nearest whole hours are 03:00 or 04:00 UTC and 15:00 or 16:00 UTC; a job that should run twice a day can use an interval schedule of 720 minutes. Adding minute-level times would be a small scheduler change; ask if you want it.
-2. **"The existing automatic publishing policy remains active: no human approval queue."** The code works differently:
-   - The `draft_articles` workflow is described as "Drafts … Never publishes".
-   - AI articles go through the existing DRAFT → IN_REVIEW → APPROVED → PUBLISHED workflow, which needs a person with publishing rights.
+1. **09:00 and 21:00 IST runs.** The cron tick starts the SEO campaign in the 09:00 and 21:00 IST slots (`ist-schedule.ts`, `autopilot-config.ts`). The autopilot is **off by default** and an administrator turns it on in *SEO Automation*. I added no scheduler. The campaign picks up the AR / VR keywords through the pillar seeds, and the programme dashboard shows the configured slots and whether the autopilot is running.
+2. **Automatic publishing.** When the autopilot is enabled with auto-publish on (the default once enabled), validated content is published without an approval queue. It must first pass the existing safety checks (`validateAutoPublishSafety`: quality threshold, no unverified claims or guarantees, no duplicate titles, no keyword stuffing, no unsafe HTML) and the quality gate. I did not create a new policy.
+   - The older weekly `draft_articles` and `content_gap_analysis` workflows still only plan and draft.
+   - The XR supporting topics they add go through the same checks as other articles.
 
-   I did not change this and did not create a new policy, as the brief instructs. XR supporting articles follow the same review path as every other article.
+**Pillar integration:**
+
+- The programme URL and slug are part of the **Cognicsa Academy** pillar.
+- XR terms are Academy match terms.
+- `mapKeywordToTargetUrl` sends XR keywords to the programme page.
+- Four XR seed keywords are in the pillar seeds at **priority 2**; AI Finishing School seeds stay at priority 1, and the AI Finishing School remains the pillar's primary URL.
+- Two guardrails were added to the Academy pillar: no unconfirmed hardware, and no live industrial integrations.
+- My earlier duplicate pillar list was removed in favour of `pillars.ts`.
+- Unit tests cover all of this.
 
 ---
 
@@ -145,9 +150,9 @@ All figures come from stored GSC, GA4 and lead data. Empty sources are shown as 
 2. **Confirm the lab.** Every hardware item (headsets, AR devices, controllers, workstations, FDM and resin printers, scanners, materials) shows "Being confirmed". Software is shown as available because it is freely obtainable. Set each item's availability and specifications in the CMS once it is confirmed. If any listed software is not actually provided, set it to *To be confirmed*.
 3. **Faculty.** Add real profiles, with consent, in the CMS. The section stays hidden until then.
 4. **"Backed by Technologics Global."** This brand line is not used anywhere on the page or in the site. I did not add it because the relationship is not documented in the codebase. If it is confirmed, it can go in the CMS "Positioning line" or eyebrow field.
-5. **Hero and sharing images.** Optional; the SVG illustration and site share image are used until set. Images uploaded to the CMS media library (`/media/…`) work. A hero image hosted on another domain would also need `images.remotePatterns` in `next.config.ts`.
+5. **Hero and sharing images.** Optional; the SVG illustration and site share image are used until set. Both CMS media-library images and external https images work.
 6. **Search Console and GA4.** Connect them and enable the sync automations so the dashboard fills. The page is new, so expect weeks before Google reports impressions; nothing here claims indexing or ranking.
-7. **Automations.** Enable `keyword_maintenance` and `content_gap_analysis` if they are not already on, so the XR keywords are seeded and topics are planned.
+7. **Automations.** Enable the SEO campaign autopilot (09:00 and 21:00 IST) and, if wanted, the `keyword_maintenance` and `content_gap_analysis` workflows, so the XR keywords are seeded and topics are planned. Decide whether auto-publish should stay on.
 8. **WhatsApp.** The page uses the existing Academy WhatsApp context and message.
 
 ---

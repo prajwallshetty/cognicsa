@@ -6,8 +6,9 @@ import { pageOverride } from "@/lib/blog/live";
  * override, or without a reachable database, the page's metadata is returned unchanged. Pages use it as
  * `export const generateMetadata = withSeoOverrides(metadata)`.
  */
-export function withSeoOverrides(base: Metadata) {
+export function withSeoOverrides(source: Metadata | (() => Promise<Metadata>)) {
   return async function generateMetadata(): Promise<Metadata> {
+    const base = typeof source === "function" ? await source() : source;
     const path = typeof base.alternates?.canonical === "string" ? base.alternates.canonical : null;
     const o = path ? await pageOverride(path) : null;
     if (!o) return base;

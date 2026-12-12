@@ -63,3 +63,19 @@ test("SEO priority: AI Finishing School first, AR/VR second; XR keywords map to 
 test("supporting article topics are distinct (no near-identical articles)", () => {
   for (let i = 0; i < XR_ARTICLE_TOPICS.length; i++) for (let j = i + 1; j < XR_ARTICLE_TOPICS.length; j++) assert.ok(!similarTopic(XR_ARTICLE_TOPICS[i].topic, XR_ARTICLE_TOPICS[j].topic), `${XR_ARTICLE_TOPICS[i].topic} ~ ${XR_ARTICLE_TOPICS[j].topic}`);
 });
+
+test("pillars: AR/VR keywords join the Academy pillar, map to the programme page and rank after AI Finishing School", async () => {
+  const { allPillarSeedKeywords, classifyPillar, mapKeywordToTargetUrl, pillarForCourseSlug, PILLARS } = await import("../../src/lib/seo/pillars.ts");
+  assert.equal(PILLARS[0].primaryUrl, "/academy/programmes/ai-finishing-school", "AI Finishing School stays the Academy's primary target");
+  assert.equal(pillarForCourseSlug("ar-vr-xr-spatial-computing"), "academy");
+  for (const k of XR_KEYWORDS) {
+    const p = classifyPillar(k);
+    assert.equal(p, "academy", k);
+    assert.equal(mapKeywordToTargetUrl(k, p).targetUrl, "/academy/programmes/ar-vr-xr-spatial-computing", k);
+  }
+  assert.equal(mapKeywordToTargetUrl("ai finishing school in bangalore", "academy").targetUrl, "/academy/programmes/ai-finishing-school");
+  const seeds = allPillarSeedKeywords();
+  const xr = seeds.filter((s) => s.courseSlug === "ar-vr-xr-spatial-computing");
+  assert.ok(xr.length >= 4 && xr.every((s) => s.priority === 2));
+  assert.ok(seeds.filter((s) => s.courseSlug === "ai-finishing-school").every((s) => s.priority === 1));
+});

@@ -27,6 +27,8 @@ import { measureDue } from "@/lib/services/growth/measure";
 import { scoreKeywords } from "@/lib/services/growth/keyword-score";
 import { scanArticles } from "@/lib/services/growth/refresh";
 import { scanCompetitors } from "@/lib/services/growth/competitors";
+import { blogReport, discoverTopics, draftRun, draftTopic, getBlogSettings, publishDue, rescoreTopics, researchRun, researchTopic } from "@/lib/blog-engine/engine";
+import { runCampaignWorker } from "@/lib/seo/campaign-orchestrator";
 
 export type Handler = (payload: Record<string, unknown>, log: (m: string) => void) => Promise<unknown>;
 
@@ -54,7 +56,25 @@ async function declining(log: (m: string) => void) {
   return list;
 }
 
+/** Scheduled blog jobs stop while the engine is paused; jobs started by a person (payload.manual) still run. */
+const blogJob = (run: Handler): Handler => async (p, log) => {
+  if (!p.manual && (await getBlogSettings()).paused) { log("Trending blog automation is paused"); return "paused"; }
+  return run(p, log);
+};
+
 export const handlers: Record<string, Handler> = {
+  blog_discovery: blogJob((_p, log) => discoverTopics(log)),
+  blog_scoring: blogJob((_p, log) => rescoreTopics(log)),
+  blog_research: blogJob(async (p, log) => (typeof p.topicId === "string" ? void (await researchTopic(p.topicId, log)) : researchRun(log))),
+  blog_drafts: blogJob(async (p, log) => {
+    if (typeof p.topicId !== "string") return draftRun(log);
+    const t = await db().blogTopic.findUniqueOrThrow({ where: { id: p.topicId } });
+    if (t.status !== "RESEARCHED") await researchTopic(t.id, log);
+    await draftTopic(t.id, log);
+  }),
+  blog_publish: blogJob((_p, log) => publishDue(log)),
+  blog_weekly_report: blogJob(async (_p, log) => void (await blogReport(log))),
+
   async gsc_sync(p, log) {
     const meta = await googleMeta();
     if (!meta.gscSite) throw new Error("Search Console is not connected or no property is selected.");
@@ -222,6 +242,11 @@ export const handlers: Record<string, Handler> = {
   async daily_report(_p, log) { return saveOps("daily", log); },
   async weekly_report(_p, log) { return saveOps("weekly", log, true); },
   async executive_report(_p, log) { return saveOps("executive", log, true); },
+  async seo_campaign(p, log) {
+    const campaignId = typeof p.campaignId === "string" ? p.campaignId : "";
+    if (!campaignId) throw new Error("Missing campaignId in seo_campaign job payload.");
+    return runCampaignWorker(campaignId, log);
+  },
 };
 
 async function saveOps(kind: OpsReport["kind"], log: (m: string) => void, narrative = false) {

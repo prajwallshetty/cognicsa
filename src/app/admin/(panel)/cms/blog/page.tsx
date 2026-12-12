@@ -3,7 +3,7 @@ import { requirePage } from "@/lib/auth/session";
 import { db } from "@/lib/prisma";
 import { PageTitle, Panel, Badge, Table, th, td, fieldCls } from "@/components/admin/ui";
 
-const STATUSES = ["DRAFT", "IN_REVIEW", "APPROVED", "PUBLISHED", "REJECTED"] as const;
+const STATUSES = ["DRAFT", "IN_REVIEW", "APPROVED", "PUBLISHED", "REJECTED", "ARCHIVED"] as const;
 
 /** Blog articles live in the existing Article model and are edited with the existing editor; this view is a paginated, read-only index so the CMS and the content workflow share one source of truth. */
 export default async function BlogIndex({ searchParams }: PageProps<"/admin/cms/blog">) {
@@ -19,7 +19,7 @@ export default async function BlogIndex({ searchParams }: PageProps<"/admin/cms/
   const href = (p: number) => `/admin/cms/blog?${new URLSearchParams({ ...(q && { q }), ...(status && { status }), page: String(p) })}`;
   return (
     <>
-      <PageTitle title="Blog" description="Articles use the existing editorial workflow (draft → review → approve → publish, with versions, preview and categories). AI drafting stays in the SEO Engine; nothing is duplicated here.">
+      <PageTitle title="Blog" description="Articles use the existing editorial workflow (draft → review → approve → publish or schedule, with versions, preview, categories and tags). Open an article to archive, restore or delete it. AI drafting stays in the SEO Engine; nothing is duplicated here.">
         <Link href="/admin/seo/content" className="rounded-full bg-royal px-4 py-2 text-sm text-white">New article</Link>
       </PageTitle>
       <Panel>

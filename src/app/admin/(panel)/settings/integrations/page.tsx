@@ -44,7 +44,7 @@ export default async function IntegrationsPage({ searchParams }: PageProps<"/adm
       </Panel>
 
       {admin && (<>
-        <h2 id="providers" className="mt-8 mb-3 font-display text-lg font-semibold">B. LLM providers, keyword and research APIs</h2>
+        <h2 id="providers" className="mt-8 mb-3 scroll-mt-20 font-display text-lg font-semibold">B. LLM providers, keyword and research APIs</h2>
         <p className="mb-3 max-w-3xl text-sm text-muted">Task routing below: <em>Keyword research &amp; SEO analysis</em>, <em>Content generation</em> and <em>Content review</em>. Keyword volume and difficulty appear only when a keyword provider is connected{dfs?.connected ? " and returns them" : " (none is connected, so none are shown)"}; Search Console query data is always available once connected.</p>
         <AiConfig />
       </>)}
@@ -67,15 +67,16 @@ export default async function IntegrationsPage({ searchParams }: PageProps<"/adm
       )}
       <IntegrationsConfig role={role} sp={sp} />
 
-      <h2 className="mt-8 mb-3 font-display text-lg font-semibold">D. Other services</h2>
+      <h2 id="services" className="mt-8 mb-3 scroll-mt-20 font-display text-lg font-semibold">D. Other services</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         {[
+          ["Media storage", process.env.VERCEL && !Boolean(process.env.CMS_MEDIA_DIR) ? "Not persistent" : Boolean(process.env.CMS_MEDIA_DIR) ? "Configured" : "Local disk", process.env.VERCEL && !Boolean(process.env.CMS_MEDIA_DIR) ? "CMS uploads are written to the server's disk. On Vercel that disk is temporary, so uploads can fail or disappear. An object-storage driver (for example Vercel Blob) is needed before relying on media uploads in production." : "CMS uploads are stored in CMS_MEDIA_DIR (default ./.cms-media). Use a persistent volume in production."],
           ["Email notifications", set("RESEND_API_KEY") && set("NOTIFY_EMAIL_TO") ? "Configured (Resend)" : set("NOTIFY_WEBHOOK_URL") ? "Webhook configured" : "Not configured", "Failure alerts and enquiry e-mails. Set RESEND_API_KEY + NOTIFY_EMAIL_TO, or NOTIFY_WEBHOOK_URL, in the environment."],
           ["WhatsApp", set("NEXT_PUBLIC_WHATSAPP_NUMBER") ? "Number configured" : "Not configured", "The enquiry button uses NEXT_PUBLIC_WHATSAPP_NUMBER (build-time). Clicks are measured in GA4; there is no WhatsApp API integration."],
           ["Enquiry delivery", set("ENQUIRY_WEBHOOK_URL") || (set("RESEND_API_KEY") && set("ENQUIRY_TO_EMAIL")) ? "Configured" : "Not configured", "Webhook or e-mail used for enquiry forms."],
           ["Image generation", "Not supported", "This application has no image-generation integration, so none can be configured."],
           ["Error monitoring", "Not supported", "No external error-monitoring integration exists. Job failures create in-app notifications (and e-mail/webhook alerts when configured); server errors are in your host's logs."],
-        ].map(([t, s, d]) => <Panel key={t} title={t} action={<Badge tone={/^(Configured|Number|Webhook)/.test(s) ? "ok" : "muted"}>{s}</Badge>}><p className="text-sm text-muted">{d}</p></Panel>)}
+        ].map(([t, s, d]) => <Panel key={t} title={t} action={<Badge tone={/^(Configured|Number|Webhook)/.test(s) ? "ok" : s === "Not persistent" ? "warn" : "muted"}>{s}</Badge>}><p className="text-sm text-muted">{d}</p></Panel>)}
       </div>
     </>
   );

@@ -9,6 +9,8 @@ import { safeUrl, validateSections, type Field } from "./sections";
 import { emitContentChange } from "./events";
 import type { Actor } from "./pages";
 import { safeRead } from "./safe-read";
+import { coursePath, servicePath } from "./live-content";
+import { programmes } from "@/lib/content/programmes";
 
 const fail = (m: string): never => { throw new Error(m); };
 
@@ -75,7 +77,9 @@ export async function saveEntry(a: Actor, type: string, id: string | null, input
   return row;
 }
 
-export const entryUrl = (type: string, slug: string) => `/#cms-${type}-${slug}`;
+/** Where an entry appears on the site: services and courses have their own pages; other types appear inside page sections. */
+export const entryUrl = (type: string, slug: string) =>
+  type === "service" ? servicePath(slug) : type === "course" ? coursePath(slug, programmes.find((p) => p.slug === slug)) : `/#cms-${type}-${slug}`;
 
 export async function setEntryStatus(a: Actor, id: string, to: "PUBLISHED" | "DRAFT" | "ARCHIVED") {
   if (!can(a.role, "cms.publish")) fail("Only a Content Manager or Super Admin can publish, unpublish or archive.");

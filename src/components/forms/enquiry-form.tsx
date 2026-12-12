@@ -103,6 +103,7 @@ export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivisi
   const statusRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const programmeRef = useRef<string | undefined>(undefined);
+  const enquiryTypeRef = useRef<string | undefined>(undefined);
   const choiceRef = useRef<{ audience?: string; pathway?: string }>({});
   const startedRef = useRef(false);
   function markStarted() {
@@ -130,9 +131,10 @@ export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivisi
     if (state.status === "success") {
       formRef.current?.reset();
       // Only after the enquiry was actually delivered. No names, emails or messages, just what kind of enquiry it was.
-      track("contact_form_submit", { form_type: kind, division });
+      track("contact_form_submit", { form_type: kind, division, enquiry_type: enquiryTypeRef.current });
       trackDivisionEnquiry(division, "form");
       if (kind === "academy" || kind === "xr") track("course_registration", { programme: programmeRef.current });
+      if (enquiryTypeRef.current === "Technology project") track("service_enquiry", { method: "form" });
       // Only the chosen options, which are fixed lists: never names, contacts or messages.
       track("form_submit", { form_type: kind, page_context: pageContext, audience: choiceRef.current.audience, pathway: choiceRef.current.pathway });
     }
@@ -155,6 +157,7 @@ export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivisi
       setClientErrors({});
       programmeRef.current = kind === "xr" ? "AR / VR / XR & Spatial Computing" : data.programme;
       choiceRef.current = kind === "xr" ? { audience: data.audience, pathway: data.pathway } : {};
+      enquiryTypeRef.current = data.enquiryType;
     }
   }
 

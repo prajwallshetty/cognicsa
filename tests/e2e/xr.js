@@ -69,7 +69,7 @@ const tick = async () => (await fetch(B + "/api/cron/tick", { headers: { Authori
   ok("accordion opens a module with its formats listed", /GLB, glTF, FBX, OBJ and STL/.test(await page.locator("#module-3-body").innerText()) && (await page.locator("#module-3 button").getAttribute("aria-expanded")) === "true");
   await page.locator('[data-cta="explore_curriculum"]').click(); await sleep(300);
   let ev = await events();
-  ok("CTA click is tracked (cta_click, no personal data)", ev.some(([e, p]) => e === "cta_click" && p.cta === "explore_curriculum" && p.page_context === "ar-vr-xr"), JSON.stringify(ev.map((e) => e[0])));
+  ok("CTA click is tracked (cta_click, no personal data)", ev.filter(([e, p]) => e === "cta_click" && p.cta_id === "explore_curriculum" && p.page_path.endsWith("ar-vr-xr-spatial-computing")).length === 1, JSON.stringify(ev.map((e) => e[0])));
 
   // ---------- 3. Enquiry through the existing lead system ----------
   ok("form validation: required fields stop an empty submission", await (async () => { await page.locator('[data-form-kind="xr"] button[type="submit"]').click(); await sleep(300); return (await page.locator('[data-form-kind="xr"] [aria-invalid="true"]').count()) >= 5; })());

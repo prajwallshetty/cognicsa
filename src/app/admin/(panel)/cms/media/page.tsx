@@ -28,6 +28,7 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/cms/
   return (
     <>
       <PageTitle title="Media library" description="Images, videos and documents are stored on the media volume, not in the database. SVGs are sanitised, types are checked by content, and images get responsive WebP variants." />
+      {process.env.VERCEL && !process.env.CMS_MEDIA_DIR && <p role="status" className="mb-4 rounded-[10px] border border-line-strong bg-[#fff4de] p-3 text-sm">This site runs on Vercel, where the server disk is temporary. Uploaded files can fail to save or disappear after a redeploy. Connect object storage (for example Vercel Blob) before relying on uploads here; until then, images in <code>/public</code> keep working.</p>}
       {can_ && <Panel className="mb-4"><Uploader folder={folder} /><p className="mt-2 text-xs text-muted">Images up to 10 MB, videos up to 100 MB, documents up to 15 MB.</p></Panel>}
       {sel && (
         <Panel title={sel.filename} className="mb-4" action={<Link className="text-sm text-muted" href={qs({ open: "" })}>Close</Link>}>
@@ -43,7 +44,7 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/cms/
                 <div><Submit variant="secondary">Save details</Submit></div></ActionForm> : null}
               {can_ && <ActionForm action={replaceMediaAction} refreshOnSuccess className="flex flex-wrap items-end gap-3"><input type="hidden" name="id" value={sel.id} /><div><label className={labelCls} htmlFor="rf">Replace file (same type, same URL)</label><input id="rf" type="file" name="file" required className="text-sm" /></div><Submit variant="secondary">Replace</Submit></ActionForm>}
               <div><h3 className="text-sm font-medium">Where it is used</h3>{usage.length ? <ul className="mt-1 list-disc pl-5 text-sm">{usage.map((x) => <li key={`${x.type}${x.id}`}>{x.type}: {x.label}</li>)}</ul> : <p className="text-sm text-muted">Not referenced anywhere — safe to delete.</p>}</div>
-              {can_ && <ActionForm action={deleteMediaAction} refreshOnSuccess><input type="hidden" name="id" value={sel.id} /><Submit variant="danger">Delete file</Submit>{usage.length > 0 && <p className="mt-1 text-xs text-muted">Deletion is blocked while the file is in use.</p>}</ActionForm>}
+              {can_ && <ActionForm action={deleteMediaAction} refreshOnSuccess confirm="Delete this file permanently? This cannot be undone."><input type="hidden" name="id" value={sel.id} /><Submit variant="danger">Delete file</Submit>{usage.length > 0 && <p className="mt-1 text-xs text-muted">Deletion is blocked while the file is in use.</p>}</ActionForm>}
             </div>
           </div>
         </Panel>

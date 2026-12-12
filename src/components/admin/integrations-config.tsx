@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/lib/prisma";
 import { can, type Role } from "@/lib/auth/permissions";
 import { credentialStatus } from "@/lib/credentials";
@@ -35,6 +36,8 @@ export async function IntegrationsConfig({ role, sp }: { role: Role; sp: Record<
             {google.lastError && <p className="text-danger">Last check failed: {google.lastError}</p>}
             {can(role, "settings.credentials") && (
               <div className="flex flex-wrap gap-3">
+                {/* An API route that redirects to Google's consent screen: a full page load, not a client navigation. */}
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                 <a href={`/api/google/connect`} className="inline-flex h-9 items-center rounded-full bg-navy-900 px-4 text-sm font-medium text-white hover:bg-cobalt">{google.connected ? "Reconnect Google" : "Connect Google account"}</a>
                 {google.connected && <ActionForm action={disconnectGoogle}><Submit variant="danger">Disconnect</Submit></ActionForm>}
               </div>
@@ -69,7 +72,7 @@ export async function IntegrationsConfig({ role, sp }: { role: Role; sp: Record<
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-sm text-muted">Add or replace keys under <a className="text-royal hover:underline" href={`/admin/settings/integrations#providers`}>Provider keys</a>.</p>
+        <p className="mt-3 text-sm text-muted">Add or replace keys under <Link className="text-royal hover:underline" href="/admin/settings/integrations#providers">Provider keys</Link>.</p>
         {can(role, "seo.keywords") && <ActionForm action={syncNow} className="mt-3"><input type="hidden" name="which" value="integration_health" /><Submit variant="secondary" pendingText="Checking…">Re-test all connections</Submit></ActionForm>}
       </Panel>
     </>
