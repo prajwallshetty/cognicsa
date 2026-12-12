@@ -1,3 +1,4 @@
+import { XR_GUARDRAILS, XR_KEYWORDS } from "./programme-priority.ts";
 /**
  * Cognicsa's keyword strategy: the business areas to cover and conservative seed phrases for each. Seeds are STARTING
  * POINTS typed by a person, not search data: volume, difficulty and demand only ever come from Search Console or a
@@ -17,6 +18,7 @@ export const strategyAreas: { key: string; label: string; seeds: string[] }[] = 
   { key: "saas", label: "SaaS product development", seeds: ["saas product development company india", "saas development services bengaluru"] },
   { key: "consulting", label: "Technology consulting", seeds: ["technology consulting company bengaluru", "it consulting services india"] },
   { key: "ai-training", label: "AI training", seeds: ["ai training course bengaluru", "generative ai course in bengaluru", "machine learning training india"] },
+  { key: "xr", label: "AR / VR / XR & Spatial Computing", seeds: XR_KEYWORDS },
   { key: "software-training", label: "Software development training", seeds: ["software development training bengaluru", "python training in bengaluru", "full stack development course bengaluru"] },
   { key: "industrial-training", label: "Industrial training", seeds: ["industrial training for engineering students bengaluru", "industrial training in bengaluru for btech students"] },
   { key: "internships", label: "Engineering student internships", seeds: ["internship for engineering students in bengaluru", "software internship bengaluru for students", "ai internship for engineering students"] },
@@ -34,4 +36,6 @@ export const strategyGuardrails = [
   "Do not create many thin pages to target keywords: one strong landing page or article per cluster.",
   "Do not claim free internships, VTU approval or affiliation, guaranteed certificates or placements, or hiring partnerships unless an administrator has confirmed them.",
   "Do not invent statistics, customer stories, case studies or certifications.",
+  "The AI Finishing School remains the top Academy priority; the AR / VR / XR & Spatial Computing programme comes next and must not displace it.",
+  ...XR_GUARDRAILS,
 ];

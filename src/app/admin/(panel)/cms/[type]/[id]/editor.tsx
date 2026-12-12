@@ -44,6 +44,7 @@ export function EntryEditor({ def, entry, usage, caps }: { def: EntryTypeDef; en
         ) : <FieldsEditor idPrefix="e" fields={def.fields} value={data} onChange={setData} />}
       </fieldset>
       {def.needsApproval && <p className="text-xs text-muted">Publishing requires “{def.needsApproval.label}” to be set to yes — the CMS never publishes people, clients or testimonials without that confirmation.</p>}
+      {def.type === "programme" && <p className="text-xs text-muted">Empty fields keep the website&apos;s built-in text. Placement guarantees and unverified certification claims are blocked on publish; lab equipment shows as available only when its availability is set to Available.</p>}
       {def.type === "course" && <p className="text-xs text-muted">Placement guarantees and unverified approval, recognition or certification claims are blocked on publish.</p>}
       <div className="flex flex-wrap gap-2">
         {caps.edit && <button disabled={pending} onClick={save} className="rounded-full bg-navy-900 px-5 py-2 text-sm text-white disabled:opacity-50">{pending ? "Saving…" : "Save"}</button>}

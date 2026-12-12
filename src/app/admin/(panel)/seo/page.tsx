@@ -26,6 +26,10 @@ export default async function Overview({ searchParams }: PageProps<"/admin/seo">
         </dl>
       </Panel>
 
+      <Panel title="AR / VR / XR & Spatial Computing programme" description="New high-priority Academy programme (after the AI Finishing School): target keywords, page traffic, enquiries and supporting articles." className="mb-4" action={<Link href="/admin/seo/programmes" className="text-sm font-medium text-royal hover:underline" data-xr-card>Open programme performance →</Link>}>
+        <p className="text-sm text-muted">Figures come from synced Search Console and GA4 data and the site&apos;s own enquiry records.</p>
+      </Panel>
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {o.gsc ? (<>
           <Stat label="Organic clicks (28d)" value={n(o.gsc.clicks)} sub={delta(o.gsc.clicks, o.gsc.pClicks)} />

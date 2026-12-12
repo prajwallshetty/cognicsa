@@ -10,6 +10,7 @@ import { coverage } from "./keywords";
 import { claimIssues } from "./keyword-rules";
 import { similarTopic } from "./keyword-rules";
 import { strategyGuardrails } from "./strategy";
+import { XR_ARTICLE_TOPICS, XR_COURSE_SLUG } from "./programme-priority";
 
 type Log = (m: string) => void;
 const norm = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim().slice(0, 200);
@@ -20,8 +21,30 @@ async function research(query: string, log: Log): Promise<Source[]> {
   catch (e) { log(`Research skipped: ${e instanceof Error ? e.message : e}`); return []; }
 }
 
+/**
+ * Adds a few of the AR / VR / XR programme's supporting-article topics to the content plan (at most `max` per run, so the
+ * programme never floods the queue). They are ordinary planned topics: briefing, drafting and every quality check still
+ * apply, and nothing is published here. Priority 3 keeps them behind priority-1/2 plans such as AI Finishing School keywords.
+ */
+export async function planProgrammeTopics(log: Log = () => {}, max = 2) {
+  const [plans, articles] = await Promise.all([db().contentPlan.findMany({ select: { topic: true }, take: 1000 }), db().article.findMany({ select: { title: true }, take: 1000 })]);
+  const existing = [...plans.map((p) => p.topic), ...articles.map((a) => a.title)];
+  let planned = 0;
+  for (const t of XR_ARTICLE_TOPICS) {
+    if (planned >= max) break;
+    if (existing.some((e) => similarTopic(e, t.topic))) continue;
+    const kw = await db().keyword.findUnique({ where: { term: norm(t.keyword) }, select: { id: true } });
+    await db().contentPlan.create({ data: { topic: t.topic, angle: "Supporting article for the AR / VR / XR & Spatial Computing programme: explain the topic accurately for learners and engineers, then link to the programme page where relevant.", category: t.category, courseSlug: XR_COURSE_SLUG, keywordId: kw?.id, priority: 3, source: "programme:ar-vr-xr" } });
+    existing.push(t.topic);
+    planned++;
+  }
+  log(`AR / VR / XR programme topics: ${planned} planned`);
+  return planned;
+}
+
 /** Topics the site does not cover yet, from keyword coverage gaps. Duplicates of existing plans and articles are dropped. */
 export async function contentGapAnalysis(log: Log = () => {}, max = 6) {
+  await planProgrammeTopics(log);
   const cov = await coverage();
   const gapTerms = cov.filter((c) => c.status === "gap").map((c) => c.term);
   if (!gapTerms.length) { log("No uncovered keywords: nothing to plan."); return { planned: 0, skippedDuplicates: 0 }; }
@@ -29,7 +52,7 @@ export async function contentGapAnalysis(log: Log = () => {}, max = 6) {
   const [plans, articles] = await Promise.all([db().contentPlan.findMany({ select: { topic: true }, take: 500 }), db().article.findMany({ select: { title: true }, take: 500 })]);
   const existing = [...plans.map((p) => p.topic), ...articles.map((a) => a.title)];
   const sources = await research(`${kws[0]?.term ?? gapTerms[0]} guide questions India`, log);
-  const r = await ai("content.gap", `Plan up to ${max} blog articles or landing-page topics for Cognicsa (Bengaluru technology company: custom software, web/mobile apps, ERP/CRM, AI/ML/generative AI, AI automation, agents and chatbots, consulting) and Cognicsa Academy (industrial training and internships for engineering students) that close these keyword gaps. Each must answer a real reader question; do not create thin pages for single keywords. ${strategyGuardrails.join(" ")}
+  const r = await ai("content.gap", `Plan up to ${max} blog articles or landing-page topics for Cognicsa (Bengaluru technology company: custom software, web/mobile apps, ERP/CRM, AI/ML/generative AI, AI automation, agents and chatbots, consulting) and Cognicsa Academy (industrial training and internships for engineering students, the AI Finishing School as its top programme, and the AR / VR / XR & Spatial Computing programme) that close these keyword gaps. Each must answer a real reader question; do not create thin pages for single keywords. ${strategyGuardrails.join(" ")}
 Gap keywords (priority order): ${JSON.stringify(kws.map((k) => ({ term: k.term, intent: k.intent, cluster: k.cluster, priority: k.priority })))}
 Already planned or published (do not duplicate): ${JSON.stringify(existing.slice(0, 120))}
 ${sources.length ? `Current web context (research evidence, not facts to copy):\n${sources.map((s) => `- ${s.title}: ${s.snippet.slice(0, 160)}`).join("\n")}\n` : ""}Categories: ${JSON.stringify(categories.map((c) => c.slug))}

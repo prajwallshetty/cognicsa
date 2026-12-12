@@ -10,6 +10,7 @@ export const routes = [
   { path: "/academy", priority: 0.9 },
   { path: "/academy/programmes", priority: 0.8 },
   { path: "/academy/programmes/ai-finishing-school", priority: 0.8 },
+  { path: "/academy/programmes/ar-vr-xr-spatial-computing", priority: 0.8 },
   { path: "/academy/programmes/four-week-ai-training", priority: 0.8 },
   { path: "/academy/programmes/software-development-training", priority: 0.8 },
   { path: "/academy/workshops", priority: 0.7 },

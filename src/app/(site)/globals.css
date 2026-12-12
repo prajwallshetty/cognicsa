@@ -232,3 +232,11 @@
   from { transform: translateX(100%); }
   to { transform: none; }
 }
+
+/* AR / VR / XR programme hero: gentle, compositor-only motion. */
+@keyframes xr-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes xr-spin { to { transform: rotate(360deg); } }
+@keyframes xr-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+.xr-float { animation: xr-float 6s ease-in-out infinite; }
+.xr-spin { animation: xr-spin 60s linear infinite; }
+.xr-pulse { animation: xr-pulse 3.2s ease-in-out infinite; }

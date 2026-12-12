@@ -18,9 +18,13 @@ export const programmeOptions = [
   "Software Development",
   "Two-Day AI Workshop",
   "Workshops & Corporate Training",
+  "AR / VR / XR & Spatial Computing",
   "Not sure yet — need guidance",
 ] as const;
 export const learningModes = ["Classroom", "Live online", "Hybrid", "No preference"] as const;
+export const xrRoles = ["Student", "Working Professional", "Startup Founder", "Other"] as const;
+export const xrPathways = ["Foundation", "Professional", "Innovation & Product Development", "Not sure yet — need guidance"] as const;
+
 export const partnershipAreas = [
   "Product engineering partnership",
   "Research collaboration",
@@ -49,6 +53,18 @@ export const schemas = {
     mode: z.enum(learningModes, { message: "Please choose a learning mode." }),
     consent,
   }),
+  /** AR / VR / XR & Spatial Computing programme. Recorded as an Academy admissions lead like every programme enquiry. */
+  xr: z.object({
+    name,
+    email,
+    phone,
+    currentRole: z.string().trim().min(2, "Please enter your current role or course.").max(120),
+    audience: z.enum(xrRoles, { message: "Please choose what describes you best." }),
+    pathway: z.enum(xrPathways, { message: "Please choose a pathway." }),
+    mode: z.enum(learningModes, { message: "Please choose a learning mode." }),
+    message: z.string().trim().max(2000).optional().default(""),
+    consent,
+  }),
   partnership: z.object({
     name,
     organization: z.string().trim().min(2, "Please enter your organisation.").max(160),
@@ -72,6 +88,7 @@ export type FormState = {
 export const enquiryLabels: Record<EnquiryKind, string> = {
   general: "General enquiry",
   academy: "Academy enquiry",
+  xr: "Academy enquiry — AR / VR / XR & Spatial Computing",
   partnership: "Innovation partnership enquiry",
 };
 

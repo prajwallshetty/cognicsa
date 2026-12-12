@@ -118,9 +118,9 @@ test("claims guard flags unverified free-internship, VTU, placement and certific
   assert.ok(claimSensitive("free vtu internship") && !claimSensitive("python course"));
 });
 
-test("strategy seeds cover all 20 business areas (18 plus Poland/Warsaw and brand) and carry no claims", () => {
+test("strategy seeds cover all 21 business areas (18 plus Poland/Warsaw, brand and AR/VR/XR) and carry no claims", () => {
   const seeds = strategySeeds();
-  assert.equal(new Set(seeds.map((s) => s.area)).size, 20);
+  assert.equal(new Set(seeds.map((s) => s.area)).size, 21);
   assert.ok(seeds.filter((s) => claimIssues(s.term).length).every((s) => claimSensitive(s.term)), "only demand-targeting terms mention free access; none assert a claim");
   assert.equal(new Set(seeds.map((s) => canonKey(s.term))).size, seeds.length, "no duplicate seeds");
 });

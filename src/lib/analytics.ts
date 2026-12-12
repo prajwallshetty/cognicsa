@@ -9,6 +9,9 @@
  *   academy_enquiry      an Academy enquiry was made           { method: "form" | "whatsapp" }
  *   technology_enquiry   a Technologies enquiry was made       { method }
  *   innovation_enquiry   an Innovations enquiry was made       { method }
+ *   form_start           first interaction with an enquiry form { form_type, page_context }
+ *   form_submit          an enquiry form was sent successfully { form_type, page_context, audience?, pathway? }
+ *   cta_click            a tracked call-to-action was clicked  { cta, page_context, placement }
  */
 import { eventDestination } from "@/lib/seo/tracking";
 
@@ -18,10 +21,13 @@ export type AnalyticsEvent =
   | "course_registration"
   | "academy_enquiry"
   | "technology_enquiry"
-  | "innovation_enquiry";
+  | "innovation_enquiry"
+  | "form_start"
+  | "form_submit"
+  | "cta_click";
 
 /** Every event this website can send (used by the tracking diagnostics to compare against what GA4 has actually received). */
-export const trackedEvents: AnalyticsEvent[] = ["whatsapp_click", "contact_form_submit", "course_registration", "academy_enquiry", "technology_enquiry", "innovation_enquiry"];
+export const trackedEvents: AnalyticsEvent[] = ["whatsapp_click", "contact_form_submit", "course_registration", "academy_enquiry", "technology_enquiry", "innovation_enquiry", "form_start", "form_submit", "cta_click"];
 
 type Params = Record<string, string | number | undefined>;
 

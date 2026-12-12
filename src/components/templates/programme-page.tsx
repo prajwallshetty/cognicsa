@@ -22,6 +22,7 @@ export function programmeMetadata(p: Programme): Metadata {
 export function ProgrammePage({ p }: { p: Programme }) {
   const related = [
     { title: "AI Finishing School", path: "/academy/programmes/ai-finishing-school" },
+    { title: "AR / VR / XR & Spatial Computing", path: "/academy/programmes/ar-vr-xr-spatial-computing" },
     ...programmes.map((x) => ({ title: x.metaTitle.split(" | ")[0].replace(/ in Bengaluru$/, ""), path: x.path })),
   ].filter((x) => x.path !== p.path);
   const defaults: Record<string, string> = p.enquiry.kind === "academy" ? { programme: p.enquiry.programme } : { enquiryType: p.enquiry.enquiryType };

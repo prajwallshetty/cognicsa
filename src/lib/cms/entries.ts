@@ -85,6 +85,10 @@ export async function setEntryStatus(a: Actor, id: string, to: "PUBLISHED" | "DR
   if (to === "PUBLISHED") {
     const d = cur.data as Record<string, unknown>;
     if (def.needsApproval && d[def.needsApproval.key] !== "yes") fail(`Confirm “${def.needsApproval.label}” before publishing.`);
+    if (cur.type === "programme") {
+      const claims = claimProblems(textOf(d));
+      if (claims.length) fail(`This programme text contains ${claims.join(" and ")}. Remove it before publishing.`);
+    }
     if (cur.type === "course") {
       if (d.fee && d.feeApproved !== "yes") fail("A fee is entered but not approved for publication. Approve it or clear the field.");
       const claims = claimProblems(textOf(d));

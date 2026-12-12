@@ -27,7 +27,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await go("/admin/seo/tracking"); t = await text();
   ok("Tracking: no tags configured is stated plainly", (await page.locator('tr[data-tag="NEXT_PUBLIC_GTM_ID"]').innerText()).includes("Not set") && /sends nothing/.test(t));
   ok("Tracking: events show 'unknown' until GA4 has synced (never invented)", (await page.locator('tr[data-event="whatsapp_click"]').innerText()).includes("Unknown"));
-  ok("Tracking: all six site events listed", (await page.locator("tr[data-event]").count()) === 6);
+  ok("Tracking: all nine site events listed", (await page.locator("tr[data-event]").count()) === 9);
   await go("/admin/seo/integration-audit"); ok("Integration audit: empty state until checks are run", /No audit has run yet/.test(await text()));
 
   // ---------- 2. Audit before Google is connected ----------

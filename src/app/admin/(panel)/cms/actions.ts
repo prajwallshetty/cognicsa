@@ -13,6 +13,7 @@ import * as forms from "@/lib/cms/forms";
 import { saveCmsSettings } from "@/lib/cms/settings";
 import { deleteMedia, replaceUpload } from "@/lib/cms/media";
 import { SUBMISSION_STATUSES } from "@/lib/cms/form-rules";
+import { XR_ENTRY_TYPE, XR_SLUG, xrDefaults, xrDefaultsAsEntryData } from "@/lib/content/xr-programme";
 
 type U = { email: string; role: string; id: string };
 const actor = (u: U) => ({ email: u.email, role: u.role as Role });
@@ -78,6 +79,18 @@ export async function saveEntryAction(type: string, id: string | null, input: en
     refresh(`/admin/cms/${type}`);
     return { ok: "Saved.", data: { id: row.id } };
   });
+}
+/** Creates the AR / VR / XR programme entry as a draft, pre-filled with the text the website shows today. */
+export async function createXrEntryAction(): Promise<void> {
+  let id = "";
+  const r = await guard("cms.edit", async (u) => {
+    const existing = await db().cmsEntry.findFirst({ where: { type: XR_ENTRY_TYPE, slug: XR_SLUG }, select: { id: true } });
+    if (existing) { id = existing.id; return "Already exists."; }
+    const row = await entries.saveEntry(actor(u), XR_ENTRY_TYPE, null, { title: xrDefaults.title, slug: XR_SLUG, data: xrDefaultsAsEntryData() });
+    await audit(u, "cms.entry.save", "CmsEntry", row.id, { type: XR_ENTRY_TYPE, from: "website defaults" });
+    id = row.id; return "Created.";
+  });
+  if (r?.ok && id) redirect(`/admin/cms/${XR_ENTRY_TYPE}/${id}`);
 }
 export async function entryStatusAction(id: string, to: "PUBLISHED" | "DRAFT" | "ARCHIVED", type: string): Promise<Res> {
   return guard("cms.publish", async (u) => { await entries.setEntryStatus(actor(u), id, to); await audit(u, `cms.entry.${to.toLowerCase()}`, "CmsEntry", id); refresh(`/admin/cms/${type}`); return to === "PUBLISHED" ? "Published." : to === "ARCHIVED" ? "Archived." : "Moved to draft."; });

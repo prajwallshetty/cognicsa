@@ -11,6 +11,7 @@ export function EnquirySection({
   description,
   aside,
   defaults,
+  pageContext,
 }: {
   id?: string;
   kind: EnquiryKind;
@@ -19,6 +20,7 @@ export function EnquirySection({
   description: string;
   aside?: React.ReactNode;
   defaults?: Record<string, string>;
+  pageContext?: string;
 }) {
   return (
     <section id={id} className="scroll-mt-24 bg-mist py-24 lg:py-32">
@@ -28,7 +30,7 @@ export function EnquirySection({
           {aside}
         </div>
         <div className="relative rounded-[var(--radius-xl)] border border-line bg-white p-6 shadow-soft sm:p-10 lg:col-span-7">
-          <EnquiryForm kind={kind} defaults={defaults} />
+          <EnquiryForm kind={kind} defaults={defaults} pageContext={pageContext} />
         </div>
       </div>
     </section>

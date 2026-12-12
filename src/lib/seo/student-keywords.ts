@@ -3,6 +3,7 @@
  * that classify it. Dependency-free so it can be unit-tested. Nothing here publishes anything, and no search
  * volume, difficulty, CPC or competition value is defined: those come only from a connected data provider.
  */
+import { XR_PATH, isXrTerm } from "./programme-priority.ts";
 
 export type Intent = "informational" | "commercial" | "transactional" | "navigational";
 /** Same scale as the keyword engine: 1 is highest, 5 lowest. */
@@ -165,6 +166,7 @@ const location = (t: string) => PLACES.find(([re]) => re.test(t))?.[1] ?? "Karna
 export function suggestedPath(term: string): string | null {
   const t = norm(term);
   if (/finishing school|industry-ready|career|placement|job oriented/.test(t)) return "/academy/programmes/ai-finishing-school";
+  if (isXrTerm(t)) return XR_PATH;
   if (/internship|industrial training|vtu/.test(t)) return null;
   if (/\bai\b|machine learning/.test(t)) return "/academy/programmes/four-week-ai-training";
   if (/software|python|web development|programming|full stack|project training|technical/.test(t)) return "/academy/programmes/software-development-training";

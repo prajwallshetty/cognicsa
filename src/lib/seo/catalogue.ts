@@ -1,6 +1,7 @@
 import { programmes } from "@/lib/content/programmes";
 import { finishingSchool } from "@/lib/content/academy";
 import { capabilities } from "@/lib/content/technologies";
+import { XR_ENQUIRY_OPTION, XR_PATH, XR_SLUG, xrDefaults } from "@/lib/content/xr-programme";
 
 /**
  * What the original website offers, read from its own content modules (never duplicated). The SEO Engine uses
@@ -28,6 +29,7 @@ const enquiryOption: Record<string, string> = {
   "software-development-training": "Software Development",
   "two-day-ai-workshop": "Two-Day AI Workshop",
   "college-workshops": "Workshops & Corporate Training",
+  [XR_SLUG]: XR_ENQUIRY_OPTION,
 };
 
 // Where the page eyebrow is a section label rather than the offering's name.
@@ -44,8 +46,21 @@ const finishing: Offering = {
   text: [finishingSchool.format, ...finishingSchool.phases.flatMap((p) => [p.title, ...p.items]), ...finishingSchool.outcomes].join(" "),
 };
 
+// Flagship programme with its own CMS-editable page. Listed after the AI Finishing School, which keeps first priority.
+const xr: Offering = {
+  slug: XR_SLUG,
+  name: "AR / VR / XR & Spatial Computing",
+  path: XR_PATH,
+  kind: "programme",
+  duration: "4–6 months",
+  enquiryOption: enquiryOption[XR_SLUG],
+  anchors: ["AR VR course", "AR/VR course", "XR development course", "spatial computing course", "WebXR development course", "3D printing course"],
+  text: [xrDefaults.overview, ...xrDefaults.modules.flatMap((m) => [m.title, m.summary, ...m.topics]), ...xrDefaults.deepDives.flatMap((d) => [d.heading, ...d.points])].join(" "),
+};
+
 export const offerings: Offering[] = [
   finishing,
+  xr,
   ...programmes.map((p): Offering => {
     const name = displayName[p.slug] ?? p.eyebrow.split("·").pop()!.trim();
     return {

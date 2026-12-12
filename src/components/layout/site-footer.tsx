@@ -35,6 +35,7 @@ const divisionCols = [
     links: [
       { label: "All Programmes", href: "/academy/programmes" },
       { label: "AI Finishing School", href: "/academy/programmes/ai-finishing-school" },
+      { label: "AR / VR / XR & Spatial Computing", href: "/academy/programmes/ar-vr-xr-spatial-computing" },
       { label: "Workshops & Training", href: "/academy/workshops" },
       { label: "Book Counselling", href: "/academy#counselling" },
     ],

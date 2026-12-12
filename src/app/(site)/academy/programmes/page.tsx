@@ -76,6 +76,22 @@ export default function ProgrammesPage() {
         </Reveal>
       </section>
 
+      <section className="container-x pb-12">
+        <Reveal>
+          <Link href="/academy/programmes/ar-vr-xr-spatial-computing" data-programme="ar-vr-xr" className="group grid items-center gap-6 rounded-[var(--radius-xl)] border border-line bg-[linear-gradient(120deg,#ffffff_0%,#eaf0ff_60%,#f1edff_100%)] p-8 transition-shadow hover:shadow-soft sm:p-10 lg:grid-cols-[1.4fr_1fr]">
+            <div>
+              <span className="rounded-full bg-royal-soft px-3 py-1 font-mono text-[0.6875rem] tracking-[0.12em] text-royal uppercase">New programme · 4–6 months</span>
+              <h2 className="mt-5 font-display text-2xl font-semibold text-navy-900 sm:text-3xl">AR / VR / XR &amp; Spatial Computing</h2>
+              <p className="mt-3 max-w-xl leading-relaxed text-muted">From 3D foundations to immersive experiences: AR, VR, WebXR with Babylon.js, 3D modelling, scanning and 3D printing, through practical projects.</p>
+              <span className="mt-6 inline-flex items-center gap-2 font-semibold text-royal">Explore the programme <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></span>
+            </div>
+            <ul className="grid grid-cols-2 gap-2 text-sm text-navy-900">
+              {["AR development", "VR development", "Babylon.js & WebXR", "3D modelling", "3D printing", "Industrial XR"].map((x) => <li key={x} className="rounded-[var(--radius-md)] border border-line bg-white/70 px-3 py-2">{x}</li>)}
+            </ul>
+          </Link>
+        </Reveal>
+      </section>
+
       <section aria-labelledby="programme-pages" className="container-x pb-20 lg:pb-24">
         <h2 id="programme-pages" className="font-display text-2xl font-semibold text-navy-900">Programmes and workshops</h2>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const tabs = [["", "Overview"], ["pages", "Pages"], ["blog", "Blog"], ["media", "Media"], ["navigation", "Navigation"], ["forms", "Forms"], ["submissions", "Submissions"], ["service", "Services"], ["course", "Courses"], ["team", "Team"], ["testimonial", "Testimonials"], ["faq", "FAQs"], ["client", "Clients"], ["company", "Company"], ["reusable", "Reusable"], ["footer", "Footer"], ["settings", "Settings"], ["activity", "Activity"]] as const;
+const tabs = [["", "Overview"], ["pages", "Pages"], ["blog", "Blog"], ["media", "Media"], ["navigation", "Navigation"], ["forms", "Forms"], ["submissions", "Submissions"], ["service", "Services"], ["course", "Courses"], ["programme", "Programmes"], ["team", "Team"], ["testimonial", "Testimonials"], ["faq", "FAQs"], ["client", "Clients"], ["company", "Company"], ["reusable", "Reusable"], ["footer", "Footer"], ["settings", "Settings"], ["activity", "Activity"]] as const;
 const href = (t: string) => (["", "pages", "blog", "media", "navigation", "forms", "submissions", "footer", "settings", "activity"].includes(t) ? `/admin/cms${t ? `/${t}` : ""}` : `/admin/cms/${t}`);
 
 export function CmsTabs() {

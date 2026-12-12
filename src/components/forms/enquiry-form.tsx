@@ -12,6 +12,8 @@ import {
   validateEnquiry,
   type EnquiryKind,
   type FormState,
+  xrPathways,
+  xrRoles,
 } from "@/lib/enquiry/schemas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,6 +54,16 @@ const fields: Record<EnquiryKind, Field[]> = {
     { name: "programme", label: "Programme interested in", type: "select", required: true, options: programmeOptions },
     { name: "mode", label: "Preferred learning mode", type: "select", required: true, options: learningModes },
   ],
+  xr: [
+    { name: "name", label: "Full name", type: "text", required: true, autoComplete: "name" },
+    { name: "email", label: "Email", type: "email", required: true, autoComplete: "email" },
+    { name: "phone", label: "Phone", type: "tel", required: true, autoComplete: "tel" },
+    { name: "currentRole", label: "Current role or course", type: "text", required: true, placeholder: "e.g. B.E. Mechanical, final year" },
+    { name: "audience", label: "I am a", type: "select", required: true, options: xrRoles },
+    { name: "pathway", label: "Interested pathway", type: "select", required: true, options: xrPathways },
+    { name: "mode", label: "Preferred learning mode", type: "select", required: true, options: learningModes, full: true },
+    { name: "message", label: "Message", type: "textarea", full: true, placeholder: "Optional: what would you like to build or learn?" },
+  ],
   partnership: [
     { name: "name", label: "Name", type: "text", required: true, autoComplete: "name" },
     { name: "organization", label: "Organisation", type: "text", required: true, autoComplete: "organization" },
@@ -64,12 +76,13 @@ const fields: Record<EnquiryKind, Field[]> = {
 const submitLabels: Record<EnquiryKind, string> = {
   general: "Send enquiry",
   academy: "Request counselling",
+  xr: "Enquire about the programme",
   partnership: "Submit partnership enquiry",
 };
 
 const initial: FormState = { status: "idle" };
 
-const kindDivision: Record<EnquiryKind, string> = { general: "general", academy: "academy", partnership: "innovations" };
+const kindDivision: Record<EnquiryKind, string> = { general: "general", academy: "academy", xr: "academy", partnership: "innovations" };
 
 type Props = {
   kind: EnquiryKind;
@@ -78,9 +91,11 @@ type Props = {
   submitLabel?: string;
   /** Which division the enquiry is for; defaults from the form kind. */
   division?: string;
+  /** Short page label sent with form_start / form_submit (never personal data). */
+  pageContext?: string;
 };
 
-export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivision[kind] }: Props) {
+export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivision[kind], pageContext }: Props) {
   const [state, formAction, pending] = useActionState(submitEnquiry.bind(null, kind), initial);
   const [clientErrors, setClientErrors] = useState<Record<string, string[] | undefined>>({});
   const timeRef = useRef<HTMLInputElement>(null);
@@ -88,6 +103,13 @@ export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivisi
   const statusRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const programmeRef = useRef<string | undefined>(undefined);
+  const choiceRef = useRef<{ audience?: string; pathway?: string }>({});
+  const startedRef = useRef(false);
+  function markStarted() {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    track("form_start", { form_type: kind, page_context: pageContext });
+  }
 
   // Hidden values only known in the browser: time trap and campaign source.
   // Set after mount (keeps prerendering deterministic) and again after React resets the form.
@@ -110,9 +132,11 @@ export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivisi
       // Only after the enquiry was actually delivered. No names, emails or messages, just what kind of enquiry it was.
       track("contact_form_submit", { form_type: kind, division });
       trackDivisionEnquiry(division, "form");
-      if (kind === "academy") track("course_registration", { programme: programmeRef.current });
+      if (kind === "academy" || kind === "xr") track("course_registration", { programme: programmeRef.current });
+      // Only the chosen options, which are fixed lists: never names, contacts or messages.
+      track("form_submit", { form_type: kind, page_context: pageContext, audience: choiceRef.current.audience, pathway: choiceRef.current.pathway });
     }
-  }, [state, kind, division]);
+  }, [state, kind, division, pageContext]);
 
   const errors = { ...state.errors, ...clientErrors };
   const values = { ...defaults, ...state.values };
@@ -129,7 +153,8 @@ export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivisi
       e.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
     } else {
       setClientErrors({});
-      programmeRef.current = data.programme;
+      programmeRef.current = kind === "xr" ? "AR / VR / XR & Spatial Computing" : data.programme;
+      choiceRef.current = kind === "xr" ? { audience: data.audience, pathway: data.pathway } : {};
     }
   }
 
@@ -156,7 +181,7 @@ export function EnquiryForm({ kind, defaults, submitLabel, division = kindDivisi
   }
 
   return (
-    <form ref={formRef} action={formAction} onSubmit={validate} noValidate aria-describedby={`${formId}-status`} className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
+    <form ref={formRef} action={formAction} onSubmit={validate} onFocusCapture={markStarted} noValidate aria-describedby={`${formId}-status`} data-form-kind={kind} className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
       {/* Honeypot — hidden from people and assistive tech. */}
       <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label htmlFor={`${formId}-website`}>Website</label>

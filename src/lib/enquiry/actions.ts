@@ -6,6 +6,7 @@ import { attributionFields, pickAttribution } from "@/lib/attribution";
 import { discardLead, recordLead } from "@/lib/services/growth/leads";
 import { normalizePath } from "@/lib/seo/paths";
 import { deliverEnquiry } from "./deliver";
+import { XR_ENQUIRY_OPTION } from "@/lib/content/xr-programme";
 import { enquiryLabels, schemas, validateEnquiry, type EnquiryKind, type FormState } from "./schemas";
 
 const divisionKeys = ["general", "technologies", "academy", "innovations"] as const;
@@ -67,9 +68,9 @@ export async function submitEnquiry(kind: EnquiryKind, _prev: FormState, formDat
 
   // Anonymous lead record for the admin analytics (no name, e-mail or phone is stored). Does nothing without a
   // database; the enquiry is delivered exactly as before either way.
-  const programme = "programme" in parsed.data ? parsed.data.programme : undefined;
+  const programme = kind === "xr" ? XR_ENQUIRY_OPTION : "programme" in parsed.data ? parsed.data.programme : undefined;
   const leadRef = await recordLead({
-    kind: kind === "academy" ? (/workshop/i.test(programme ?? "") ? "workshop" : "admissions") : kind,
+    kind: kind === "academy" ? (/workshop/i.test(programme ?? "") ? "workshop" : "admissions") : kind === "xr" ? "admissions" : kind,
     course: programme,
     page: pagePath(h.get("referer")),
     referrer: attribution.referrer === "direct" ? "direct" : attribution.referrer ? `https://${attribution.referrer}` : undefined,
@@ -77,7 +78,7 @@ export async function submitEnquiry(kind: EnquiryKind, _prev: FormState, formDat
     contact: { phone: "phone" in parsed.data ? parsed.data.phone : undefined, email: parsed.data.email },
   });
 
-  const result = await deliverEnquiry(kind, enquiryLabels[kind], { ...parsed.data, ...context, ...(leadRef && { reference: leadRef }) });
+  const result = await deliverEnquiry(kind, enquiryLabels[kind], { ...(kind === "xr" && { programme: XR_ENQUIRY_OPTION }), ...parsed.data, ...context, ...(leadRef && { reference: leadRef }) });
   if (!result.ok) await discardLead(leadRef);
   if (result.ok) {
     return { status: "success", message: "Thank you — your enquiry has been sent. Our team will be in touch soon." };
