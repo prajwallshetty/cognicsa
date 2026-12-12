@@ -28,6 +28,7 @@ import { scoreKeywords } from "@/lib/services/growth/keyword-score";
 import { scanArticles } from "@/lib/services/growth/refresh";
 import { scanCompetitors } from "@/lib/services/growth/competitors";
 import { blogReport, discoverTopics, draftRun, draftTopic, getBlogSettings, publishDue, rescoreTopics, researchRun, researchTopic } from "@/lib/blog-engine/engine";
+import { runCampaignWorker } from "@/lib/seo/campaign-orchestrator";
 
 export type Handler = (payload: Record<string, unknown>, log: (m: string) => void) => Promise<unknown>;
 
@@ -241,6 +242,11 @@ export const handlers: Record<string, Handler> = {
   async daily_report(_p, log) { return saveOps("daily", log); },
   async weekly_report(_p, log) { return saveOps("weekly", log, true); },
   async executive_report(_p, log) { return saveOps("executive", log, true); },
+  async seo_campaign(p, log) {
+    const campaignId = typeof p.campaignId === "string" ? p.campaignId : "";
+    if (!campaignId) throw new Error("Missing campaignId in seo_campaign job payload.");
+    return runCampaignWorker(campaignId, log);
+  },
 };
 
 async function saveOps(kind: OpsReport["kind"], log: (m: string) => void, narrative = false) {

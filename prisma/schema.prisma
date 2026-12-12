@@ -872,3 +872,111 @@ model BlogTopic {
   @@index([canonKey])
   @@index([discoveredAt])
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Unified One-Click SEO Campaign Orchestrator (reuses Article, Keyword, ContentPlan, SeoProposal, AuditRun, Report)
+// ---------------------------------------------------------------------------------------------------------------------
+
+enum CampaignStatus {
+  QUEUED
+  RUNNING
+  PAUSED
+  CANCELLED
+  COMPLETED
+  FAILED
+}
+
+enum CampaignTaskStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  SKIPPED
+  PAUSED
+}
+
+model SeoCampaign {
+  id              String             @id @default(cuid())
+  name            String
+  status          CampaignStatus     @default(QUEUED)
+  currentStep     Int                @default(0)
+  totalSteps      Int                @default(12)
+  idempotencyKey  String?            @unique
+  reusedFromId    String?
+  startedBy       String?
+  startedAt       DateTime           @default(now())
+  pausedAt        DateTime?
+  finishedAt      DateTime?
+  providerSummary Json?
+  pillarWeights   Json?
+  summary         Json?
+  reportId        String?
+  error           String?
+  tasks           SeoCampaignTask[]
+  logs            SeoCampaignLog[]
+  drafts          SeoCampaignDraft[]
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+model SeoCampaignTask {
+  id          String             @id @default(cuid())
+  campaignId  String
+  campaign    SeoCampaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  stepOrder   Int
+  key         String
+  label       String
+  status      CampaignTaskStatus @default(PENDING)
+  attempts    Int                @default(0)
+  maxAttempts Int                @default(3)
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  error       String?
+  output      Json?
+
+  @@unique([campaignId, key])
+  @@index([campaignId, stepOrder])
+}
+
+model SeoCampaignLog {
+  id         String      @id @default(cuid())
+  campaignId String
+  campaign   SeoCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  taskKey    String?
+  level      String      @default("info") // info | warn | error | success
+  message    String
+  meta       Json?
+  createdAt  DateTime    @default(now())
+
+  @@index([campaignId, createdAt])
+}
+
+model SeoCampaignDraft {
+  id             String      @id @default(cuid())
+  campaignId     String
+  campaign       SeoCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  pillar         String // academy | software_embedded | industrial_ai
+  targetKeyword  String?
+  searchIntent   String?
+  targetUrl      String
+  contentType    String // article | landing_improvement | meta_proposal | faq_update | internal_link
+  articleId      String?
+  proposalId     String?
+  provider       String?
+  model          String?
+  qualityScore   Int?
+  qualityPassed  Boolean?
+  duplicateCheck Json?
+  auditResult    Json?
+  approvalStatus String      @default("IN_REVIEW") // DRAFT | IN_REVIEW | APPROVED | PUBLISHED | REJECTED
+  publishedUrl   String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([campaignId, pillar])
+  @@index([articleId])
+  @@index([proposalId])
+}
