@@ -7,10 +7,7 @@ import { db } from "@/lib/prisma";
 import { guard, str, type Res } from "@/lib/admin-action";
 import { enqueue, runJob } from "@/lib/services/jobs/queue";
 import { cancelCampaign, pauseCampaign, startOrResumeCampaign } from "@/lib/seo/campaign-orchestrator";
-import { publishArticle } from "@/lib/seo/content";
-import { contentHash } from "@/lib/blog-engine/rules";
-import { announcePublished } from "@/lib/blog-engine/engine";
-import { applyOverride } from "@/lib/seo/optimizer";
+import { getAutopilotConfig, saveAutopilotConfig } from "@/lib/seo/autopilot-config";
 
 const refresh = () => {
   revalidatePath("/admin/seo");
@@ -19,10 +16,62 @@ const refresh = () => {
   revalidatePath("/admin/seo/links");
   revalidatePath("/admin/seo/keywords");
   revalidatePath("/admin/seo/reports");
+  revalidatePath("/sitemap.xml");
 };
+
+export async function toggleAutomationAction(_p: Res, fd: FormData): Promise<Res> {
+  return guard("settings.automation", async (u) => {
+    const enable = str(fd, "enable") === "1";
+    await saveAutopilotConfig(
+      {
+        enabled: enable,
+        paused: false,
+        ...(enable ? { emergencyStopped: false } : {}),
+      },
+      u.email,
+    );
+    await audit(u, enable ? "seo.autopilot.enable" : "seo.autopilot.disable", "Setting", "seo_autopilot");
+    refresh();
+    return enable
+      ? "SEO Automation enabled. Runs automatically at 09:00 AM IST and 09:00 PM IST."
+      : "SEO Automation disabled.";
+  });
+}
+
+export async function toggleAutoPublishAction(_p: Res, fd: FormData): Promise<Res> {
+  return guard("settings.automation", async (u) => {
+    const autoPublish = str(fd, "autoPublish") === "1";
+    await saveAutopilotConfig({ autoPublish }, u.email);
+    await audit(u, autoPublish ? "seo.autopublish.enable" : "seo.autopublish.stop", "Setting", "seo_autopilot");
+    refresh();
+    return autoPublish
+      ? "Automatic publishing enabled (quality-gated)."
+      : "Automatic publishing stopped. Content will be generated safely without publishing live.";
+  });
+}
+
+export async function emergencyStopAction(_p: Res, _fd: FormData): Promise<Res> {
+  return guard("seo.view", async (u) => {
+    await saveAutopilotConfig({ enabled: false, autoPublish: false, paused: true, emergencyStopped: true }, u.email);
+    const active = await db().seoCampaign.findMany({
+      where: { status: { in: ["RUNNING", "QUEUED"] } },
+      select: { id: true },
+    });
+    for (const c of active) {
+      await cancelCampaign(c.id, `EMERGENCY STOP (${u.email})`).catch(() => {});
+    }
+    await audit(u, "seo.autopilot.emergency_stop", "Setting", "seo_autopilot");
+    refresh();
+    return "EMERGENCY STOP activated: automation and automatic publishing are OFF.";
+  });
+}
 
 export async function startAutomationAction(_p: Res, fd: FormData): Promise<Res> {
   return guard("seo.view", async (u) => {
+    const cfg = await getAutopilotConfig();
+    if (cfg.emergencyStopped) {
+      await saveAutopilotConfig({ emergencyStopped: false, paused: false }, u.email);
+    }
     const forceNew = str(fd, "forceNew") === "1";
     const result = await startOrResumeCampaign({ userEmail: u.email, forceNew });
 
@@ -32,7 +81,6 @@ export async function startAutomationAction(_p: Res, fd: FormData): Promise<Res>
         { campaignId: result.campaignId },
         { maxAttempts: 1, priority: 2, dedupeKey: `seo_campaign:${result.campaignId}:${Date.now()}` },
       );
-      // Execute immediately in the background after responding so closing the browser does not interrupt it.
       after(() => runJob(job.id).catch(() => undefined));
       await audit(u, `seo.campaign.${result.mode}`, "SeoCampaign", result.campaignId);
     }
@@ -45,11 +93,29 @@ export async function startAutomationAction(_p: Res, fd: FormData): Promise<Res>
 export async function pauseAutomationAction(_p: Res, fd: FormData): Promise<Res> {
   return guard("seo.view", async (u) => {
     const id = str(fd, "campaignId");
-    if (!id) throw new Error("Missing campaign ID.");
-    await pauseCampaign(id, u.email);
-    await audit(u, "seo.campaign.pause", "SeoCampaign", id);
+    await saveAutopilotConfig({ paused: true }, u.email);
+    if (id) await pauseCampaign(id, u.email).catch(() => {});
+    await audit(u, "seo.campaign.pause", "SeoCampaign", id || undefined);
     refresh();
-    return "Pause requested. The campaign will stop safely after the current stage completes.";
+    return "Automation paused safely.";
+  });
+}
+
+export async function resumeAutomationAction(_p: Res, _fd: FormData): Promise<Res> {
+  return guard("seo.view", async (u) => {
+    await saveAutopilotConfig({ paused: false, emergencyStopped: false, enabled: true }, u.email);
+    const result = await startOrResumeCampaign({ userEmail: u.email, forceNew: false });
+    if (result.mode === "resumed") {
+      const job = await enqueue(
+        "seo_campaign",
+        { campaignId: result.campaignId },
+        { maxAttempts: 1, priority: 2, dedupeKey: `seo_campaign:${result.campaignId}:${Date.now()}` },
+      );
+      after(() => runJob(job.id).catch(() => undefined));
+    }
+    await audit(u, "seo.campaign.resume", "SeoCampaign", result.campaignId);
+    refresh();
+    return "Automation resumed.";
   });
 }
 
@@ -64,109 +130,40 @@ export async function cancelAutomationAction(_p: Res, fd: FormData): Promise<Res
   });
 }
 
-export async function approveDraftAction(_p: Res, fd: FormData): Promise<Res> {
-  return guard("content.publish", async (u) => {
-    const id = str(fd, "id");
-    const a = await db().article.findUniqueOrThrow({ where: { id } });
-    if (!["DRAFT", "IN_REVIEW"].includes(a.status)) throw new Error("Only draft or in-review articles can be approved.");
-    await db().article.update({
-      where: { id },
-      data: { status: "APPROVED", reviewedBy: u.name, approvedHash: contentHash(a) },
+/** One-click rollback for any automatically improved SEO page back to its saved previous version. */
+export async function rollbackPageAction(_p: Res, fd: FormData): Promise<Res> {
+  return guard("seo.optimizer", async (u) => {
+    const path = str(fd, "path");
+    if (!path) throw new Error("Missing page path.");
+    const prev = await db().overrideRevision.findFirst({
+      where: { path },
+      orderBy: { createdAt: "desc" },
     });
-    await db().seoCampaignDraft.updateMany({ where: { articleId: id }, data: { approvalStatus: "APPROVED" } });
-    await audit(u, "article.approve", "Article", id);
-    refresh();
-    return `Approved "${a.title}".`;
-  });
-}
-
-export async function publishDraftAction(_p: Res, fd: FormData): Promise<Res> {
-  return guard("content.publish", async (u) => {
-    const id = str(fd, "id");
-    const a = await db().article.findUniqueOrThrow({ where: { id } });
-    if (!["IN_REVIEW", "APPROVED"].includes(a.status)) throw new Error("Only in-review or approved articles can be published.");
-    const q = a.qualityReport as { passed?: boolean } | null;
-    if (q && q.passed === false && str(fd, "override") !== "1") {
-      throw new Error("This draft failed automated quality checks. Open it in the editor to review and fix issues first.");
-    }
-    await publishArticle(id, u.name);
-    if (a.source === "AI") await announcePublished(a.slug).catch(() => {});
-    await db().seoCampaignDraft.updateMany({
-      where: { articleId: id },
-      data: { approvalStatus: "PUBLISHED", publishedUrl: `/blog/${a.slug}` },
-    });
-    updateTag("posts");
-    updateTag("links");
-    await audit(u, "article.publish", "Article", id);
-    refresh();
-    return `Published "${a.title}" at /blog/${a.slug}.`;
-  });
-}
-
-export async function rejectDraftAction(_p: Res, fd: FormData): Promise<Res> {
-  return guard("content.publish", async (u) => {
-    const id = str(fd, "id");
-    const note = str(fd, "note") || "Rejected from SEO Engine review queue.";
-    await db().article.update({
-      where: { id },
-      data: { status: "REJECTED", rejectionNote: note, approvedHash: null, scheduledFor: null },
-    });
-    await db().seoCampaignDraft.updateMany({ where: { articleId: id }, data: { approvalStatus: "REJECTED" } });
-    await audit(u, "article.reject", "Article", id);
-    refresh();
-    return "Draft rejected.";
-  });
-}
-
-export async function batchApproveAction(_p: Res, fd: FormData): Promise<Res> {
-  return guard("content.publish", async (u) => {
-    const articleIds = fd.getAll("articleIds").map(String).filter(Boolean);
-    const proposalIds = fd.getAll("proposalIds").map(String).filter(Boolean);
-
-    let approvedArticles = 0;
-    let appliedProposals = 0;
-
-    for (const id of articleIds) {
-      const a = await db().article.findUnique({ where: { id } });
-      if (!a || !["DRAFT", "IN_REVIEW"].includes(a.status)) continue;
-      const q = a.qualityReport as { passed?: boolean } | null;
-      if (q?.passed === false) continue; // Never batch-approve drafts that failed quality checks
-      await db().article.update({
-        where: { id },
-        data: { status: "APPROVED", reviewedBy: u.name, approvedHash: contentHash(a) },
+    if (!prev || (!prev.title && !prev.description)) {
+      await db().pageOverride.deleteMany({ where: { path } });
+    } else {
+      await db().pageOverride.upsert({
+        where: { path },
+        create: { path, title: prev.title, description: prev.description, updatedBy: `rollback:${u.email}` },
+        update: { title: prev.title, description: prev.description, updatedBy: `rollback:${u.email}` },
       });
-      await db().seoCampaignDraft.updateMany({ where: { articleId: id }, data: { approvalStatus: "APPROVED" } });
-      approvedArticles++;
     }
-
-    for (const id of proposalIds) {
-      const p = await db().seoProposal.findUnique({ where: { id } });
-      if (!p || p.status !== "PENDING" || (p.field !== "title" && p.field !== "description")) continue;
-      await applyOverride(p.path, { [p.field]: p.proposed }, u.email);
-      await db().seoProposal.update({ where: { id }, data: { status: "APPLIED", decidedBy: u.email, decidedAt: new Date() } });
-      await db().seoCampaignDraft.updateMany({ where: { proposalId: id }, data: { approvalStatus: "PUBLISHED", publishedUrl: p.path } });
-      appliedProposals++;
-    }
-
-    if (appliedProposals > 0) updateTag("seo-overrides");
-    await audit(u, "seo.batch_approve", "SeoCampaign", undefined, { approvedArticles, appliedProposals });
+    updateTag("seo-overrides");
+    revalidatePath(path);
+    await audit(u, "seo.override.rollback", "PageOverride", path);
     refresh();
-    return `Approved ${approvedArticles} draft(s) and applied ${appliedProposals} SEO metadata fix(es).`;
+    return `Rolled back ${path} to its previous SEO metadata.`;
   });
 }
 
-export async function saveQuickSettingsAction(_p: Res, fd: FormData): Promise<Res> {
+export async function saveAutopilotSettingsAction(_p: Res, fd: FormData): Promise<Res> {
   return guard("settings.automation", async (u) => {
-    const weeklyDrafts = Math.max(0, Math.min(10, Number(str(fd, "weeklyDrafts")) || 2));
-    const cur = await db().setting.findUnique({ where: { key: "seo" } });
-    const prev = (cur?.value as Record<string, unknown> | undefined) ?? {};
-    await db().setting.upsert({
-      where: { key: "seo" },
-      create: { key: "seo", value: { ...prev, weeklyDrafts } as never },
-      update: { value: { ...prev, weeklyDrafts } as never },
-    });
-    await audit(u, "seo.settings.quick_update", "Setting", "seo", { weeklyDrafts });
+    const qualityThreshold = Math.max(50, Math.min(95, Number(str(fd, "qualityThreshold")) || 70));
+    const maxBlogsPerRun = Math.max(0, Math.min(3, Number(str(fd, "maxBlogsPerRun")) || 1));
+    const maxPagesPerRun = Math.max(0, Math.min(2, Number(str(fd, "maxPagesPerRun")) || 1));
+    await saveAutopilotConfig({ qualityThreshold, maxBlogsPerRun, maxPagesPerRun }, u.email);
+    await audit(u, "seo.autopilot.settings", "Setting", "seo_autopilot", { qualityThreshold, maxBlogsPerRun, maxPagesPerRun });
     refresh();
-    return `Saved weekly AI draft cap (${weeklyDrafts}/week).`;
+    return `Saved autopilot settings (quality ≥ ${qualityThreshold}/100, ${maxBlogsPerRun} blog(s)/run, ${maxPagesPerRun} page improvement(s)/run).`;
   });
 }

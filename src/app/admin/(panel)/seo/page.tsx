@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { GraduationCap, Cpu, Factory, Settings2, ArrowRight, FileBarChart2 } from "lucide-react";
+import { GraduationCap, Cpu, Factory, Settings2, ArrowRight, FileBarChart2, ExternalLink, ShieldAlert } from "lucide-react";
 import { requirePage } from "@/lib/auth/session";
 import { can, type Role } from "@/lib/auth/permissions";
 import { getCampaignDashboardData } from "@/lib/seo/campaign-dashboard";
 import { Badge, Panel, Stat, Table, td, th } from "@/components/admin/ui";
 import { CampaignControl, type SerializedCampaign } from "./campaign-control";
-import { ApprovalQueue, QuickDraftCapForm } from "./approval-queue";
+import { AutopilotSettingsForm, RollbackButton } from "./autopilot-panels";
 
 const n = (v: number) => v.toLocaleString("en-IN");
-const fmtDate = (d: Date | string | null | undefined) =>
-  d ? new Date(d).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "Not run yet";
 
 const pillarIcons = {
   academy: GraduationCap,
@@ -17,32 +15,36 @@ const pillarIcons = {
   industrial_ai: Factory,
 } as const;
 
+const pillarLabel = (p: string) =>
+  p === "academy" ? "Academy" : p === "software_embedded" ? "Software & Embedded" : "Industrial AI";
+
 const advancedLinks = [
-  { href: "/admin/settings/integrations#providers", title: "AI Providers & Models", desc: "Connect API keys, select models, configure fallback providers." },
+  { href: "/admin/settings/integrations#providers", title: "AI Providers & Models", desc: "API keys, primary model selection, and fallback providers." },
   { href: "/admin/seo/ai-usage", title: "AI Usage & Budget Limits", desc: "Token consumption, cost tracking, rate limits, and provider state." },
-  { href: "/admin/seo/keywords", title: "Keyword Research", desc: "Full keyword database, clustering, intent, metrics source, and seeds." },
-  { href: "/admin/seo/content", title: "Content Drafts & CMS", desc: "Edit, review, schedule, archive, and publish AI or manual articles." },
-  { href: "/admin/seo/trending", title: "AI Blog Automation", desc: "Trending topic discovery, RSS feeds, and source verification." },
-  { href: "/admin/seo/audit", title: "Site Audit & Technical SEO", desc: "Full crawl results, canonicals, headings, schema, and broken links." },
-  { href: "/admin/seo/optimizer", title: "Page Optimizer", desc: "Approve/revert live title, meta description, and JSON-LD overrides." },
-  { href: "/admin/seo/links", title: "Internal Links", desc: "Review and approve contextual internal linking suggestions." },
-  { href: "/admin/seo/visibility", title: "Visibility & Indexing", desc: "Google URL Inspection results, host consistency, and brand queries." },
-  { href: "/admin/seo/performance", title: "Core Web Vitals", desc: "PageSpeed Insights lab and CrUX field performance metrics." },
-  { href: "/admin/seo/search-console", title: "Search Console", desc: "Sync queries, pages, country/device breakdowns, and inspection." },
-  { href: "/admin/seo/tracking", title: "Tag Manager & GA4", desc: "Manage GA4, GTM, and conversion event tracking configuration." },
-  { href: "/admin/seo/automations", title: "Scheduler & Jobs", desc: "Recurring cadences, background queue, retries, and job history." },
-  { href: "/admin/seo/growth", title: "Growth Engine", desc: "SEO experiments, competitor tracking, and declining page refreshes." },
-  { href: "/admin/seo/reports", title: "Reports", desc: "Daily, weekly, monthly, and campaign reports (PDF/CSV export)." },
-  { href: "/admin/seo/integration-audit", title: "Integration Audit", desc: "Live health checks and diagnostic status for all connected services." },
+  { href: "/admin/seo/keywords", title: "Keyword Research", desc: "Full keyword database, clustering, intent, and metrics provenance." },
+  { href: "/admin/seo/content", title: "Content Archive & CMS", desc: "View/edit published blogs, revisions, and quality reports." },
+  { href: "/admin/seo/audit", title: "Site Audit & Technical SEO", desc: "Crawl findings, canonicals, headings, schema, and broken links." },
+  { href: "/admin/seo/optimizer", title: "Page Optimizer & Overrides", desc: "Inspect live SEO overrides and revision history." },
+  { href: "/admin/seo/links", title: "Internal Links", desc: "Contextual internal linking rules and suggestions." },
+  { href: "/admin/seo/visibility", title: "Visibility & Indexing", desc: "Google URL Inspection status, host check, and brand queries." },
+  { href: "/admin/seo/performance", title: "Core Web Vitals", desc: "PageSpeed Insights lab and CrUX field metrics." },
+  { href: "/admin/seo/search-console", title: "Search Console", desc: "Synced queries, landing pages, and breakdowns." },
+  { href: "/admin/seo/tracking", title: "Tag Manager & GA4", desc: "GA4, GTM, and conversion event configuration." },
+  { href: "/admin/seo/automations", title: "Scheduler & Jobs", desc: "Persistent background queue, retries, and job logs." },
+  { href: "/admin/seo/growth", title: "Growth Engine", desc: "Experiments, competitor scans, and declining page analysis." },
+  { href: "/admin/seo/reports", title: "Reports", desc: "Daily, weekly, monthly, and campaign PDF/CSV reports." },
+  { href: "/admin/seo/integration-audit", title: "Integration Audit", desc: "Live health diagnostics for connected APIs." },
+  { href: "/admin/analytics", title: "Analytics", desc: "Organic sessions, channels, devices, and conversions." },
 ];
 
-export default async function UnifiedSeoEnginePage({ searchParams }: PageProps<"/admin/seo">) {
+export default async function AutonomousSeoEnginePage({ searchParams }: PageProps<"/admin/seo">) {
   const user = await requirePage("seo.view");
-  const canPublish = can(user.role as Role, "content.publish");
-  const canAutomate = can(user.role as Role, "settings.automation");
+  const canManageAutomation = can(user.role as Role, "settings.automation");
+  const canRollback = can(user.role as Role, "seo.optimizer");
   const data = await getCampaignDashboardData();
   const denied = (await searchParams).denied;
   const m = data.metrics;
+  const ap = data.autopilot;
 
   const llmLabel = m.activeProvider
     ? `${m.activeProvider}${m.activeModel ? ` (${m.activeModel})` : ""}`
@@ -91,19 +93,77 @@ export default async function UnifiedSeoEnginePage({ searchParams }: PageProps<"
         </p>
       )}
 
-      {/* 1. Hero & One-Click Automation Controller */}
-      <CampaignControl initialCampaign={serializedCampaign} llmLabel={llmLabel} />
+      {/* 1. Internal quick navigation bar */}
+      <nav aria-label="SEO Automation sections" className="flex flex-wrap items-center gap-2 text-xs font-medium">
+        {[
+          ["#control", "Automation Control"],
+          ["#activity", "Campaign Activity"],
+          ["#published", "Published Content"],
+          ["#performance", "SEO Performance"],
+          ["#history", "Execution History"],
+          ["#advanced", "Advanced Settings"],
+        ].map(([href, label]) => (
+          <a
+            key={href}
+            href={href}
+            className="rounded-full border border-line bg-white px-3 py-1.5 text-navy-900 transition hover:border-royal/40 hover:text-royal"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
 
-      {/* 2. Three Business Pillars */}
-      <section aria-label="Business pillars">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-semibold tracking-tight text-navy-900">
-            Three Business Pillars
-          </h2>
-          <span className="text-xs text-muted">
-            Editorial priority: Academy {data.pillars[0]?.allocationPct}% · Software &amp; Embedded {data.pillars[1]?.allocationPct}% · Industrial AI {data.pillars[2]?.allocationPct}%
-          </span>
+      {/* 2. Automation Control & Live Campaign Activity */}
+      <CampaignControl
+        initialCampaign={serializedCampaign}
+        autopilot={{
+          enabled: ap.enabled,
+          autoPublish: ap.autoPublish,
+          paused: ap.paused,
+          emergencyStopped: ap.emergencyStopped,
+          qualityThreshold: ap.qualityThreshold,
+          nextScheduledRunIst: data.nextScheduledRunIst,
+          lastSuccessfulRunIst: data.lastSuccessfulRunIst,
+        }}
+        llmLabel={llmLabel}
+        canManageAutomation={canManageAutomation}
+      />
+
+      {/* 3. SEO Performance Metrics */}
+      <section id="performance" className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <Stat label="Blogs published" value={n(m.blogsPublished)} sub="Live on /blog" />
+          <Stat label="Pages created" value={n(m.pagesCreated)} sub="Published CMS pages" />
+          <Stat label="Pages improved" value={n(m.pagesImproved)} sub="Auto-optimised with rollback" />
+          <Stat label="Keywords researched" value={n(m.keywordsResearched)} sub="Active tracked terms" />
+          <Stat label="Failed jobs (7d)" value={n(m.automationErrors)} sub={m.runningTask ?? "Queue healthy"} />
         </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <Stat
+            label="GSC clicks (28d)"
+            value={m.organicClicks != null ? n(m.organicClicks) : undefined}
+            unavailable={m.organicClicks == null ? "Not connected" : undefined}
+          />
+          <Stat
+            label="GSC impressions (28d)"
+            value={m.organicImpressions != null ? n(m.organicImpressions) : undefined}
+            unavailable={m.organicImpressions == null ? "Not connected" : undefined}
+          />
+          <Stat
+            label="Average position"
+            value={m.avgPosition != null ? m.avgPosition.toFixed(1) : undefined}
+            unavailable={m.avgPosition == null ? "Not connected" : undefined}
+          />
+          <Stat label="Organic enquiries (28d)" value={n(m.organicEnquiries)} sub="Attributed organic leads" />
+          <Stat
+            label="LLM usage (month)"
+            value={n(m.monthlyTokens)}
+            sub={m.monthlyLimitUsd ? `$${m.monthlyCostUsd.toFixed(2)} / $${m.monthlyLimitUsd}` : `$${m.monthlyCostUsd.toFixed(2)} priced`}
+          />
+        </div>
+
+        {/* Three Business Pillars */}
         <div className="grid gap-4 lg:grid-cols-3">
           {data.pillars.map((p) => {
             const Icon = pillarIcons[p.key];
@@ -122,144 +182,122 @@ export default async function UnifiedSeoEnginePage({ searchParams }: PageProps<"
                     </div>
                     <div>
                       <h3 className="font-display text-base font-semibold text-navy-900">{p.name}</h3>
-                      <p className="text-xs text-muted">{p.allocationPct}% priority allocation</p>
+                      <p className="text-xs text-muted">{p.allocationPct}% initial priority</p>
                     </div>
                   </div>
                   <Badge tone={isTop ? "info" : "muted"}>{p.priorityLabel}</Badge>
                 </div>
-
                 <p className="mt-3 text-xs leading-relaxed text-muted">{p.summary}</p>
-
-                <p className="mt-3 text-xs">
+                <p className="mt-2.5 text-xs">
                   <span className="text-subtle">Primary target: </span>
                   <Link href={p.primaryUrl} target="_blank" className="font-medium text-royal hover:underline">
                     {p.primaryTarget}
                   </Link>
                 </p>
-
-                <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center">
-                  <div>
-                    <dt className="text-[0.65rem] font-medium tracking-wide text-subtle uppercase">Keywords</dt>
-                    <dd className="mt-0.5 text-sm font-semibold text-navy-900">{n(p.keywordsCount)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[0.65rem] font-medium tracking-wide text-subtle uppercase">Drafts</dt>
-                    <dd className="mt-0.5 text-sm font-semibold text-navy-900">{n(p.draftsPending)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[0.65rem] font-medium tracking-wide text-subtle uppercase">Published</dt>
-                    <dd className="mt-0.5 text-sm font-semibold text-navy-900">{n(p.publishedCount)}</dd>
-                  </div>
+                <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center text-xs">
+                  <div><dt className="text-subtle">Keywords</dt><dd className="font-semibold text-navy-900">{n(p.keywordsCount)}</dd></div>
+                  <div><dt className="text-subtle">Published</dt><dd className="font-semibold text-navy-900">{n(p.publishedCount)}</dd></div>
+                  <div><dt className="text-subtle">GSC Clicks</dt><dd className="font-semibold text-navy-900">{p.clicks != null ? n(p.clicks) : "—"}</dd></div>
                 </dl>
-
-                <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 text-xs text-muted">
-                  {p.clicks != null ? (
-                    <>
-                      <span>{n(p.clicks)} clicks</span>
-                      <span>{n(p.impressions ?? 0)} impr.</span>
-                      <span>{p.avgPosition ? `Pos. ${p.avgPosition.toFixed(1)}` : "—"}</span>
-                    </>
-                  ) : (
-                    <span>Search Console not connected</span>
-                  )}
-                </div>
               </div>
             );
           })}
         </div>
       </section>
 
-      {/* 3. Key Real Metrics */}
-      <section aria-label="SEO metrics" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Stat label="Automation status" value={m.automationStatus} sub={m.activeCampaignName ?? "Ready to run"} />
-        <Stat
-          label="Last campaign"
-          value={m.lastCampaignDate ? new Date(m.lastCampaignDate).toISOString().slice(0, 10) : "—"}
-          sub={m.lastSuccessfulRun ? `Last OK: ${new Date(m.lastSuccessfulRun).toISOString().slice(0, 10)}` : "No completed run yet"}
-        />
-        <Stat
-          label="Indexed pages"
-          value={m.indexedPages != null ? `${m.indexedPages} / ${m.totalImportantUrls}` : undefined}
-          unavailable={m.indexedPages == null ? "Not inspected yet" : undefined}
-          sub="Per Google URL Inspection"
-        />
-        <Stat
-          label="Organic clicks (28d)"
-          value={m.organicClicks != null ? n(m.organicClicks) : undefined}
-          unavailable={m.organicClicks == null ? "GSC not connected" : undefined}
-          sub={m.organicImpressions != null ? `${n(m.organicImpressions)} impressions` : undefined}
-        />
-        <Stat
-          label="Average position"
-          value={m.avgPosition != null ? m.avgPosition.toFixed(1) : undefined}
-          unavailable={m.avgPosition == null ? "GSC not connected" : undefined}
-          sub={m.ga4Connected ? `${n(m.keyEvents ?? 0)} GA4 key events` : "GA4 not connected"}
-        />
-      </section>
-
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat
-          label="Content awaiting approval"
-          value={n(m.awaitingApproval)}
-          sub={`${m.pendingArticlesCount} drafts · ${m.pendingProposalsCount} fixes · ${m.pendingLinksCount} links`}
-        />
-        <Stat
-          label="Automation errors"
-          value={n(m.automationErrors)}
-          sub="Failed jobs (7d) + failed campaign steps"
-        />
-        <Stat
-          label="LLM provider in use"
-          value={m.activeProvider ?? undefined}
-          unavailable={!m.activeProvider ? "Not connected" : undefined}
-          sub={m.activeModel ?? `${m.connectedProvidersCount} provider(s) connected`}
-        />
-        <Stat
-          label="AI usage this month"
-          value={n(m.monthlyTokens)}
-          sub={
-            m.monthlyLimitUsd
-              ? `$${m.monthlyCostUsd.toFixed(2)} of $${m.monthlyLimitUsd} limit`
-              : `${m.monthlyCostUsd.toFixed(2)} USD (priced models)`
-          }
-        />
-      </section>
-
-      {/* 4. Human Approval Queue */}
+      {/* 4. Automatically Published Content & Page Improvements (NO approval buttons) */}
+      <div id="published">
       <Panel
-        title="Review & Approval Queue"
-        description="Nothing is published automatically. Review drafts, check quality scores, approve individually or in a batch, and publish straight to the existing CMS."
-        action={
-          <Link href="/admin/seo/content" className="text-sm font-medium text-royal hover:underline">
-            Open full CMS articles →
-          </Link>
-        }
+        title="Published Content & Page Improvements"
+        description="Content that passed the automated quality and safety gate is published directly to the CMS and added to the sitemap. Modified pages retain their previous version for one-click rollback."
       >
-        <ApprovalQueue
-          articles={data.pendingArticles}
-          proposals={data.pendingProposals}
-          canPublish={canPublish}
-        />
+        <div className="space-y-5">
+          <div>
+            <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
+              Published Blogs ({data.publishedArticles.length})
+            </h3>
+            {data.publishedArticles.length ? (
+              <div className="divide-y divide-line rounded-[var(--radius-md)] border border-line">
+                {data.publishedArticles.map((a) => (
+                  <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate font-semibold text-navy-900">{a.title}</span>
+                        <Badge tone="ok">Published</Badge>
+                        <Badge tone={a.pillar === "academy" ? "info" : "muted"}>{pillarLabel(a.pillar)}</Badge>
+                        {a.qualityScore != null && <Badge tone="muted">Q {a.qualityScore}/100</Badge>}
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {a.targetKeyword ?? "—"} · {a.publishedAtIst}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/blog/${a.slug}`}
+                      target="_blank"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-royal hover:underline"
+                    >
+                      View live <ExternalLink className="size-3" aria-hidden />
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted">No published blogs yet. Enable automation or click <strong>Run Now</strong>.</p>
+            )}
+          </div>
+
+          <div>
+            <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
+              Automatically Improved SEO Pages ({data.improvedPages.length})
+            </h3>
+            {data.improvedPages.length ? (
+              <div className="divide-y divide-line rounded-[var(--radius-md)] border border-line">
+                {data.improvedPages.map((p) => (
+                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs text-royal">{p.targetUrl} · {p.field}</p>
+                      <p className="mt-0.5 truncate font-medium text-navy-900">{p.proposed}</p>
+                      <p className="text-xs text-muted">{pillarLabel(p.pillar)} · {p.provider ?? "LLM"} · {p.createdAtIst}</p>
+                    </div>
+                    {canRollback && <RollbackButton path={p.targetUrl} />}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted">No pages have been auto-improved yet.</p>
+            )}
+          </div>
+
+          {data.blockedDrafts.length > 0 && (
+            <div className="rounded-[var(--radius-md)] border border-[#f5c2c2] bg-[#fdecec]/50 p-4">
+              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-danger uppercase">
+                <ShieldAlert className="size-3.5" aria-hidden />
+                Blocked by Quality Gate ({data.blockedDrafts.length})
+              </h3>
+              <ul className="space-y-1.5 text-xs text-navy-900">
+                {data.blockedDrafts.map((b) => (
+                  <li key={b.id}>
+                    <strong>{b.targetKeyword ?? b.targetUrl}</strong> (Q {b.qualityScore ?? 0}/100): {b.reasons.join(" ")}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </Panel>
+      </div>
 
-      {/* 5. Recent Campaigns */}
-      <Panel
-        title="Campaign History"
-        description="Persistent record of every one-click automation run."
-        action={
-          <Link href="/admin/seo/reports" className="text-sm font-medium text-royal hover:underline">
-            All reports →
-          </Link>
-        }
-      >
+      {/* 5. Execution History */}
+      <div id="history">
+      <Panel title="Execution History" description="Morning (09:00 AM IST) and Night (09:00 PM IST) autonomous runs.">
         {data.recentCampaigns.length ? (
           <Table>
             <thead>
               <tr>
-                <th className={th}>Campaign</th>
+                <th className={th}>Run</th>
                 <th className={th}>Status</th>
-                <th className={th}>Progress</th>
-                <th className={th}>Started</th>
+                <th className={th}>Stages</th>
+                <th className={th}>Started (IST)</th>
                 <th className={th}>Report</th>
               </tr>
             </thead>
@@ -273,35 +311,34 @@ export default async function UnifiedSeoEnginePage({ searchParams }: PageProps<"
                     </Badge>
                   </td>
                   <td className={td}>{c.currentStep}/{c.totalSteps}</td>
-                  <td className={td}>{fmtDate(c.startedAt)}</td>
+                  <td className={td}>{c.startedAtIst}</td>
                   <td className={td}>
                     {c.reportId ? (
                       <Link href={`/admin/seo/reports/${c.reportId}`} className="inline-flex items-center gap-1 text-royal hover:underline">
                         <FileBarChart2 className="size-3.5" aria-hidden />
                         View
                       </Link>
-                    ) : (
-                      <span className="text-subtle">—</span>
-                    )}
+                    ) : "—"}
                   </td>
                 </tr>
               ))}
             </tbody>
           </Table>
         ) : (
-          <p className="text-sm text-muted">No campaigns have been run yet. Click <strong>START SEO AUTOMATION</strong> above to launch the first run.</p>
+          <p className="text-sm text-muted">No execution history yet.</p>
         )}
       </Panel>
+      </div>
 
-      {/* 6. Collapsible Advanced Settings (preserves every existing feature) */}
-      <details className="group rounded-[var(--radius-lg)] border border-line bg-white">
+      {/* 6. Collapsible Advanced Settings */}
+      <details id="advanced" className="group rounded-[var(--radius-lg)] border border-line bg-white">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-6 py-4 select-none">
           <div className="flex items-center gap-2.5">
             <Settings2 className="size-5 text-royal" aria-hidden />
             <div>
               <h2 className="font-display text-base font-semibold text-navy-900">Advanced Settings</h2>
               <p className="text-xs text-muted">
-                All existing SEO controls, LLM providers, keyword research, technical audits, scheduler, and budget limits.
+                Quality thresholds, LLM providers, fallback models, Search Console, GA4, sitemap, scheduler, token budgets, and rollback tools.
               </p>
             </div>
           </div>
@@ -309,11 +346,15 @@ export default async function UnifiedSeoEnginePage({ searchParams }: PageProps<"
           <span className="hidden text-xs font-medium text-royal group-open:inline">Collapse</span>
         </summary>
 
-        <div className="border-t border-line p-6 space-y-6">
-          {canAutomate && (
+        <div className="space-y-6 border-t border-line p-6">
+          {canManageAutomation && (
             <div className="rounded-[var(--radius-md)] border border-line bg-mist/50 p-4">
-              <h3 className="mb-2 text-sm font-semibold text-navy-900">Quick Automation Limit</h3>
-              <QuickDraftCapForm initialCap={m.weeklyDrafts} />
+              <h3 className="mb-3 text-sm font-semibold text-navy-900">Autonomous Publishing Controls</h3>
+              <AutopilotSettingsForm
+                qualityThreshold={ap.qualityThreshold}
+                maxBlogsPerRun={ap.maxBlogsPerRun}
+                maxPagesPerRun={ap.maxPagesPerRun}
+              />
             </div>
           )}
 

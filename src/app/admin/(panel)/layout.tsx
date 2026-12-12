@@ -1,4 +1,4 @@
-import { Activity, BarChart3, LayoutDashboard, LayoutTemplate, LineChart, Settings, SlidersHorizontal, Bot, FileText, Gauge, Globe, KeyRound, Link2, LogOut, PlugZap, ScanSearch, Search, Timer, TrendingUp, Users, Radar, ShieldCheck, Wand2, Zap, Newspaper, Files, Briefcase, GraduationCap, Image as ImageIcon, Menu, ClipboardList, Inbox, PenLine, Tags, Sparkles, HardDrive, Cpu } from "lucide-react";
+import { LayoutDashboard, LayoutTemplate, Settings, KeyRound, LogOut, Image as ImageIcon, Inbox, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { can, roleLabels, type Capability, type Role } from "@/lib/auth/permissions";
 import { logout } from "./actions";
@@ -6,56 +6,21 @@ import { MobileMenu } from "./mobile-menu";
 import { NavLink } from "./nav-link";
 import { PerfBeacon } from "@/components/admin/perf-beacon";
 
-type Item = { href: string; label: string; icon: typeof Gauge; cap: Capability };
+type Item = { href: string; label: string; icon: typeof LayoutDashboard; cap: Capability };
 
-// One entry per destination, grouped by job. Pages reached from inside these (CMS tabs, record editors) are not repeated.
+// Clean, focused primary navigation. All SEO tools remain accessible inside /admin/seo → Advanced Settings.
 const groups: { label: string; items: Item[] }[] = [
-  { label: "Overview", items: [
-    { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard, cap: "seo.view" },
-    { href: "/admin/analytics", label: "Analytics", icon: LineChart, cap: "analytics.view" },
-    { href: "/admin/seo/activity", label: "Activity", icon: Activity, cap: "seo.view" },
-  ] },
-  { label: "Website Management", items: [
-    { href: "/admin/cms", label: "CMS overview", icon: LayoutTemplate, cap: "cms.view" },
-    { href: "/admin/cms/pages", label: "Pages", icon: Files, cap: "cms.view" },
-    { href: "/admin/cms/blog", label: "Blog posts", icon: FileText, cap: "cms.view" },
-    { href: "/admin/cms/service", label: "Services", icon: Briefcase, cap: "cms.view" },
-    { href: "/admin/cms/course", label: "Courses", icon: GraduationCap, cap: "cms.view" },
-    { href: "/admin/cms/media", label: "Media", icon: ImageIcon, cap: "cms.view" },
-    { href: "/admin/cms/navigation", label: "Menus", icon: Menu, cap: "cms.view" },
-    { href: "/admin/cms/forms", label: "Forms", icon: ClipboardList, cap: "cms.forms" },
-    { href: "/admin/cms/submissions", label: "Submissions", icon: Inbox, cap: "cms.submissions" },
-  ] },
-  { label: "SEO & Growth", items: [
-    { href: "/admin/seo", label: "SEO Engine", icon: Gauge, cap: "seo.view" },
-    { href: "/admin/seo/growth", label: "Growth engine", icon: TrendingUp, cap: "growth.view" },
-    { href: "/admin/seo/trending", label: "AI Blog Automation", icon: Newspaper, cap: "content.edit" },
-    { href: "/admin/seo/content", label: "AI articles", icon: PenLine, cap: "content.edit" },
-    { href: "/admin/seo/keywords", label: "Keywords", icon: Search, cap: "seo.keywords" },
-    { href: "/admin/seo/agents", label: "Agents", icon: Bot, cap: "seo.view" },
-    { href: "/admin/seo/audit", label: "Site audit", icon: ScanSearch, cap: "seo.audit" },
-    { href: "/admin/seo/optimizer", label: "Page optimizer", icon: Wand2, cap: "seo.optimizer" },
-    { href: "/admin/seo/links", label: "Internal links", icon: Link2, cap: "seo.links" },
-    { href: "/admin/seo/performance", label: "Core Web Vitals", icon: Zap, cap: "seo.audit" },
-    { href: "/admin/seo/visibility", label: "Visibility & brand", icon: Radar, cap: "seo.audit" },
-    { href: "/admin/seo/reports", label: "Reports", icon: BarChart3, cap: "seo.reports" },
-  ] },
-  { label: "Integrations", items: [
-    { href: "/admin/settings/integrations", label: "All integrations", icon: PlugZap, cap: "seo.view" },
-    { href: "/admin/seo/tracking", label: "Tag Manager & GA4", icon: Tags, cap: "seo.audit" },
-    { href: "/admin/seo/search-console", label: "Search Console", icon: Globe, cap: "seo.audit" },
-    { href: "/admin/settings/integrations#providers", label: "AI providers", icon: Sparkles, cap: "seo.view" },
-    { href: "/admin/settings/integrations#services", label: "Storage & email", icon: HardDrive, cap: "seo.view" },
-    { href: "/admin/seo/integration-audit", label: "Integration audit", icon: ShieldCheck, cap: "seo.audit" },
-  ] },
-  { label: "System", items: [
-    { href: "/admin/settings", label: "Settings", icon: Settings, cap: "seo.view" },
-    { href: "/admin/seo/automations", label: "Automation", icon: Timer, cap: "seo.view" },
-    { href: "/admin/seo/ai-usage", label: "AI usage", icon: Cpu, cap: "seo.view" },
-    { href: "/admin/seo/admin-performance", label: "Admin performance", icon: Activity, cap: "settings.credentials" },
-    { href: "/admin/settings/environment", label: "Environment", icon: SlidersHorizontal, cap: "settings.credentials" },
-    { href: "/admin/users", label: "Users", icon: Users, cap: "settings.users" },
-  ] },
+  {
+    label: "Main",
+    items: [
+      { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard, cap: "seo.view" },
+      { href: "/admin/seo", label: "SEO Automation", icon: Sparkles, cap: "seo.view" },
+      { href: "/admin/cms", label: "CMS / Content", icon: LayoutTemplate, cap: "cms.view" },
+      { href: "/admin/cms/media", label: "Media", icon: ImageIcon, cap: "cms.view" },
+      { href: "/admin/cms/submissions", label: "Enquiries / Leads", icon: Inbox, cap: "cms.submissions" },
+      { href: "/admin/settings", label: "Settings", icon: Settings, cap: "seo.view" },
+    ],
+  },
 ];
 
 export default async function PanelLayout({ children }: LayoutProps<"/admin">) {

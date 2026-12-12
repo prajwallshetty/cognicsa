@@ -1,4 +1,5 @@
 import "server-only";
+import { revalidatePath, updateTag } from "next/cache";
 import { db } from "@/lib/prisma";
 import { site } from "@/lib/site";
 import { routes } from "@/lib/routes";
@@ -13,12 +14,16 @@ import { runAudit } from "./audit";
 import { inventory } from "./inventory";
 import { gscOpportunities, maintainKeywords } from "./keyword-engine";
 import { discoverKeywords } from "./keywords";
-import { heuristicIntent, normTerm, similarTopic } from "./keyword-rules";
-import { generateArticle } from "./content";
+import { claimIssues, heuristicIntent, normTerm, similarTopic } from "./keyword-rules";
+import { generateArticle, publishArticle } from "./content";
+import { applyOverride } from "./optimizer";
+import { announcePublished } from "@/lib/blog-engine/engine";
 import { generateLinkSuggestions } from "./links";
 import { hostCheck, indexingReport } from "./indexing";
 import { buildReport } from "./reports";
 import { checkQuality, existingTitles } from "./quality";
+import { getAutopilotConfig } from "./autopilot-config";
+import { validateAutoPublishSafety } from "./ist-schedule";
 import {
   allPillarSeedKeywords,
   CAMPAIGN_STAGES,
@@ -236,6 +241,17 @@ export async function runCampaignWorker(campaignId: string, log: (m: string) => 
     log("Campaign is paused; skipping.");
     return { status: "PAUSED" };
   }
+
+  const isAutopilotAllowed = async (cid: string) => {
+    const cfg = await getAutopilotConfig();
+    if (cfg.emergencyStopped) {
+      await db().seoCampaign.update({ where: { id: cid }, data: { status: "CANCELLED", finishedAt: new Date(), error: "Emergency stop active." } });
+      await addLog(cid, "error", "Stopped immediately: Emergency Stop is active.");
+      return false;
+    }
+    return true;
+  };
+  if (!(await isAutopilotAllowed(campaignId))) return { status: "CANCELLED" };
 
   await db().seoCampaign.update({ where: { id: campaignId }, data: { status: "RUNNING", error: null } });
 
@@ -646,16 +662,18 @@ async function executeStage(
 
     case "generate_content": {
       if (!ctx.providerSummary.configured) {
-        throw new AiNotConfigured("No LLM provider is connected. Connect an AI provider in Advanced Settings → AI Providers to generate drafts.");
+        throw new AiNotConfigured("No LLM provider is connected. Connect an AI provider in Advanced Settings → AI Providers to generate content.");
       }
 
+      const autopilot = await getAutopilotConfig();
+      const canAutoPublish = autopilot.autoPublish && !autopilot.emergencyStopped;
       const cap = automationConfig().maxDraftsPerWeek ?? 10;
       const recentAiDrafts = await db().article.count({
         where: { source: "AI", createdAt: { gte: new Date(Date.now() - 7 * DAY_MS) } },
       });
-      const remaining = Math.max(0, Math.min(2, cap - recentAiDrafts)); // Generate up to 2 high-quality drafts per click to stay safe on tokens/rate limits
+      const remaining = Math.max(0, Math.min(autopilot.maxBlogsPerRun || 1, cap - recentAiDrafts));
       if (remaining === 0) {
-        return { drafted: 0, reason: `Weekly AI draft limit reached (${recentAiDrafts}/${cap}). No extra drafts created.` };
+        return { drafted: 0, published: 0, reason: `Weekly AI content limit reached (${recentAiDrafts}/${cap}).` };
       }
 
       const plans = await db().contentPlan.findMany({
@@ -665,17 +683,69 @@ async function executeStage(
         take: remaining,
       });
 
-      const generated: { articleId: string; title: string; pillar: PillarKey; targetUrl: string; qualityScore: number | null }[] = [];
+      const titles = await existingTitles();
+      const generated: { articleId: string; title: string; pillar: PillarKey; targetUrl: string; qualityScore: number | null; published: boolean }[] = [];
       const errors: string[] = [];
+      let publishedCount = 0;
 
       for (const plan of plans) {
         const interrupted = await isInterrupted(campaignId);
         if (interrupted) break;
+        const freshCfg = await getAutopilotConfig();
+        if (freshCfg.emergencyStopped) break;
+
         try {
           const article = await generateArticle(plan.id, log);
           const pillar = classifyPillar(`${plan.topic} ${plan.keyword?.term ?? ""}`, plan.keyword?.targetPath);
           const mapping = mapKeywordToTargetUrl(plan.keyword?.term ?? plan.topic, pillar);
           const q = article.qualityReport as { score?: number; passed?: boolean } | null;
+
+          const bodyText = [
+            article.intro,
+            ...((article.sections as { h?: string; body?: unknown[] }[]) ?? []).flatMap((s) => [
+              s.h ?? "",
+              ...(s.body ?? []).map((b) => (typeof b === "string" ? b : JSON.stringify(b))),
+            ]),
+          ].join(" ");
+          const unverified = claimIssues(`${article.title} ${article.description} ${bodyText}`).length > 0;
+          const dupTitle = titles.some((t) => t.toLowerCase() === article.title.toLowerCase());
+
+          const safety = validateAutoPublishSafety({
+            title: article.title,
+            description: article.description,
+            bodyText,
+            targetKeyword: article.targetKeyword,
+            qualityScore: q?.score ?? 0,
+            qualityThreshold: autopilot.qualityThreshold,
+            hasDuplicateTitle: dupTitle,
+            hasUnverifiedClaims: unverified,
+          });
+
+          let status = "DRAFT";
+          let publishedUrl: string | null = null;
+          let wasPublished = false;
+
+          if (safety.ok && q?.passed !== false && canAutoPublish && freshCfg.autoPublish) {
+            await publishArticle(article.id, "Cognicsa Autonomous SEO Engine");
+            await announcePublished(article.slug).catch(() => {});
+            revalidatePath("/sitemap.xml");
+            revalidatePath(`/blog/${article.slug}`);
+            status = "PUBLISHED";
+            publishedUrl = `/blog/${article.slug}`;
+            wasPublished = true;
+            publishedCount++;
+            await addLog(campaignId, "success", `Auto-published blog: "${article.title}" → ${publishedUrl} (quality ${q?.score ?? 0}/100).`, "generate_content");
+          } else if (!safety.ok || q?.passed === false) {
+            status = "REJECTED";
+            await db().article.update({
+              where: { id: article.id },
+              data: { status: "REJECTED", rejectionNote: `Auto-publish quality gate blocked: ${safety.reasons.join(" ")}`.slice(0, 500) },
+            });
+            ctx.qualityFailures++;
+            await addLog(campaignId, "warn", `Quality gate blocked auto-publish for "${article.title}": ${safety.reasons.join(" ")}`, "generate_content");
+          } else {
+            await addLog(campaignId, "info", `Saved draft "${article.title}" (automatic publishing is paused).`, "generate_content");
+          }
 
           await db().seoCampaignDraft.create({
             data: {
@@ -689,93 +759,165 @@ async function executeStage(
               provider: ctx.providerSummary.provider,
               model: ctx.providerSummary.model,
               qualityScore: q?.score ?? null,
-              qualityPassed: q?.passed ?? null,
-              duplicateCheck: { checked: true, duplicate: false } as never,
-              auditResult: (q ?? undefined) as never,
-              approvalStatus: "IN_REVIEW",
+              qualityPassed: safety.ok && q?.passed !== false,
+              duplicateCheck: { checked: true, duplicate: dupTitle } as never,
+              auditResult: { score: q?.score ?? null, safetyReasons: safety.reasons } as never,
+              approvalStatus: status,
+              publishedUrl,
             },
           });
-          generated.push({ articleId: article.id, title: article.title, pillar, targetUrl: mapping.targetUrl, qualityScore: q?.score ?? null });
+          titles.push(article.title);
+          generated.push({ articleId: article.id, title: article.title, pillar, targetUrl: mapping.targetUrl, qualityScore: q?.score ?? null, published: wasPublished });
           ctx.draftsGenerated++;
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e);
           errors.push(`${plan.topic}: ${msg}`);
-          ctx.warnings.push(`Draft failed (${plan.topic}): ${msg}`);
+          ctx.warnings.push(`Blog generation failed (${plan.topic}): ${msg}`);
         }
       }
 
-      return { drafted: generated.length, generated, errors, weeklyBudgetRemaining: Math.max(0, cap - recentAiDrafts - generated.length) };
+      return { drafted: generated.length, published: publishedCount, generated, errors };
     }
 
     case "onpage_seo": {
-      if (!ctx.auditRunId) {
-        return { proposalsCreated: 0, note: "No recent crawl audit available to propose metadata fixes from." };
+      const autopilot = await getAutopilotConfig();
+      const canAutoPublish = autopilot.autoPublish && !autopilot.emergencyStopped;
+      if (!ctx.providerSummary.configured) {
+        return { improved: 0, note: "No LLM provider connected for autonomous page optimisation." };
       }
-      const issues = await db().auditIssue.findMany({
-        where: {
-          runId: ctx.auditRunId,
-          code: { in: ["TITLE_MISSING", "TITLE_LONG", "DESC_MISSING", "DESC_SHORT", "DESC_LONG", "META_MISSING"] },
-        },
-        take: 15,
-      });
-      if (!issues.length) {
-        return { proposalsCreated: 0, note: "No title or meta description issues found in the latest audit." };
-      }
-      const existingPending = new Set(
-        (await db().seoProposal.findMany({ where: { status: "PENDING" }, select: { path: true, field: true } })).map((p) => `${p.path}:${p.field}`),
-      );
-      let created = 0;
 
-      for (const issue of issues) {
-        const path = issue.url.replace(/^https?:\/\/[^/]+/i, "").replace(/[?#].*$/, "") || "/";
-        const field = issue.code.startsWith("TITLE") ? "title" : "description";
-        if (existingPending.has(`${path}:${field}`)) continue;
-        if (!ctx.providerSummary.configured) continue;
-
-        try {
-          const pillar = classifyPillar("", path);
-          const aiFix = await llmJson<{ proposed: string; rationale: string }>(
-            "audit",
-            `Suggest an improved SEO ${field} for the Cognicsa page "${path}" (pillar: ${pillar}).
-Current issue: ${issue.message}
-Rules:
-- ${field === "title" ? "50-60 characters max" : "130-155 characters max"}.
-- Natural English, accurate to Cognicsa (Bangalore). No keyword stuffing, no unverified guarantees or placement claims.
-Return JSON: {"proposed":"...","rationale":"..."}`,
-            { purpose: "onpage_proposal" },
-          );
-          if (!aiFix.proposed?.trim()) continue;
-          const prop = await db().seoProposal.create({
-            data: {
-              path,
-              field,
-              proposed: aiFix.proposed.trim().slice(0, field === "title" ? 70 : 180),
-              rationale: (aiFix.rationale || issue.message).slice(0, 400),
-              origin: "AUDIT",
-              status: "PENDING",
-            },
-          });
-          await db().seoCampaignDraft.create({
-            data: {
-              campaignId,
-              pillar,
-              targetUrl: path,
-              contentType: "meta_proposal",
-              proposalId: prop.id,
-              provider: ctx.providerSummary.provider,
-              model: ctx.providerSummary.model,
-              approvalStatus: "IN_REVIEW",
-              auditResult: { issueCode: issue.code, message: issue.message } as never,
-            },
-          });
-          existingPending.add(`${path}:${field}`);
-          created++;
-          ctx.proposalsCreated++;
-        } catch (e) {
-          ctx.warnings.push(`Metadata proposal failed for ${path}: ${e instanceof Error ? e.message : e}`);
+      // Prioritise flagship AI Finishing School page + any pages flagged by the latest audit
+      const priorityPaths: { path: string; issue: string; field: "title" | "description" }[] = [];
+      if (ctx.auditRunId) {
+        const issues = await db().auditIssue.findMany({
+          where: {
+            runId: ctx.auditRunId,
+            code: { in: ["TITLE_MISSING", "TITLE_LONG", "DESC_MISSING", "DESC_SHORT", "DESC_LONG", "META_MISSING"] },
+          },
+          take: 10,
+        });
+        for (const issue of issues) {
+          const path = issue.url.replace(/^https?:\/\/[^/]+/i, "").replace(/[?#].*$/, "") || "/";
+          const field = issue.code.startsWith("TITLE") ? "title" : "description";
+          priorityPaths.push({ path, issue: issue.message, field });
         }
       }
-      return { issuesChecked: issues.length, proposalsCreated: created };
+
+      // Ensure flagship AI Finishing School page is always evaluated first if not already overridden in the last 14 days
+      const flagshipPath = "/academy/programmes/ai-finishing-school";
+      const flagshipOverride = await db().pageOverride.findUnique({ where: { path: flagshipPath } }).catch(() => null);
+      if (!flagshipOverride || Date.now() - flagshipOverride.updatedAt.getTime() > 14 * DAY_MS) {
+        if (!priorityPaths.some((p) => p.path === flagshipPath)) {
+          priorityPaths.unshift({
+            path: flagshipPath,
+            issue: "Prioritise organic visibility for Best AI Finishing School in Bangalore, AI Training Institute in Bangalore, and AI/ML with DevOps & Cloud.",
+            field: "description",
+          });
+        }
+      }
+
+      let improved = 0;
+      const limit = Math.max(1, Math.min(3, autopilot.maxPagesPerRun || 1));
+
+      for (const target of priorityPaths.slice(0, limit)) {
+        const interrupted = await isInterrupted(campaignId);
+        if (interrupted) break;
+        const freshCfg = await getAutopilotConfig();
+        if (freshCfg.emergencyStopped) break;
+
+        try {
+          const pillar = classifyPillar("", target.path);
+          const curOverride = await db().pageOverride.findUnique({ where: { path: target.path } }).catch(() => null);
+
+          const aiFix = await llmJson<{ proposed: string; rationale: string }>(
+            "audit",
+            `Suggest an improved SEO ${target.field} for the Cognicsa page "${target.path}" (pillar: ${pillar}).
+Objective: ${target.issue}
+Rules:
+- ${target.field === "title" ? "50-60 characters max" : "125-155 characters max"}.
+- Natural, clear English for Bangalore/India.
+- Do NOT invent placement guarantees, partnerships, salaries, statistics, or certifications.
+Return JSON: {"proposed":"...","rationale":"..."}`,
+            { purpose: "onpage_auto_improve" },
+          );
+          const proposed = aiFix.proposed?.trim();
+          if (!proposed) continue;
+
+          const unverified = claimIssues(proposed).length > 0;
+          const badLength =
+            target.field === "title"
+              ? proposed.length < 20 || proposed.length > 68
+              : proposed.length < 80 || proposed.length > 175;
+          const hasScript = /<script\b|javascript:/i.test(proposed);
+
+          if (unverified || badLength || hasScript) {
+            await addLog(campaignId, "warn", `Skipped unsafe/invalid ${target.field} improvement for ${target.path}.`, "onpage_seo");
+            continue;
+          }
+
+          if (canAutoPublish && freshCfg.autoPublish) {
+            // Save previous revision for automatic rollback before applying
+            await db().overrideRevision.create({
+              data: {
+                path: target.path,
+                title: curOverride?.title ?? null,
+                description: curOverride?.description ?? null,
+                by: "Cognicsa Autonomous SEO Engine",
+                note: `Pre-update backup (campaign ${campaignId})`,
+              },
+            });
+            await applyOverride(target.path, { [target.field]: proposed }, "Cognicsa Autonomous SEO Engine");
+            updateTag("seo-overrides");
+            revalidatePath(target.path);
+            revalidatePath("/sitemap.xml");
+
+            await db().seoCampaignDraft.create({
+              data: {
+                campaignId,
+                pillar,
+                targetUrl: target.path,
+                contentType: "landing_improvement",
+                provider: ctx.providerSummary.provider,
+                model: ctx.providerSummary.model,
+                qualityPassed: true,
+                approvalStatus: "PUBLISHED",
+                publishedUrl: target.path,
+                auditResult: { field: target.field, proposed, rationale: aiFix.rationale } as never,
+              },
+            });
+            improved++;
+            ctx.proposalsCreated++;
+            await addLog(campaignId, "success", `Auto-improved ${target.field} on ${target.path} (previous version saved for rollback).`, "onpage_seo");
+          } else {
+            const prop = await db().seoProposal.create({
+              data: {
+                path: target.path,
+                field: target.field,
+                proposed: proposed.slice(0, target.field === "title" ? 70 : 180),
+                rationale: (aiFix.rationale || target.issue).slice(0, 400),
+                origin: "AUDIT",
+                status: "PENDING",
+              },
+            });
+            await db().seoCampaignDraft.create({
+              data: {
+                campaignId,
+                pillar,
+                targetUrl: target.path,
+                contentType: "landing_improvement",
+                proposalId: prop.id,
+                provider: ctx.providerSummary.provider,
+                model: ctx.providerSummary.model,
+                approvalStatus: "DRAFT",
+              },
+            });
+            ctx.proposalsCreated++;
+          }
+        } catch (e) {
+          ctx.warnings.push(`Page optimisation failed for ${target.path}: ${e instanceof Error ? e.message : e}`);
+        }
+      }
+      return { pagesEvaluated: Math.min(priorityPaths.length, limit), pagesImproved: improved, autoPublished: canAutoPublish };
     }
 
     case "internal_links": {
@@ -826,13 +968,9 @@ Return JSON: {"proposed":"...","rationale":"..."}`,
           );
           await db().article.update({ where: { id: a.id }, data: { qualityReport: q as never } });
         }
-        const ok = q.passed !== false;
+        const ok = q.passed !== false && d.qualityPassed !== false;
         if (ok) passed++;
-        else {
-          failed++;
-          ctx.qualityFailures++;
-          await addLog(campaignId, "warn", `Quality check flagged "${a.title}" (${q.score ?? 0}/100). Kept in review queue — will not auto-publish.`, "save_drafts");
-        }
+        else failed++;
         await db().seoCampaignDraft.update({
           where: { id: d.id },
           data: {
@@ -843,7 +981,7 @@ Return JSON: {"proposed":"...","rationale":"..."}`,
           },
         });
       }
-      return { draftsVerified: drafts.length, passed, flagged: failed };
+      return { draftsVerified: drafts.length, passed, blocked: failed };
     }
 
     case "generate_report": {
