@@ -171,7 +171,7 @@ The e2e suites below run the production build (`next build && next start`) again
   - the CMS flow: create from defaults → a draft does not change the page → publish replaces the text → a save updates the live page → a placement guarantee is refused → a CMS-confirmed lab item shows as available
   - the dashboard's empty states, then real GSC and GA4 figures
   - the 15 XR keywords seeded through the existing cron job, and no new automation
-- **New unit tests `tests/unit/xr-programme.test.ts`:** 7 tests covering content merging, claim safety, faculty consent, link filtering, priority order, keyword mapping and topic distinctness. The full unit run is 54/54.
+- **New unit tests `tests/unit/xr-programme.test.ts`:** 7 tests covering content merging, claim safety, faculty consent, link filtering, priority order, keyword mapping and topic distinctness. The full unit run, including the merged upstream tests, is 89/89.
 - **Regression suites:** see section 7.
 - `tsc --noEmit` is clean. ESLint on the changed files reports 0 errors; the only warnings are pre-existing ones. The production build succeeds.
 - **Migrations:** none were needed. The new content type uses the existing `CmsEntry` table.
@@ -180,7 +180,21 @@ The e2e suites below run the production build (`next build && next start`) again
 
 ## 7. Regression results
 
-(Filled in from the final run.)
+These are the results on the merged branch. Upstream commit 76c062a (the other session's publishing centre and SEO overview redesign) was also tested **on its own, without this work**, to tell new failures from failures it already had.
+
+| Suite | This branch | Upstream 76c062a alone | Notes |
+|---|---|---|---|
+| xr (new) | **63/63** | — | |
+| ai | **77/77** | — | |
+| growth | **89/89** | — | |
+| analytics | **88/88** | passes | The course table now has six Academy rows instead of five; the expected count was updated. |
+| e2e | 46/48 | 46/48 | Same two failures: the old SEO overview labels, which upstream replaced. |
+| cms | 123/125 | 123/125 | Same two failures upstream: media delete, and the sitemap now changing during the run. |
+| visibility | 73/74 | fails | The one failure is the old overview card that upstream removed. The URL counts were updated from 20 to 21 for the new page. |
+| admin | harness timeout | same | Upstream's navigation redesign broke the old navigation test. |
+| google | harness timeout | same | Upstream's tracking page redesign broke the old test. |
+
+**No failure is caused by the AR / VR / XR work.** The remaining failures are old tests that upstream's UI redesign broke; they should be updated by whoever owns that redesign. Unit tests: 89/89.
 
 ---
 
