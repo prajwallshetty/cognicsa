@@ -62,7 +62,7 @@ const LI = "https://www.linkedin.com/company/cognicsa", IG = "https://www.instag
   // ---------- 3. Host / sitemap / robots check ----------
   await submit(page, /Run check now/); t = await text();
   ok("host check ran and is dated", /Checked \d{4}-\d{2}-\d{2}/.test(t));
-  ok("host check reads the sitemap (20 URLs) and the Sitemap line of robots.txt", /20 URL\(s\)/.test(t) && /robots\.txt names http:\/\/localhost:3100\/sitemap\.xml/.test(t));
+  ok("host check reads the sitemap (21 URLs) and the Sitemap line of robots.txt", /21 URL\(s\)/.test(t) && /robots\.txt names http:\/\/localhost:3100\/sitemap\.xml/.test(t));
   ok("host check outcome is explicit (clean, or a named problem with a fix)", (await page.locator("[data-host-ok]").count()) + (await page.locator("[data-host-problems]").count()) === 1);
   ok("host check result persisted", /indexing_host_check/.test(sql(`SELECT key FROM "Setting" WHERE key='indexing_host_check'`)));
 
@@ -71,18 +71,18 @@ const LI = "https://www.linkedin.com/company/cognicsa", IG = "https://www.instag
   await go("/admin/settings/integrations"); await page.getByRole("link", { name: /(Re)?connect Google/i }).click(); await page.waitForLoadState("networkidle");
   await page.selectOption("#gsc", "sc-domain:cognicsa.com"); await page.selectOption("#ga4", "properties/123456"); await submit(page, /Save properties/);
   await go("/admin/seo/visibility"); t = await text();
-  ok("a property that does not contain the site's URLs is called out", (await page.locator("[data-outside-property]").count()) === 1 && /20 of 20 URLs are outside this property/.test(t));
+  ok("a property that does not contain the site's URLs is called out", (await page.locator("[data-outside-property]").count()) === 1 && /21 of 21 URLs are outside this property/.test(t));
   await submit(page, /Inspect now/); t = await text();
   ok("inspecting with a mismatched property is refused with the reason (never a silent success)", /None of the site's URLs .* is inside the selected Search Console property/.test(t), t.match(/None of the site[^\n]*/)?.[0]);
   ok("nothing was recorded as inspected", sql(`SELECT count(*) FROM "UrlInspection"`) === "0");
 
   sql(`UPDATE "Credential" SET meta = jsonb_set(meta::jsonb, '{gscSite}', '"http://localhost:3100/"') WHERE provider='google'`);
   await go("/admin/seo/visibility");
-  ok("with a matching property the warning is gone and all 20 URLs are 'Not checked'", (await page.locator("[data-outside-property]").count()) === 0 && (await page.locator("tr[data-page]").count()) === 20 && (await idx()).unchecked === 20);
+  ok("with a matching property the warning is gone and all 21 URLs are 'Not checked'", (await page.locator("[data-outside-property]").count()) === 0 && (await page.locator("tr[data-page]").count()) === 21 && (await idx()).unchecked === 21);
   await submit(page, /Inspect now/); t = await text();
   ok("first run asks Google about 15 URLs only (capped per run)", /Google answered for 15 URL/.test(t) && sql(`SELECT count(*) FROM "UrlInspection"`) === "15", t.match(/Google answered[^\n]*/)?.[0]);
   let c = await idx();
-  ok("status comes from Google's verdict: PASS = indexed, the 'unknown' page is not", c.unchecked === 5 && c.not === 1 && c.indexed === 14, JSON.stringify(c));
+  ok("status comes from Google's verdict: PASS = indexed, the 'unknown' page is not", c.unchecked === 6 && c.not === 1 && c.indexed === 14, JSON.stringify(c));
   const emb = (await page.locator('tr[data-page="/technologies/embedded-systems"]').innerText()).replace(/\s+/g, " ");
   ok("an unindexed page shows Google's reason and a concrete corrective action", /URL is unknown to Google/.test(emb) && /not discovered this URL/.test(emb) && /Request indexing in Search Console/.test(emb), emb.slice(0, 200));
   ok("the unindexed page is in the hardware group; the group label is shown", /Hardware, IoT and embedded/.test(emb));
@@ -90,11 +90,11 @@ const LI = "https://www.linkedin.com/company/cognicsa", IG = "https://www.instag
   ok("an indexed page shows last crawl, crawl/indexing allowed, fetch state and sitemap discovery as reported by Google", /2026-12-01 08:30 UTC/.test(home1) && /yes \/ yes/.test(home1) && /SUCCESSFUL/.test(home1) && /https:\/\/cognicsa\.com\/sitemap\.xml/.test(home1), home1.slice(0, 240));
   ok("stored inspection keeps Google's sitemap and referring URLs", sql(`SELECT count(*) FROM "UrlInspection" WHERE "sitemaps" IS NOT NULL AND "referringUrls" IS NOT NULL`) === "15");
   await submit(page, /Inspect now/); c = await idx();
-  ok("second run inspects only the 5 that had no answer; 20 answered, none re-asked", c.unchecked === 0 && sql(`SELECT count(*) FROM "UrlInspection"`) === "20", JSON.stringify(c));
+  ok("second run inspects only the 6 that had no answer; 21 answered, none re-asked", c.unchecked === 0 && sql(`SELECT count(*) FROM "UrlInspection"`) === "21", JSON.stringify(c));
   await submit(page, /Inspect now/); t = await text();
-  ok("third run asks Google nothing (answers are fresh) and says so", /already has a recent answer/.test(t) && sql(`SELECT count(*) FROM "UrlInspection"`) === "20");
+  ok("third run asks Google nothing (answers are fresh) and says so", /already has a recent answer/.test(t) && sql(`SELECT count(*) FROM "UrlInspection"`) === "21");
   await mock("INSPECT_QUOTA=1"); await page.check('input[name="force"]'); await submit(page, /Inspect now/); t = await text();
-  ok("Google's quota error stops the run early with the reason, and nothing is fabricated", /Stopped early: .*quota/i.test(t) && sql(`SELECT count(*) FROM "UrlInspection"`) === "20", t.match(/Stopped early[^\n]*/)?.[0]);
+  ok("Google's quota error stops the run early with the reason, and nothing is fabricated", /Stopped early: .*quota/i.test(t) && sql(`SELECT count(*) FROM "UrlInspection"`) === "21", t.match(/Stopped early[^\n]*/)?.[0]);
   await mock("INSPECT_QUOTA=0");
   ok("outstanding fixes list the unindexed page with Google's reason", /\/technologies\/embedded-systems: URL is unknown to Google/.test(await text()) && (await page.locator("[data-fixes] li").count()) >= 1);
 
@@ -142,7 +142,7 @@ const LI = "https://www.linkedin.com/company/cognicsa", IG = "https://www.instag
   ok("indexing_sync did not re-ask Google about fresh answers (quota-aware)", Number(sql(`SELECT count(*) FROM "UrlInspection"`)) === before);
   for (const k of ["brand_query_analysis", "social_referral_report", "service_page_analysis"]) { await runNow(k); ok(`${k} job succeeded`, sql(`SELECT status FROM "Job" WHERE type='${k}' ORDER BY "createdAt" DESC LIMIT 1`) === "SUCCEEDED", sql(`SELECT status || ' ' || coalesce("lastError",'') FROM "Job" WHERE type='${k}' ORDER BY "createdAt" DESC LIMIT 1`)); }
   const hist = JSON.parse(sql(`SELECT value::text FROM "Setting" WHERE key='visibility_history'`) || "{}");
-  ok("dated measurements recorded for before/after comparison", ["indexing", "brand", "social", "services"].every((k) => hist[k]?.length === 1 && hist[k][0].at) && hist.brand[0].brandedImpressions === 130 && hist.indexing[0].indexed === 19 && hist.indexing[0].notIndexed === 1, JSON.stringify(Object.fromEntries(Object.entries(hist).map(([k, v]) => [k, v.length]))));
+  ok("dated measurements recorded for before/after comparison", ["indexing", "brand", "social", "services"].every((k) => hist[k]?.length === 1 && hist[k][0].at) && hist.brand[0].brandedImpressions === 130 && hist.indexing[0].indexed === 20 && hist.indexing[0].notIndexed === 1, JSON.stringify(Object.fromEntries(Object.entries(hist).map(([k, v]) => [k, v.length]))));
   ok("measurements contain aggregates only (no personal data)", !/@|phone|email/i.test(JSON.stringify(hist)));
 
   // ---------- 8. Overview card, CMS social override, existing SEO pages ----------

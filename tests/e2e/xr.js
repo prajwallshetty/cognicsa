@@ -135,7 +135,7 @@ const tick = async () => (await fetch(B + "/api/cron/tick", { headers: { Authori
   ok("target keyword table lists the 15 primary keywords", (await page.locator("tr[data-xr-keyword]").count()) >= 15);
   ok("enquiries counted from real lead records", /Programme enquiries\s*1/i.test(t));
   ok("priority shows AI Finishing School first, AR/VR second", (await page.locator("[data-xr-priority] li").allInnerTexts()).join("|") === "AI Finishing School|AR / VR / XR & Spatial Computing");
-  await go("/admin/seo"); ok("SEO overview links to the programme section", (await page.locator("[data-xr-card]").count()) === 1);
+  await go("/admin/seo"); ok("SEO overview links to the programme section", (await page.locator('a[href="/admin/seo/programmes"]').count()) >= 1);
   // Seed Search Console + GA4 rows and check the figures.
   const d = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
   sql(`INSERT INTO "GscRow"(id,date,query,page,clicks,impressions,position) VALUES ('x1','${d}','ar vr course in bangalore','http://localhost:3100${P}',4,100,6.0),('x2','${d}','webxr development course','http://localhost:3100${P}',1,50,9.0),('x3','${d}','augmented reality course','http://localhost:3100/academy/programmes',0,20,30.0)`);

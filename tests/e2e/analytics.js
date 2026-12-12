@@ -129,8 +129,8 @@ const mock = (q) => fetch("http://localhost:3200/__set?" + q);
 
   // ---- courses
   await go("/admin/analytics?tab=courses&range=30d"); t = await text();
-  const names = ["AI Finishing School", "Four-Week AI Training", "Software Development", "Two-Day AI Workshop", "College Workshops", "Artificial Intelligence", "Software Engineering", "Embedded Systems", "Industrial Automation", "Digital Transformation"];
-  ok("lists exactly the website's 5 Academy programmes/workshops + 5 Technologies services", (await page.locator("tr[data-row]").count()) === 10 && names.every((n) => t.includes(n)));
+  const names = ["AI Finishing School", "AR / VR / XR & Spatial Computing", "Four-Week AI Training", "Software Development", "Two-Day AI Workshop", "College Workshops", "Artificial Intelligence", "Software Engineering", "Embedded Systems", "Industrial Automation", "Digital Transformation"];
+  ok("lists exactly the website's 6 Academy programmes/workshops + 5 Technologies services", (await page.locator("tr[data-row]").count()) === 11 && names.every((n) => t.includes(n)));
   const pr = (await page.locator("tr[data-row]", { hasText: "Software Development" }).first().innerText()).replace(/\s+/g, " ");
   ok("Software Development row (30d incl. one older enquiry): views 600, enquiries 4, registrations 3, admissions 1", /\b600\b/.test(pr) && /\b4\b/.test(pr) && /\b3\b/.test(pr) && /\b1\b/.test(pr), pr);
   ok("per-course enquiry sources table", /Enquiry sources by course/.test(t));
