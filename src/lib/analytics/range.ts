@@ -1,7 +1,7 @@
 /** Date-range handling for the analytics pages. All dates are UTC calendar days; `to` is inclusive. */
 export const DAY = 86_400_000;
 export const presets = [
-  ["today", "Today"], ["yesterday", "Yesterday"], ["7d", "Last 7 days"], ["30d", "Last 30 days"], ["90d", "Last 90 days"], ["this-month", "This month"], ["last-month", "Last month"],
+  ["today", "Today"], ["yesterday", "Yesterday"], ["7d", "Last 7 days"], ["28d", "Last 28 days"], ["30d", "Last 30 days"], ["90d", "Last 90 days"], ["this-month", "This month"], ["last-month", "Last month"],
 ] as const;
 export type Preset = (typeof presets)[number][0] | "custom";
 
@@ -18,6 +18,7 @@ export function resolveRange(p: { range?: string; from?: string; to?: string }, 
   if (r === "today") { from = today; preset = "today"; }
   else if (r === "yesterday") { from = to = today - DAY; preset = "yesterday"; }
   else if (r === "7d") { from = today - 6 * DAY; preset = "7d"; }
+  else if (r === "28d") { from = today - 27 * DAY; preset = "28d"; }
   else if (r === "90d") { from = today - 89 * DAY; preset = "90d"; }
   else if (r === "this-month") { const d = new Date(today); from = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); preset = "this-month"; }
   else if (r === "last-month") { const d = new Date(today); from = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1); to = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 0); preset = "last-month"; }
